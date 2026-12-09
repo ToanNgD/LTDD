@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Báo cáo Quản lý | Bếp ăn CPC1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,700;0,9..144,900;1,9..144,400&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --ink:      #0f1923;
+  --ink2:     #3d5068;
+  --ink3:     #7a8fa8;
+  --paper:    #f7f4ef;
+  --paper2:   #ede9e1;
+  --paper3:   #e4ddd2;
+  --gold:     #c9960c;
+  --gold-lt:  #fdf4dc;
+  --teal:     #0d7f6e;
+  --teal-lt:  #d8f5ef;
+  --red:      #b52b2b;
+  --red-lt:   #fde8e8;
+  --blue:     #1a4fa0;
+  --blue-lt:  #e4ecfb;
+  --surf:     #ffffff;
+  --radius:   18px;
+  --shadow:   0 2px 12px rgba(15,25,35,.08);
+  --shadow-lg:0 8px 32px rgba(15,25,35,.13);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 15px; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  min-height: 100vh;
+}
+
+/* ── NAV ── */
+.top-nav {
+  position: sticky; top: 0; z-index: 100;
+  background: var(--ink);
+  padding: 0 28px;
+  display: flex; align-items: center; gap: 16px;
+  height: 58px;
+  box-shadow: 0 2px 16px rgba(0,0,0,.25);
+}
+.nav-brand {
+  font-family: 'Fraunces', serif;
+  font-size: 1.18rem; font-weight: 900;
+  color: #fff; letter-spacing: -.01em;
+  white-space: nowrap;
+}
+.nav-brand span { color: var(--gold); }
+.nav-sep { flex: 1; }
+.nav-badge {
+  background: rgba(255,255,255,.1);
+  color: rgba(255,255,255,.8);
+  font-size: .78rem; font-weight: 600;
+  padding: 4px 12px; border-radius: 999px;
+  letter-spacing: .04em; text-transform: uppercase;
+}
+.nav-time {
+  color: rgba(255,255,255,.55); font-size: .82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── LAYOUT ── */
+.shell {
+  max-width: 1480px; margin: 0 auto;
+  padding: 28px 20px 48px;
+  display: flex; flex-direction: column; gap: 22px;
+}
+
+/* ── PAGE HEADER ── */
+.page-header {
+  display: flex; align-items: flex-start; gap: 20px;
+  flex-wrap: wrap; justify-content: space-between;
+}
+.page-eyebrow {
+  font-size: .75rem; font-weight: 700;
+  letter-spacing: .12em; text-transform: uppercase;
+  color: var(--gold); margin-bottom: 6px;
+}
+.page-title {
+  font-family: 'Fraunces', serif;
+  font-size: 2.1rem; font-weight: 900; line-height: 1.1;
+  color: var(--ink); letter-spacing: -.03em;
+}
+.page-sub { color: var(--ink2); font-size: .92rem; margin-top: 6px; }
+.header-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 4px; }
+
+/* ── FILTER STRIP ── */
+.filter-strip {
+  background: var(--surf);
+  border: 1.5px solid var(--paper3);
+  border-radius: var(--radius);
+  padding: 18px 22px;
+  display: flex; flex-wrap: wrap; gap: 14px 20px;
+  align-items: flex-end;
+  box-shadow: var(--shadow);
+}
+.filter-group { display: flex; flex-direction: column; gap: 5px; }
+.filter-label {
+  font-size: .73rem; font-weight: 700;
+  letter-spacing: .08em; text-transform: uppercase;
+  color: var(--ink3);
+}
+.filter-input {
+  border: 1.5px solid var(--paper3);
+  border-radius: 10px;
+  padding: 7px 12px;
+  font: inherit; font-size: .88rem; color: var(--ink);
+  background: var(--paper);
+  transition: border-color .2s, box-shadow .2s;
+  outline: none; min-width: 140px;
+}
+.filter-input:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(26,79,160,.12);
+}
+.filter-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; align-items: flex-end; }
+.quick-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.qbtn {
+  padding: 5px 13px; border-radius: 8px; border: 1.5px solid var(--paper3);
+  background: var(--paper); font: inherit; font-size: .8rem; font-weight: 600;
+  color: var(--ink2); cursor: pointer; transition: all .15s;
+}
+.qbtn:hover, .qbtn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+/* ── BUTTONS ── */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 18px; border-radius: 10px; border: none;
+  font: inherit; font-size: .88rem; font-weight: 700;
+  cursor: pointer; transition: all .15s; white-space: nowrap;
+}
+.btn-primary { background: var(--ink); color: #fff; }
+.btn-primary:hover { background: #283d52; }
+.btn-ghost {
+  background: transparent; color: var(--ink2);
+  border: 1.5px solid var(--paper3);
+}
+.btn-ghost:hover { background: var(--paper2); border-color: var(--ink3); }
+.btn-gold { background: var(--gold-lt); color: var(--gold); border: 1.5px solid #f0d678; }
+.btn-gold:hover { background: var(--gold); color: #fff; }
+.btn-sm { padding: 5px 12px; font-size: .8rem; }
+
+/* ── KPI GRID ── */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+}
+.kpi {
+  background: var(--surf);
+  border: 1.5px solid var(--paper3);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  box-shadow: var(--shadow);
+  position: relative;
+  overflow: hidden;
+  transition: transform .2s, box-shadow .2s;
+}
+.kpi:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+.kpi::before {
+  content: ''; position: absolute;
+  top: 0; left: 0; right: 0; height: 3px;
+}
+.kpi-blue::before  { background: var(--blue); }
+.kpi-teal::before  { background: var(--teal); }
+.kpi-gold::before  { background: var(--gold); }
+.kpi-red::before   { background: var(--red); }
+.kpi-ink::before   { background: var(--ink); }
+.kpi-label {
+  font-size: .74rem; font-weight: 700;
+  letter-spacing: .09em; text-transform: uppercase;
+  color: var(--ink3); margin-bottom: 10px;
+}
+.kpi-value {
+  font-family: 'Fraunces', serif;
+  font-size: 2rem; font-weight: 900; line-height: 1;
+  color: var(--ink);
+}
+.kpi-unit { font-size: .9rem; font-weight: 500; color: var(--ink2); margin-left: 4px; }
+.kpi-delta {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: .78rem; font-weight: 700;
+  margin-top: 8px; padding: 2px 8px; border-radius: 6px;
+}
+.delta-up   { background: var(--teal-lt); color: var(--teal); }
+.delta-down { background: var(--red-lt);  color: var(--red); }
+.delta-flat { background: var(--paper2);  color: var(--ink3); }
+.kpi-hint { font-size: .77rem; color: var(--ink3); margin-top: 4px; }
+.kpi-icon {
+  position: absolute; right: 16px; top: 50%;
+  transform: translateY(-50%);
+  font-size: 2.2rem; opacity: .07; user-select: none;
+}
+
+/* ── SECTION HEADING ── */
+.sec-head {
+  display: flex; align-items: baseline; gap: 12px;
+  flex-wrap: wrap; justify-content: space-between;
+  margin-bottom: 14px;
+}
+.sec-title {
+  font-family: 'Fraunces', serif;
+  font-size: 1.2rem; font-weight: 700; color: var(--ink);
+}
+.sec-sub { font-size: .82rem; color: var(--ink3); }
+
+/* ── CHART CARDS ── */
+.chart-row { display: grid; gap: 16px; }
+.chart-row-2 { grid-template-columns: 1fr 1fr; }
+.chart-row-31 { grid-template-columns: 3fr 1.6fr; }
+.chart-row-13 { grid-template-columns: 1.6fr 3fr; }
+.chart-card {
+  background: var(--surf);
+  border: 1.5px solid var(--paper3);
+  border-radius: var(--radius);
+  padding: 22px 22px 18px;
+  box-shadow: var(--shadow);
+}
+.chart-wrap { position: relative; }
+.chart-wrap canvas { display: block; }
+
+/* ── ALERT BANNER ── */
+.alert-row { display: flex; flex-wrap: wrap; gap: 12px; }
+.alert-item {
+  flex: 1 1 220px;
+  border-radius: 14px; padding: 14px 18px;
+  display: flex; align-items: flex-start; gap: 12px;
+}
+.alert-item.warn { background: var(--gold-lt); border: 1.5px solid #f0d678; }
+.alert-item.danger { background: var(--red-lt); border: 1.5px solid #f0a0a0; }
+.alert-item.ok { background: var(--teal-lt); border: 1.5px solid #9eddd6; }
+.alert-icon { font-size: 1.4rem; flex-shrink: 0; margin-top: 2px; }
+.alert-title { font-size: .88rem; font-weight: 700; color: var(--ink); }
+.alert-body  { font-size: .8rem; color: var(--ink2); margin-top: 2px; line-height: 1.5; }
+
+/* ── TABLE ── */
+.tbl-wrap { overflow-x: auto; border-radius: 14px; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-size: .85rem;
+}
+thead th {
+  background: var(--ink);
+  color: #fff; font-weight: 700;
+  padding: 10px 14px; text-align: left;
+  font-size: .78rem; letter-spacing: .05em;
+  white-space: nowrap;
+}
+thead th:first-child { border-radius: 12px 0 0 0; }
+thead th:last-child  { border-radius: 0 12px 0 0; }
+tbody tr { border-bottom: 1px solid var(--paper2); transition: background .1s; }
+tbody tr:hover { background: var(--paper); }
+tbody td { padding: 9px 14px; color: var(--ink2); }
+tbody td:first-child { color: var(--ink); font-weight: 600; }
+.tag {
+  display: inline-block; padding: 2px 9px;
+  border-radius: 6px; font-size: .73rem; font-weight: 700;
+}
+.tag-green { background: var(--teal-lt); color: var(--teal); }
+.tag-amber { background: var(--gold-lt); color: var(--gold); }
+.tag-red   { background: var(--red-lt);  color: var(--red); }
+
+/* ── PROGRESS BAR ── */
+.prog-wrap { background: var(--paper2); border-radius: 4px; height: 7px; margin-top: 4px; overflow: hidden; }
+.prog-bar { height: 100%; border-radius: 4px; transition: width .6s ease; }
+
+/* ── TAB BAR ── */
+.tab-bar {
+  display: flex; gap: 4px;
+  background: var(--paper2);
+  border-radius: 12px; padding: 4px;
+  width: fit-content;
+}
+.tab-btn {
+  padding: 6px 16px; border-radius: 9px; border: none;
+  font: inherit; font-size: .83rem; font-weight: 600;
+  color: var(--ink3); background: transparent; cursor: pointer;
+  transition: all .15s;
+}
+.tab-btn.active {
+  background: var(--surf); color: var(--ink);
+  box-shadow: 0 1px 4px rgba(0,0,0,.1);
+}
+
+/* ── DIVIDER ── */
+.divider { border: none; border-top: 1.5px solid var(--paper3); margin: 2px 0; }
+
+/* ── SPINNER ── */
+.loader { display: flex; align-items: center; justify-content: center; height: 120px; }
+.spin {
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 3px solid var(--paper3);
+  border-top-color: var(--ink);
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.empty-state { text-align: center; color: var(--ink3); padding: 28px 0; font-size: .88rem; }
+
+/* ── TOAST ── */
+#toast {
+  position: fixed; bottom: 28px; right: 28px;
+  background: var(--ink); color: #fff;
+  padding: 12px 20px; border-radius: 12px;
+  font-size: .85rem; font-weight: 600;
+  box-shadow: var(--shadow-lg);
+  transform: translateY(20px); opacity: 0;
+  transition: all .3s; pointer-events: none;
+  z-index: 999;
+}
+#toast.show { transform: translateY(0); opacity: 1; }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 900px) {
+  .chart-row-2, .chart-row-31, .chart-row-13 { grid-template-columns: 1fr; }
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .page-title { font-size: 1.5rem; }
+}
+@media (max-width: 480px) {
+  .kpi-grid { grid-template-columns: 1fr; }
+  .shell { padding: 16px 12px 36px; }
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="top-nav">
+  <div class="nav-brand">Bếp ăn <span>CPC1</span></div>
+  <div class="nav-sep"></div>
+  <span class="nav-badge">Quản lý</span>
+  <span class="nav-time" id="clockEl">--:--:--</span>
+</nav>
+
+<div class="shell">
+
+  <!-- PAGE HEADER -->
+  <div class="page-header">
+    <div>
+      <div class="page-eyebrow">Trung tâm phân tích</div>
+      <h1 class="page-title">Báo cáo Quản lý</h1>
+      <p class="page-sub">Suất ăn · Nguyên liệu · Thực đơn · Nhà cung cấp — theo thời gian & phân loại</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-gold btn-sm" id="btnExportAll">⬇ Xuất báo cáo</button>
+      <button class="btn btn-primary" id="btnApply">↻ Cập nhật</button>
+    </div>
+  </div>
+
+  <!-- FILTER -->
+  <div class="filter-strip">
+    <div class="filter-group">
+      <span class="filter-label">Từ ngày</span>
+      <input type="date" id="startDate" class="filter-input">
+    </div>
+    <div class="filter-group">
+      <span class="filter-label">Đến ngày</span>
+      <input type="date" id="endDate" class="filter-input">
+    </div>
+    <div class="filter-group">
+      <span class="filter-label">Tháng/Năm</span>
+      <input type="month" id="reportMonth" class="filter-input">
+    </div>
+    <div class="filter-group">
+      <span class="filter-label">Loại suất ăn</span>
+      <select id="mealType" class="filter-input">
+        <option value="">Tất cả</option>
+        <option value="employee">Nhân viên</option>
+        <option value="guest">Khách</option>
+        <option value="vip">VIP</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <span class="filter-label">Tìm món / nguyên liệu</span>
+      <input type="text" id="searchQ" class="filter-input" placeholder="Tên món, nguyên liệu…">
+    </div>
+    <div class="filter-actions">
+      <div>
+        <div class="filter-label" style="margin-bottom:5px">Kỳ nhanh</div>
+        <div class="quick-btns">
+          <button class="qbtn" data-q="7">7 ngày</button>
+          <button class="qbtn active" data-q="30">30 ngày</button>
+          <button class="qbtn" data-q="90">90 ngày</button>
+          <button class="qbtn" data-q="month">Tháng này</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALERT BANNER -->
+  <div class="alert-row" id="alertRow">
+    <div class="alert-item ok">
+      <span class="alert-icon">✅</span>
+      <div>
+        <div class="alert-title">Tỷ lệ check-in tốt</div>
+        <div class="alert-body">Trung bình 30 ngày đạt <strong id="alertCheckinRate">–</strong> — trên ngưỡng mục tiêu 85%.</div>
+      </div>
+    </div>
+    <div class="alert-item warn">
+      <span class="alert-icon">⚠️</span>
+      <div>
+        <div class="alert-title">Tồn kho nguyên liệu</div>
+        <div class="alert-body"><strong id="alertLowStock">–</strong> mặt hàng gần hết. Cần đặt thêm trước <strong id="alertNextOrder">–</strong>.</div>
+      </div>
+    </div>
+    <div class="alert-item danger" id="alertWaste" style="display:none">
+      <span class="alert-icon">🗑️</span>
+      <div>
+        <div class="alert-title">Lãng phí cao</div>
+        <div class="alert-body">Tỷ lệ vắng trên <strong id="alertAbsenceRate">–</strong>. Đề xuất giảm số suất đặt trước.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpi-grid" id="kpiGrid">
+    <div class="kpi kpi-blue">
+      <div class="kpi-icon">🍽️</div>
+      <div class="kpi-label">Tổng suất ăn</div>
+      <div class="kpi-value" id="kpiTotalMeals">–</div>
+      <div class="kpi-delta delta-flat" id="kpiMealsDelta">–</div>
+      <div class="kpi-hint">Toàn bộ đăng ký trong kỳ</div>
+    </div>
+    <div class="kpi kpi-teal">
+      <div class="kpi-icon">✔️</div>
+      <div class="kpi-label">Đã check-in</div>
+      <div class="kpi-value" id="kpiCheckedIn">–</div>
+      <div class="kpi-delta delta-flat" id="kpiCheckinRate"><span style="font-size:.8rem">tỷ lệ</span> –</div>
+      <div class="kpi-hint">Xác nhận ăn thực tế</div>
+    </div>
+    <div class="kpi kpi-red">
+      <div class="kpi-icon">🚫</div>
+      <div class="kpi-label">Vắng mặt</div>
+      <div class="kpi-value" id="kpiAbsent">–</div>
+      <div class="kpi-delta delta-flat" id="kpiAbsentRate"><span style="font-size:.8rem">tỷ lệ</span> –</div>
+      <div class="kpi-hint">Đăng ký nhưng không ăn</div>
+    </div>
+    <div class="kpi kpi-gold">
+      <div class="kpi-icon">💰</div>
+      <div class="kpi-label">Chi phí nguyên liệu</div>
+      <div class="kpi-value" id="kpiCost">–</div>
+      <div class="kpi-hint" id="kpiCostPerMeal">– ₫/suất</div>
+    </div>
+    <div class="kpi kpi-ink">
+      <div class="kpi-icon">🛒</div>
+      <div class="kpi-label">Đơn đặt nguyên liệu</div>
+      <div class="kpi-value" id="kpiOrders">–</div>
+      <div class="kpi-hint" id="kpiOrdersHint">Nhà cung cấp trong kỳ</div>
+    </div>
+    <div class="kpi kpi-blue">
+      <div class="kpi-icon">📋</div>
+      <div class="kpi-label">Món trong thực đơn</div>
+      <div class="kpi-value" id="kpiMenuItems">–</div>
+      <div class="kpi-hint">Thực đơn được phục vụ</div>
+    </div>
+  </div>
+
+  <!-- CHART ROW 1: Suất ăn theo ngày + Phân loại -->
+  <div class="chart-row chart-row-31">
+    <div class="chart-card">
+      <div class="sec-head">
+        <div>
+          <div class="sec-title">Suất ăn theo ngày</div>
+          <div class="sec-sub">Đăng ký · Check-in · Vắng mặt — phát hiện xu hướng tham dự</div>
+        </div>
+        <div class="tab-bar">
+          <button class="tab-btn active" data-view="daily">Ngày</button>
+          <button class="tab-btn" data-view="weekly">Tuần</button>
+          <button class="tab-btn" data-view="monthly">Tháng</button>
+        </div>
+      </div>
+      <div class="chart-wrap"><canvas id="mealsTrendChart" height="280"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="sec-head">
+        <div class="sec-title">Phân bổ trạng thái</div>
+        <div class="sec-sub">Tỷ lệ thực ăn & vắng</div>
+      </div>
+      <div class="chart-wrap"><canvas id="mealStatusPie" height="220"></canvas></div>
+      <div id="pieStats" style="margin-top:14px;display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+  </div>
+
+  <!-- CHART ROW 2: Chi phí theo tháng + Nguyên liệu top -->
+  <div class="chart-row chart-row-31">
+    <div class="chart-card">
+      <div class="sec-head">
+        <div>
+          <div class="sec-title">Chi phí & Số suất theo tháng</div>
+          <div class="sec-sub">Xu hướng 6 tháng — phát hiện tháng chi phí bất thường</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="btnToggleCostView">Đổi sang Chi phí/suất</button>
+      </div>
+      <div class="chart-wrap"><canvas id="costTrendChart" height="280"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="sec-head">
+        <div class="sec-title">Top nguyên liệu dùng nhiều</div>
+        <div class="sec-sub">Theo khối lượng cần trong kỳ</div>
+      </div>
+      <div class="chart-wrap"><canvas id="ingredientsBar" height="280"></canvas></div>
+    </div>
+  </div>
+
+  <!-- CHART ROW 3: Tỷ lệ chi phí nguyên liệu + Thực đơn phổ biến -->
+  <div class="chart-row chart-row-2">
+    <div class="chart-card">
+      <div class="sec-head">
+        <div class="sec-title">Tỷ trọng chi phí nguyên liệu</div>
+        <div class="sec-sub">Top 8 mặt hàng — nhận diện chi phí lớn nhất</div>
+      </div>
+      <div class="chart-wrap"><canvas id="ingredientsCostPie" height="240"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="sec-head">
+        <div class="sec-title">Thực đơn phổ biến</div>
+        <div class="sec-sub">Món ăn được đăng ký nhiều nhất trong kỳ</div>
+      </div>
+      <div class="chart-wrap"><canvas id="menuPopularChart" height="240"></canvas></div>
+    </div>
+  </div>
+
+  <!-- TABLE: Nguyên liệu chi tiết -->
+  <div class="chart-card">
+    <div class="sec-head">
+      <div>
+        <div class="sec-title">Chi tiết nguyên liệu</div>
+        <div class="sec-sub">Nhu cầu, tồn kho ước tính và trạng thái đặt hàng</div>
+      </div>
+      <button class="btn btn-ghost btn-sm" id="btnCsvIngredients">CSV nguyên liệu</button>
+    </div>
+    <div class="tbl-wrap">
+      <table id="tblIngredients">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Nguyên liệu</th>
+            <th>Danh mục</th>
+            <th>Cần trong kỳ</th>
+            <th>Đơn vị</th>
+            <th>Đơn giá</th>
+            <th>Chi phí ước tính</th>
+            <th>Tỷ lệ dùng</th>
+            <th>Trạng thái</th>
+          </tr>
+        </thead>
+        <tbody id="tblIngredientsBody">
+          <tr><td colspan="9" class="empty-state">Đang tải dữ liệu…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TABLE: Thực đơn theo ngày -->
+  <div class="chart-card">
+    <div class="sec-head">
+      <div>
+        <div class="sec-title">Thực đơn theo ngày</div>
+        <div class="sec-sub">Bữa sáng · Bữa trưa · Bữa chiều — theo từng ngày trong kỳ</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <select id="filterMealSession" class="filter-input" style="min-width:120px;font-size:.82rem;padding:5px 10px">
+          <option value="">Tất cả bữa</option>
+          <option value="morning">Bữa sáng</option>
+          <option value="lunch">Bữa trưa</option>
+          <option value="dinner">Bữa chiều</option>
+        </select>
+        <button class="btn btn-ghost btn-sm" id="btnCsvMenu">CSV thực đơn</button>
+      </div>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Ngày</th>
+            <th>Thứ</th>
+            <th>Bữa</th>
+            <th>Tên món</th>
+            <th>Loại</th>
+            <th>Số suất đăng ký</th>
+            <th>Check-in</th>
+            <th>Tỷ lệ ăn</th>
+            <th>Chi phí/suất</th>
+          </tr>
+        </thead>
+        <tbody id="tblMenuBody">
+          <tr><td colspan="9" class="empty-state">Đang tải dữ liệu…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TABLE: Nhà cung cấp -->
+  <div class="chart-card">
+    <div class="sec-head">
+      <div>
+        <div class="sec-title">Nhà cung cấp</div>
+        <div class="sec-sub">Tổng chi, số đơn hàng và đánh giá hiệu suất</div>
+      </div>
+      <button class="btn btn-ghost btn-sm" id="btnCsvSuppliers">CSV nhà cung cấp</button>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Nhà cung cấp</th>
+            <th>Mặt hàng cung cấp</th>
+            <th>Số đơn</th>
+            <th>Tổng chi</th>
+            <th>Giao đúng hạn</th>
+            <th>Chất lượng</th>
+            <th>Trạng thái</th>
+          </tr>
+        </thead>
+        <tbody id="tblSuppliersBody">
+          <tr><td colspan="7" class="empty-state">Đang tải dữ liệu…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /shell -->
+
+<div id="toast"></div>
+
+<script>
+// ─── Clock ───
+(function clock() {
+  const el = document.getElementById('clockEl');
+  function tick() {
+    el.textContent = new Date().toLocaleTimeString('vi-VN');
+  }
+  tick(); setInterval(tick, 1000);
+})();
+
+// ─── Date defaults ───
+const today = new Date();
+const fmt = d => d.toISOString().slice(0,10);
+const addDays = (d, n) => { const r = new Date(d); r.setDate(r.getDate()+n); return r; };
+
+document.getElementById('endDate').value   = fmt(today);
+document.getElementById('startDate').value = fmt(addDays(today, -29));
+document.getElementById('reportMonth').value = fmt(today).slice(0,7);
+
+// ─── Quick period buttons ───
+document.querySelectorAll('.qbtn').forEach(btn => {
+  btn.addEventListener('click', function() {
+    document.querySelectorAll('.qbtn').forEach(b => b.classList.remove('active'));
+    this.classList.add('active');
+    const q = this.dataset.q;
+    const end = fmt(today);
+    document.getElementById('endDate').value = end;
+    if (q === 'month') {
+      document.getElementById('startDate').value = fmt(new Date(today.getFullYear(), today.getMonth(), 1));
+    } else {
+      document.getElementById('startDate').value = fmt(addDays(today, -parseInt(q)+1));
+    }
+    loadAll();
+  });
+});
+
+// ─── Format helpers ───
+const fmtMoney = v => new Intl.NumberFormat('vi-VN').format(+v||0) + ' ₫';
+const fmtNum   = v => new Intl.NumberFormat('vi-VN').format(+v||0);
+const fmtPct   = v => (+v||0).toFixed(1) + '%';
+const DAYS_VI  = ['CN','T2','T3','T4','T5','T6','T7'];
+const MONTHS_VI= ['T1','T2','T3','T4','T5','T6','T7','T8','T9','T10','T11','T12'];
+
+// ─── Chart state ───
+const charts = {};
+function destroyChart(k) { if (charts[k]) { charts[k].destroy(); delete charts[k]; } }
+
+const PALETTE = ['#1a4fa0','#0d7f6e','#c9960c','#b52b2b','#7c3aed','#0891b2','#ea580c','#475569'];
+
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+Chart.defaults.color = '#7a8fa8';
+
+// ─── Mock data generator (replace with real API calls) ───
+function mockMealsTrend(days) {
+  const labels = [], reg = [], cin = [], abs = [];
+  for (let i = days-1; i >= 0; i--) {
+    const d = addDays(today, -i);
+    labels.push(fmt(d).slice(5));
+    const r = 80 + Math.round(Math.random()*60);
+    const c = Math.round(r * (0.82 + Math.random()*.14));
+    reg.push(r); cin.push(c); abs.push(r-c);
+  }
+  return { labels, reg, cin, abs };
+}
+
+function mockCostTrend() {
+  const labels = [], cost = [], meals = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(today.getFullYear(), today.getMonth()-i, 1);
+    labels.push(MONTHS_VI[d.getMonth()]+'/'+d.getFullYear().toString().slice(2));
+    const m = 1800 + Math.round(Math.random()*600);
+    meals.push(m);
+    cost.push(m * (35000 + Math.round(Math.random()*8000)));
+  }
+  return { labels, cost, meals };
+}
+
+function mockIngredients() {
+  const items = [
+    {name:'Thịt heo', cat:'Protein', qty:280, unit:'kg', price:95000, stock:'ok'},
+    {name:'Gạo tẻ', cat:'Tinh bột', qty:520, unit:'kg', price:18000, stock:'ok'},
+    {name:'Rau cải xanh', cat:'Rau củ', qty:160, unit:'kg', price:12000, stock:'low'},
+    {name:'Cá tra', cat:'Protein', qty:190, unit:'kg', price:55000, stock:'ok'},
+    {name:'Trứng gà', cat:'Protein', qty:1400, unit:'quả', price:3500, stock:'ok'},
+    {name:'Dầu ăn', cat:'Gia vị', qty:48, unit:'lít', price:42000, stock:'low'},
+    {name:'Hành tây', cat:'Rau củ', qty:95, unit:'kg', price:22000, stock:'ok'},
+    {name:'Tỏi', cat:'Gia vị', qty:32, unit:'kg', price:65000, stock:'critical'},
+    {name:'Cà rốt', cat:'Rau củ', qty:78, unit:'kg', price:15000, stock:'ok'},
+    {name:'Thịt bò', cat:'Protein', qty:110, unit:'kg', price:180000, stock:'low'},
+  ];
+  const total = items.reduce((s,i) => s + i.qty*i.price, 0);
+  items.forEach(i => { i.cost = i.qty*i.price; i.pct = i.cost/total*100; });
+  return items;
+}
+
+function mockMenuByDay(days) {
+  const sessions = ['Bữa trưa'];
+  const dishes = ['Cơm thịt kho tàu','Cơm cá chiên','Cơm gà rang gừng','Cơm bò lúc lắc','Cơm canh chua'];
+  const types = ['Nhân viên','Khách','VIP'];
+  const rows = [];
+  for (let i = Math.min(days,14)-1; i >= 0; i--) {
+    const d = addDays(today, -i);
+    const day = fmt(d);
+    sessions.forEach(ses => {
+      const dish = dishes[Math.floor(Math.random()*dishes.length)];
+      const type = types[0];
+      const reg = 80+Math.round(Math.random()*60);
+      const cin = Math.round(reg*(0.82+Math.random()*.14));
+      rows.push({ date: day, dow: DAYS_VI[d.getDay()], session: ses, dish, type, reg, cin, costPerMeal: 35000+Math.round(Math.random()*8000) });
+    });
+  }
+  return rows;
+}
+
+function mockSuppliers() {
+  return [
+    {name:'Cty TNHH Thực phẩm Phú Lộc', items:'Thịt, Cá', orders:12, spent:28500000, ontime:97, quality:'Tốt', status:'ok'},
+    {name:'HTX Rau sạch Long An', items:'Rau củ', orders:18, spent:9200000, ontime:89, quality:'Tốt', status:'ok'},
+    {name:'Đại lý gạo Bình Phú', items:'Gạo, Nếp', orders:6, spent:15600000, ontime:100, quality:'Xuất sắc', status:'ok'},
+    {name:'Cty CP Gia vị Việt', items:'Gia vị', orders:4, spent:4800000, ontime:75, quality:'Trung bình', status:'warn'},
+    {name:'Đại lý dầu ăn Sài Gòn', items:'Dầu ăn', orders:3, spent:5200000, ontime:67, quality:'Tốt', status:'warn'},
+  ];
+}
+
+// ─── Render KPIs ───
+function renderKPIs(trend) {
+  const totalReg = trend.reg.reduce((a,b)=>a+b,0);
+  const totalCin = trend.cin.reduce((a,b)=>a+b,0);
+  const totalAbs = trend.abs.reduce((a,b)=>a+b,0);
+  const checkinRate = totalReg > 0 ? totalCin/totalReg*100 : 0;
+  const absRate     = totalReg > 0 ? totalAbs/totalReg*100 : 0;
+  const totalCost   = 198500000 + Math.round(Math.random()*20000000);
+  const costPerMeal = totalCin > 0 ? Math.round(totalCost/totalCin) : 0;
+
+  document.getElementById('kpiTotalMeals').textContent = fmtNum(totalReg);
+  document.getElementById('kpiCheckedIn').textContent  = fmtNum(totalCin);
+  document.getElementById('kpiAbsent').textContent     = fmtNum(totalAbs);
+
+  const days = parseInt(document.getElementById('startDate').value && document.getElementById('endDate').value
+    ? (new Date(document.getElementById('endDate').value) - new Date(document.getElementById('startDate').value))/86400000+1 : 30);
+
+  // Cost: abbreviate
+  const costStr = totalCost >= 1e6
+    ? (totalCost/1e6).toFixed(1) + '<span style="font-size:.9rem;font-weight:500"> tr ₫</span>'
+    : fmtMoney(totalCost);
+  document.getElementById('kpiCost').innerHTML = costStr;
+  document.getElementById('kpiCostPerMeal').textContent = fmtMoney(costPerMeal) + '/suất';
+  document.getElementById('kpiOrders').textContent = fmtNum(5);
+  document.getElementById('kpiOrdersHint').textContent = '5 nhà cung cấp trong kỳ';
+  document.getElementById('kpiMenuItems').textContent = fmtNum(5);
+
+  const ciDelta = document.getElementById('kpiCheckinRate');
+  ciDelta.className = 'kpi-delta ' + (checkinRate >= 85 ? 'delta-up' : 'delta-down');
+  ciDelta.textContent = 'tỷ lệ ' + fmtPct(checkinRate);
+
+  const absDelta = document.getElementById('kpiAbsentRate');
+  absDelta.className = 'kpi-delta ' + (absRate <= 15 ? 'delta-flat' : 'delta-down');
+  absDelta.textContent = 'tỷ lệ ' + fmtPct(absRate);
+
+  // Alert banner
+  document.getElementById('alertCheckinRate').textContent = fmtPct(checkinRate);
+  document.getElementById('alertLowStock').textContent = '3';
+  document.getElementById('alertNextOrder').textContent = fmt(addDays(today, 2));
+
+  const warnEl = document.getElementById('alertWaste');
+  if (absRate > 20) {
+    warnEl.style.display = '';
+    document.getElementById('alertAbsenceRate').textContent = fmtPct(absRate);
+  } else {
+    warnEl.style.display = 'none';
+  }
+}
+
+// ─── Render Charts ───
+function renderMealsTrend(trend) {
+  destroyChart('mealsTrend');
+  charts.mealsTrend = new Chart(document.getElementById('mealsTrendChart'), {
+    type: 'bar',
+    data: {
+      labels: trend.labels,
+      datasets: [
+        { label: 'Đăng ký', data: trend.reg, backgroundColor: 'rgba(26,79,160,.18)', borderColor: '#1a4fa0', borderWidth: 2, borderRadius: 4, order: 2 },
+        { label: 'Check-in', data: trend.cin, type: 'line', borderColor: '#0d7f6e', backgroundColor: 'rgba(13,127,110,.08)', fill: true, tension: .35, pointRadius: 2, order: 1 },
+        { label: 'Vắng', data: trend.abs, type: 'line', borderColor: '#b52b2b', borderDash: [5,3], pointRadius: 0, tension: .35, fill: false, order: 1 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, padding: 14, font: { size: 12 } } } },
+      scales: {
+        x: { grid: { display: false }, ticks: { maxTicksLimit: 14 } },
+        y: { beginAtZero: true, grid: { color: '#ede9e1' } }
+      }
+    }
+  });
+}
+
+function renderMealStatusPie(trend) {
+  destroyChart('mealStatusPie');
+  const reg = trend.reg.reduce((a,b)=>a+b,0);
+  const cin = trend.cin.reduce((a,b)=>a+b,0);
+  const abs = trend.abs.reduce((a,b)=>a+b,0);
+  charts.mealStatusPie = new Chart(document.getElementById('mealStatusPie'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Check-in','Vắng mặt'],
+      datasets: [{ data: [cin, abs], backgroundColor: ['#0d7f6e','#b52b2b'], borderWidth: 2, hoverOffset: 6 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      cutout: '68%',
+      plugins: { legend: { display: false } }
+    }
+  });
+  // Custom legend
+  const pct1 = reg>0?(cin/reg*100).toFixed(1):0;
+  const pct2 = reg>0?(abs/reg*100).toFixed(1):0;
+  document.getElementById('pieStats').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #ede9e1">
+      <span style="display:flex;align-items:center;gap:8px;font-size:.82rem;font-weight:600">
+        <span style="width:10px;height:10px;border-radius:50%;background:#0d7f6e;display:inline-block"></span> Check-in
+      </span>
+      <span style="font-weight:700;color:#0d7f6e">${fmtNum(cin)} (${pct1}%)</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0">
+      <span style="display:flex;align-items:center;gap:8px;font-size:.82rem;font-weight:600">
+        <span style="width:10px;height:10px;border-radius:50%;background:#b52b2b;display:inline-block"></span> Vắng mặt
+      </span>
+      <span style="font-weight:700;color:#b52b2b">${fmtNum(abs)} (${pct2}%)</span>
+    </div>
+  `;
+}
+
+function renderCostTrend(data) {
+  destroyChart('costTrend');
+  charts.costTrend = new Chart(document.getElementById('costTrendChart'), {
+    data: {
+      labels: data.labels,
+      datasets: [
+        { type: 'bar', label: 'Chi phí (₫)', data: data.cost, backgroundColor: 'rgba(201,150,12,.25)', borderColor: '#c9960c', borderWidth: 2, borderRadius: 6, yAxisID: 'y' },
+        { type: 'line', label: 'Số suất ăn', data: data.meals, borderColor: '#1a4fa0', pointRadius: 4, tension: .3, yAxisID: 'y1' }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 12 } } } },
+      scales: {
+        y: { beginAtZero: true, grid: { color: '#ede9e1' }, ticks: { callback: v => (v/1e6).toFixed(1)+'tr' } },
+        y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false } }
+      }
+    }
+  });
+}
+
+function renderIngredientsBar(items) {
+  destroyChart('ingredientsBar');
+  charts.ingredientsBar = new Chart(document.getElementById('ingredientsBar'), {
+    type: 'bar',
+    data: {
+      labels: items.map(i=>i.name),
+      datasets: [{ data: items.map(i=>i.qty), backgroundColor: PALETTE, borderRadius: 5 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      indexAxis: 'y',
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { beginAtZero: true, grid: { color: '#ede9e1' } },
+        y: { grid: { display: false }, ticks: { font: { size: 12 } } }
+      }
+    }
+  });
+}
+
+function renderIngredientsCostPie(items) {
+  destroyChart('ingredientsCostPie');
+  const top8 = [...items].sort((a,b)=>b.cost-a.cost).slice(0,8);
+  charts.ingredientsCostPie = new Chart(document.getElementById('ingredientsCostPie'), {
+    type: 'doughnut',
+    data: {
+      labels: top8.map(i=>i.name),
+      datasets: [{ data: top8.map(i=>i.cost), backgroundColor: PALETTE, borderWidth: 2, hoverOffset: 8 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      cutout: '55%',
+      plugins: {
+        legend: { position: 'right', labels: { boxWidth: 11, font: { size: 11 }, padding: 10 } },
+        tooltip: { callbacks: { label: ctx => ' ' + ctx.label + ': ' + fmtMoney(ctx.raw) + ' (' + (ctx.raw/top8.reduce((a,i)=>a+i.cost,0)*100).toFixed(1) + '%)' } }
+      }
+    }
+  });
+}
+
+function renderMenuPopular() {
+  destroyChart('menuPopular');
+  const labels = ['Cơm thịt kho','Cơm cá chiên','Cơm gà rang','Cơm bò lúc lắc','Cơm canh chua'];
+  const data   = [620, 590, 540, 490, 460];
+  charts.menuPopular = new Chart(document.getElementById('menuPopularChart'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{ data, backgroundColor: PALETTE.slice(0,5), borderRadius: 6 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false } },
+        y: { beginAtZero: true, grid: { color: '#ede9e1' }, ticks: { callback: v => fmtNum(v) } }
+      }
+    }
+  });
+}
+
+// ─── Render Tables ───
+function renderIngredientsTable(items) {
+  const total = items.reduce((s,i)=>s+i.cost,0);
+  const body = document.getElementById('tblIngredientsBody');
+  body.innerHTML = items.map((item, idx) => {
+    const pct = total > 0 ? item.cost/total*100 : 0;
+    const statusMap = { ok: ['tag-green','Đủ hàng'], low: ['tag-amber','Sắp hết'], critical: ['tag-red','Cần đặt ngay'] };
+    const [tagCls, tagLabel] = statusMap[item.stock] || statusMap.ok;
+    return `<tr>
+      <td style="color:var(--ink3);font-size:.8rem">${idx+1}</td>
+      <td>${item.name}</td>
+      <td><span class="tag tag-amber" style="font-size:.72rem">${item.cat}</span></td>
+      <td>${fmtNum(item.qty)}</td>
+      <td>${item.unit}</td>
+      <td>${fmtMoney(item.price)}</td>
+      <td style="font-weight:700;color:var(--gold)">${fmtMoney(item.cost)}</td>
+      <td>
+        <div style="font-size:.78rem;color:var(--ink3);margin-bottom:3px">${pct.toFixed(1)}%</div>
+        <div class="prog-wrap" style="width:90px">
+          <div class="prog-bar" style="width:${pct}%;background:${pct>20?'#c9960c':'#1a4fa0'}"></div>
+        </div>
+      </td>
+      <td><span class="tag ${tagCls}">${tagLabel}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderMenuTable(rows) {
+  const filter = document.getElementById('filterMealSession').value;
+  const filtered = filter ? rows.filter(r => {
+    const map = { morning:'Bữa sáng', lunch:'Bữa trưa', dinner:'Bữa chiều' };
+    return r.session === (map[filter]||filter);
+  }) : rows;
+
+  const body = document.getElementById('tblMenuBody');
+  if (!filtered.length) { body.innerHTML = '<tr><td colspan="9" class="empty-state">Không có dữ liệu</td></tr>'; return; }
+  body.innerHTML = filtered.map(r => {
+    const rate = r.reg > 0 ? r.cin/r.reg*100 : 0;
+    const rateCls = rate >= 90 ? 'tag-green' : rate >= 75 ? 'tag-amber' : 'tag-red';
+    return `<tr>
+      <td>${r.date}</td>
+      <td style="font-weight:700;color:var(--ink3)">${r.dow}</td>
+      <td><span class="tag tag-amber" style="font-size:.72rem">${r.session}</span></td>
+      <td>${r.dish}</td>
+      <td><span class="tag tag-green" style="font-size:.72rem">${r.type}</span></td>
+      <td>${fmtNum(r.reg)}</td>
+      <td style="font-weight:700">${fmtNum(r.cin)}</td>
+      <td><span class="tag ${rateCls}">${rate.toFixed(0)}%</span></td>
+      <td>${fmtMoney(r.costPerMeal)}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderSuppliersTable(suppliers) {
+  const body = document.getElementById('tblSuppliersBody');
+  body.innerHTML = suppliers.map(s => {
+    const statusMap = { ok: ['tag-green','Hoạt động'], warn: ['tag-amber','Cần theo dõi'] };
+    const [tagCls, tagLabel] = statusMap[s.status] || statusMap.ok;
+    const oTimeCls = s.ontime >= 90 ? 'tag-green' : s.ontime >= 75 ? 'tag-amber' : 'tag-red';
+    return `<tr>
+      <td>${s.name}</td>
+      <td style="color:var(--ink3)">${s.items}</td>
+      <td>${s.orders}</td>
+      <td style="font-weight:700;color:var(--gold)">${fmtMoney(s.spent)}</td>
+      <td><span class="tag ${oTimeCls}">${s.ontime}%</span></td>
+      <td style="color:var(--ink2)">${s.quality}</td>
+      <td><span class="tag ${tagCls}">${tagLabel}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── Toast ───
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+// ─── Main load ───
+let _menuRows = [];
+
+async function loadAll() {
+  const days = Math.max(7, Math.ceil(
+    (new Date(document.getElementById('endDate').value) - new Date(document.getElementById('startDate').value))/86400000
+  ) + 1);
+
+  // In production: replace with real fetch calls to your API endpoints
+  const trend    = mockMealsTrend(Math.min(days, 60));
+  const costData = mockCostTrend();
+  const ings     = mockIngredients();
+  const sups     = mockSuppliers();
+  _menuRows      = mockMenuByDay(days);
+
+  renderKPIs(trend);
+  renderMealsTrend(trend);
+  renderMealStatusPie(trend);
+  renderCostTrend(costData);
+  renderIngredientsBar(ings);
+  renderIngredientsCostPie(ings);
+  renderMenuPopular();
+  renderIngredientsTable(ings);
+  renderMenuTable(_menuRows);
+  renderSuppliersTable(sups);
+
+  showToast('Đã cập nhật báo cáo');
+}
+
+// ─── Events ───
+document.getElementById('btnApply').addEventListener('click', loadAll);
+
+document.getElementById('filterMealSession').addEventListener('change', () => renderMenuTable(_menuRows));
+
+document.getElementById('btnToggleCostView').addEventListener('click', function() {
+  showToast('Tính năng đổi chế độ xem đang phát triển');
+});
+
+// Tab view switcher
+document.querySelectorAll('.tab-btn[data-view]').forEach(btn => {
+  btn.addEventListener('click', function() {
+    document.querySelectorAll('.tab-btn[data-view]').forEach(b => b.classList.remove('active'));
+    this.classList.add('active');
+    showToast('Đang chuyển sang xem theo ' + this.textContent);
+    // In production: re-aggregate data by day/week/month
+  });
+});
+
+// CSV exports (in production: call real CSV API)
+document.getElementById('btnCsvIngredients').addEventListener('click', () => {
+  const s = document.getElementById('startDate').value, e = document.getElementById('endDate').value;
+  window.open(`${AppConfig.apiUrl}/report_ingredients_csv.php?start_date=${s}&end_date=${e}`, '_blank');
+});
+document.getElementById('btnCsvMenu').addEventListener('click', () => {
+  const s = document.getElementById('startDate').value, e = document.getElementById('endDate').value;
+  window.open(`${AppConfig.apiUrl}/report_meals_csv.php?start_date=${s}&end_date=${e}`, '_blank');
+});
+document.getElementById('btnCsvSuppliers').addEventListener('click', () => {
+  const s = document.getElementById('startDate').value, e = document.getElementById('endDate').value;
+  window.open(`${AppConfig.apiUrl}/report_suppliers_csv.php?start_date=${s}&end_date=${e}`, '_blank');
+});
+document.getElementById('btnExportAll').addEventListener('click', () => {
+  showToast('Đang xuất toàn bộ báo cáo…');
+});
+
+// ─── Boot ───
+loadAll();
+</script>
+</body>
+</html>

@@ -1,0 +1,1993 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check-in Khuôn Mặt | CPC1 Bếp Ăn</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --navy: #0f172a;
+            --navy2: #1e293b;
+            --navy3: #334155;
+            --surface: #ffffff;
+            --surface2: #f8fafc;
+            --border: #e2e8f0;
+            --blue: #2563eb;
+            --blue-lt: #eff6ff;
+            --green: #16a34a;
+            --green-lt: #f0fdf4;
+            --green-glow: rgba(22,163,74,0.25);
+            --amber: #d97706;
+            --amber-lt: #fffbeb;
+            --red: #dc2626;
+            --red-lt: #fef2f2;
+            --text: #0f172a;
+            --text2: #475569;
+            --text3: #94a3b8;
+            --radius: 16px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Be Vietnam Pro', sans-serif;
+            background: #f1f5f9;
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ── TOP BAR ── */
+        .topbar {
+            background: var(--navy);
+            color: #fff;
+            padding: 0 28px;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            gap: 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.18);
+        }
+
+        .topbar-back {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: rgba(255,255,255,0.65);
+            font-size: 13px;
+            font-weight: 500;
+            text-decoration: none;
+            padding: 6px 10px 6px 0;
+            border-right: 1px solid rgba(255,255,255,0.12);
+            margin-right: 20px;
+            transition: color .2s;
+            white-space: nowrap;
+        }
+        .topbar-back:hover { color: #fff; }
+
+        .topbar-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+        }
+
+        .topbar-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, #16a34a, #2563eb);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 17px;
+            flex-shrink: 0;
+        }
+
+        .topbar-title {
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: .01em;
+        }
+
+        .topbar-sub {
+            font-size: 11px;
+            color: rgba(255,255,255,0.5);
+            margin-top: 1px;
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .shift-badge {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all .2s;
+            border: 1.5px solid transparent;
+            white-space: nowrap;
+        }
+
+        .shift-badge.lunch  { background: rgba(245,158,11,0.15); color: #fbbf24; border-color: rgba(245,158,11,0.3); }
+        .shift-badge.dinner { background: rgba(99,102,241,0.15); color: #a5b4fc; border-color: rgba(99,102,241,0.3); }
+        .shift-badge:hover  { filter: brightness(1.15); }
+
+        .topbar-clock {
+            text-align: right;
+        }
+
+        .clock-time {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 20px;
+            font-weight: 600;
+            color: #fff;
+            letter-spacing: .04em;
+            line-height: 1;
+        }
+
+        .clock-date {
+            font-size: 11px;
+            color: rgba(255,255,255,0.5);
+            margin-top: 2px;
+        }
+
+        /* ── LAYOUT ── */
+        .page-body {
+            flex: 1;
+            max-width: 1280px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 22px 22px 32px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+            gap: 18px;
+            align-items: start;
+        }
+
+        /* ── PANELS ── */
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 2px 16px rgba(15,23,42,0.06);
+        }
+
+        .panel-head {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #fafafa;
+        }
+
+        .panel-head-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .panel-head-title i {
+            font-size: 16px;
+            color: var(--blue);
+        }
+
+        .panel-body {
+            padding: 18px;
+        }
+
+        /* ── STATUS DOT ── */
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--text3);
+            display: inline-block;
+            margin-right: 2px;
+        }
+        .status-dot.scanning { background: #22c55e; animation: pulse-dot 1.2s ease-in-out infinite; }
+        .status-dot.found    { background: #22c55e; }
+        .status-dot.stopped  { background: var(--text3); }
+        .status-dot.error    { background: var(--red); }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50%       { opacity: .55; transform: scale(.8); }
+        }
+
+        /* ── VIDEO ── */
+        .video-wrap {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 4/3;
+            border-radius: 14px;
+            overflow: hidden;
+            background: #0f172a;
+        }
+
+        .video-wrap video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transform: scaleX(-1);
+        }
+
+        .video-wrap canvas { display: none; }
+
+        /* corner-bracket scan frame */
+        .scan-frame {
+            position: absolute;
+            inset: 10% 18%;
+            pointer-events: none;
+        }
+
+        .scan-frame::before,
+        .scan-frame::after,
+        .scan-frame > span::before,
+        .scan-frame > span::after {
+            content: '';
+            position: absolute;
+            width: 26px;
+            height: 26px;
+        }
+
+        .scan-frame::before  { top: 0; left: 0;  border-top: 3px solid #22c55e; border-left: 3px solid #22c55e;  border-radius: 4px 0 0 0; }
+        .scan-frame::after   { top: 0; right: 0; border-top: 3px solid #22c55e; border-right: 3px solid #22c55e; border-radius: 0 4px 0 0; }
+        .scan-frame > span::before { bottom: 0; left: 0;  border-bottom: 3px solid #22c55e; border-left: 3px solid #22c55e;  border-radius: 0 0 0 4px; }
+        .scan-frame > span::after  { bottom: 0; right: 0; border-bottom: 3px solid #22c55e; border-right: 3px solid #22c55e; border-radius: 0 0 4px 0; }
+
+        .scan-line {
+            position: absolute;
+            left: 18%;
+            right: 18%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #22c55e 40%, #22c55e 60%, transparent);
+            top: 10%;
+            animation: sweep 2s ease-in-out infinite;
+            opacity: 0;
+            transition: opacity .3s;
+            border-radius: 99px;
+        }
+
+        .scan-line.active { opacity: 0.9; }
+
+        @keyframes sweep {
+            0%   { top: 10%; }
+            50%  { top: 84%; }
+            100% { top: 10%; }
+        }
+
+        /* success glow overlay */
+        .video-glow {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            border-radius: 14px;
+            opacity: 0;
+            transition: opacity .4s;
+            box-shadow: inset 0 0 0 3px #22c55e, inset 0 0 40px rgba(34,197,94,0.2);
+        }
+        .video-glow.show { opacity: 1; }
+
+        .video-placeholder {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: rgba(255,255,255,0.3);
+            gap: 10px;
+            font-size: 13px;
+        }
+
+        .video-placeholder i { font-size: 48px; }
+
+        /* ── STAT ROW ── */
+        .stat-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .stat-tile {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 14px;
+        }
+
+        .stat-tile .stl { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--text3); margin-bottom: 4px; }
+        .stat-tile .stv { font-size: 16px; font-weight: 600; color: var(--text); }
+        .stat-tile .stv.green { color: var(--green); }
+        .stat-tile .stv.blue  { color: var(--blue); }
+
+        /* ── BUTTONS ── */
+        .btn-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .btn-start {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 11px 20px;
+            background: var(--blue);
+            color: #fff;
+            border: none;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all .2s;
+            font-family: inherit;
+        }
+        .btn-start:hover:not(:disabled) { background: #1d4ed8; transform: translateY(-1px); box-shadow: 0 8px 20px rgba(37,99,235,0.3); }
+        .btn-start:disabled { opacity: .5; cursor: not-allowed; }
+
+        .btn-stop {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 11px 20px;
+            background: var(--surface);
+            color: var(--text2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all .2s;
+            font-family: inherit;
+        }
+        .btn-stop:hover:not(:disabled) { background: #fef2f2; border-color: var(--red); color: var(--red); }
+        .btn-stop:disabled { opacity: .45; cursor: not-allowed; }
+
+        /* ── RIGHT PANEL ── */
+        .result-area {
+            min-height: 200px;
+        }
+
+        /* Empty state */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 32px 16px;
+            text-align: center;
+            color: var(--text3);
+            gap: 8px;
+        }
+
+        .empty-state i { font-size: 40px; color: #cbd5e1; }
+        .empty-state .es-title { font-size: 14px; font-weight: 600; color: var(--text2); margin-top: 4px; }
+        .empty-state .es-sub   { font-size: 13px; }
+
+        /* Employee card after recognition */
+        .emp-card {
+            border-radius: 14px;
+            overflow: hidden;
+        }
+
+        .emp-card-top {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 16px;
+            background: linear-gradient(135deg, #f0fdf4, #eff6ff);
+            border: 1px solid #bbf7d0;
+            border-radius: 14px 14px 0 0;
+        }
+
+        .emp-card-top.warn-bg { background: linear-gradient(135deg, #fffbeb, #fff7ed); border-color: #fde68a; }
+        .emp-card-top.err-bg  { background: linear-gradient(135deg, #fef2f2, #fff5f5); border-color: #fecaca; }
+
+        .emp-avatar {
+            width: 72px;
+            height: 72px;
+            border-radius: 14px;
+            object-fit: cover;
+            background: #dbeafe;
+            flex-shrink: 0;
+            border: 2px solid rgba(255,255,255,0.8);
+        }
+
+        .emp-avatar-placeholder {
+            width: 72px;
+            height: 72px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #2563eb, #7c3aed);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 26px;
+            font-weight: 700;
+            flex-shrink: 0;
+            border: 2px solid rgba(255,255,255,0.8);
+        }
+
+        .emp-info { min-width: 0; flex: 1; }
+        .emp-name { font-size: 18px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .emp-dept { font-size: 13px; color: var(--text2); margin-top: 2px; }
+        .emp-id   { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text3); margin-top: 4px; }
+
+        .emp-status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 6px;
+        }
+        .esb-ok   { background: #dcfce7; color: #166534; }
+        .esb-warn { background: #fef3c7; color: #92400e; }
+        .esb-err  { background: #fee2e2; color: #991b1b; }
+        .esb-info { background: #dbeafe; color: #1e40af; }
+
+        .emp-card-body {
+            border: 1px solid #bbf7d0;
+            border-top: none;
+            border-radius: 0 0 14px 14px;
+            padding: 14px;
+            background: #fff;
+        }
+
+        .emp-card-body.warn-border { border-color: #fde68a; }
+        .emp-card-body.err-border  { border-color: #fecaca; }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .ig-item {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 12px;
+        }
+
+        .ig-label { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--text3); margin-bottom: 3px; }
+        .ig-value { font-size: 15px; font-weight: 600; color: var(--text); }
+        .ig-value.mono { font-family: 'JetBrains Mono', monospace; }
+
+        /* Confidence bar */
+        .confidence-bar-wrap {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 12px;
+        }
+
+        .conf-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+
+        .conf-label { font-size: 12px; color: var(--text3); text-transform: uppercase; letter-spacing: .04em; }
+        .conf-pct   { font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 600; color: var(--green); }
+        .conf-pct.warn { color: var(--amber); }
+
+        .conf-track { height: 6px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
+        .conf-fill  { height: 100%; border-radius: 99px; transition: width .6s ease; background: linear-gradient(90deg, #16a34a, #22c55e); }
+        .conf-fill.warn { background: linear-gradient(90deg, #d97706, #f59e0b); }
+
+        /* Action buttons in result */
+        .action-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-confirm {
+            flex: 1;
+            padding: 10px 16px;
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all .2s;
+            font-family: inherit;
+        }
+        .btn-confirm:hover { filter: brightness(1.08); }
+        .btn-confirm:disabled { opacity: .5; cursor: not-allowed; }
+
+        .btn-rescan {
+            padding: 10px 16px;
+            background: var(--surface);
+            color: var(--text2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all .2s;
+            font-family: inherit;
+            white-space: nowrap;
+        }
+        .btn-rescan:hover { background: #f1f5f9; }
+
+        /* Success result state */
+        .success-card {
+            background: linear-gradient(135deg, #f0fdf4, #dcfce7);
+            border: 2px solid #86efac;
+            border-radius: 14px;
+            padding: 24px;
+            text-align: center;
+        }
+
+        .success-icon {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #16a34a, #22c55e);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 28px;
+            margin: 0 auto 14px;
+            box-shadow: 0 8px 20px var(--green-glow);
+        }
+
+        .success-name { font-size: 20px; font-weight: 700; color: #166534; }
+        .success-meta { font-size: 13px; color: #15803d; margin-top: 4px; }
+        .success-time { font-family: 'JetBrains Mono', monospace; font-size: 26px; font-weight: 600; color: #16a34a; margin: 10px 0 4px; }
+        .success-date { font-size: 12px; color: #15803d; }
+
+        .success-chips {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin: 14px 0;
+            flex-wrap: wrap;
+        }
+
+        .success-chip {
+            padding: 5px 14px;
+            border-radius: 999px;
+            background: rgba(22,163,74,0.12);
+            color: #166534;
+            font-size: 12px;
+            font-weight: 600;
+            border: 1px solid rgba(22,163,74,0.2);
+        }
+
+        .btn-next {
+            width: 100%;
+            padding: 11px;
+            background: var(--surface);
+            color: var(--blue);
+            border: 1.5px solid #93c5fd;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all .2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            margin-top: 4px;
+        }
+        .btn-next:hover { background: #eff6ff; }
+
+        /* ── Fail result state ── */
+        .fail-card {
+            background: linear-gradient(135deg, #fef2f2, #fee2e2);
+            border: 2px solid #fca5a5;
+            border-radius: 14px;
+            padding: 24px;
+            text-align: center;
+        }
+        .fail-card-soft {
+            background: linear-gradient(135deg, #fffbeb, #fef3c7);
+            border: 2px solid #fcd34d;
+            border-radius: 14px;
+            padding: 24px;
+            text-align: center;
+        }
+        .fail-icon {
+            width: 60px; height: 60px;
+            background: linear-gradient(135deg, #dc2626, #ef4444);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            color: #fff; font-size: 28px;
+            margin: 0 auto 14px;
+            box-shadow: 0 8px 20px rgba(220,38,38,0.25);
+        }
+        .fail-icon-soft {
+            width: 60px; height: 60px;
+            background: linear-gradient(135deg, #d97706, #f59e0b);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            color: #fff; font-size: 28px;
+            margin: 0 auto 14px;
+            box-shadow: 0 8px 20px rgba(217,119,6,0.25);
+        }
+        .fail-name     { font-size: 20px; font-weight: 700; color: #991b1b; }
+        .fail-name-soft{ font-size: 20px; font-weight: 700; color: #92400e; }
+        .fail-reason {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: rgba(220,38,38,0.1); color: #991b1b;
+            border: 1px solid rgba(220,38,38,0.2);
+            border-radius: 999px; padding: 6px 16px;
+            font-size: 13px; font-weight: 600; margin: 12px 0;
+            max-width: 100%;
+        }
+        .fail-reason-soft {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: rgba(217,119,6,0.12); color: #92400e;
+            border: 1px solid rgba(217,119,6,0.2);
+            border-radius: 999px; padding: 6px 16px;
+            font-size: 13px; font-weight: 600; margin: 12px 0;
+            max-width: 100%;
+        }
+        .btn-retry {
+            width: 100%; padding: 11px;
+            background: var(--surface); color: #dc2626;
+            border: 1.5px solid #fca5a5;
+            border-radius: 10px; font-size: 14px; font-weight: 600;
+            cursor: pointer; font-family: inherit; transition: all .2s;
+            display: flex; align-items: center; justify-content: center;
+            gap: 6px; margin-top: 4px;
+        }
+        .btn-retry:hover { background: #fef2f2; }
+        .btn-retry-soft {
+            width: 100%; padding: 11px;
+            background: var(--surface); color: #d97706;
+            border: 1.5px solid #fcd34d;
+            border-radius: 10px; font-size: 14px; font-weight: 600;
+            cursor: pointer; font-family: inherit; transition: all .2s;
+            display: flex; align-items: center; justify-content: center;
+            gap: 6px; margin-top: 4px;
+        }
+        .btn-retry-soft:hover { background: #fffbeb; }
+
+        /* Shift info card */
+        .shift-info-card {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-top: 14px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .sic-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .sic-icon.lunch  { background: #fef3c7; color: #d97706; }
+        .sic-icon.dinner { background: #ede9fe; color: #7c3aed; }
+
+        .sic-label { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--text3); margin-bottom: 3px; }
+        .sic-value { font-size: 15px; font-weight: 600; color: var(--text); }
+        .sic-range { font-size: 12px; color: var(--text3); margin-top: 2px; }
+
+        /* Manual check-in accordion */
+        .manual-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            padding: 12px 16px;
+            background: none;
+            border: none;
+            border-top: 1px solid var(--border);
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text2);
+            cursor: pointer;
+            transition: background .2s;
+            text-align: left;
+        }
+        .manual-toggle:hover { background: var(--surface2); }
+
+        .manual-body {
+            padding: 14px 16px;
+            border-top: 1px solid var(--border);
+            display: none;
+        }
+
+        .manual-body.open { display: block; }
+
+        .form-label-sm { font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 5px; }
+
+        .inp {
+            width: 100%;
+            padding: 9px 13px;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            font-size: 14px;
+            font-family: inherit;
+            color: var(--text);
+            outline: none;
+            transition: border-color .2s;
+        }
+        .inp:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+
+        .btn-manual {
+            width: 100%;
+            margin-top: 10px;
+            padding: 10px;
+            background: var(--blue);
+            color: #fff;
+            border: none;
+            border-radius: 9px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            transition: background .2s;
+        }
+        .btn-manual:hover { background: #1d4ed8; }
+
+        /* ── LOG TABLE ── */
+        .log-panel { overflow: hidden; }
+
+        .log-table-wrap { overflow-x: auto; }
+
+        table.log-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        table.log-table th {
+            padding: 10px 14px;
+            text-align: left;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            color: var(--text3);
+            border-bottom: 1px solid var(--border);
+            background: #fafafa;
+            font-weight: 600;
+        }
+
+        table.log-table td {
+            padding: 11px 14px;
+            border-bottom: 1px solid #f1f5f9;
+            color: var(--text);
+            vertical-align: middle;
+        }
+
+        table.log-table tr:last-child td { border-bottom: none; }
+        table.log-table tbody tr { cursor: pointer; }
+        table.log-table tbody tr:hover td { background: #f0f9ff; }
+        table.log-table tbody tr.log-row-selected td { background: #eff6ff !important; box-shadow: inset 3px 0 0 var(--blue); }
+
+        .log-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #2563eb, #7c3aed);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 700;
+            flex-shrink: 0;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        .log-name { font-weight: 600; }
+        .log-dept { font-size: 12px; color: var(--text3); }
+
+        .log-time {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text);
+            white-space: nowrap;
+        }
+
+        .method-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .mb-face   { background: #dbeafe; color: #1e40af; }
+        .mb-manual { background: #f3e8ff; color: #6b21a8; }
+        .mb-dup    { background: #fef3c7; color: #92400e; }
+
+        .result-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #fff;
+        }
+        .rb-ok  { background: #16a34a; }
+        .rb-err { background: #dc2626; }
+
+        .log-empty {
+            text-align: center;
+            padding: 32px;
+            color: var(--text3);
+            font-size: 13px;
+        }
+
+        .log-empty i { font-size: 28px; display: block; margin-bottom: 8px; color: #cbd5e1; }
+
+        /* ── TOAST ── */
+        .toast-stack {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 9999;
+            pointer-events: none;
+        }
+
+        .ck-toast {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 18px;
+            border-radius: 14px;
+            font-size: 14px;
+            font-weight: 500;
+            pointer-events: auto;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+            animation: slide-in .3s ease;
+            max-width: 340px;
+        }
+
+        .ck-toast.ok  { background: #fff; border: 1.5px solid #86efac; color: #166534; }
+        .ck-toast.err { background: #fff; border: 1.5px solid #fca5a5; color: #991b1b; }
+        .ck-toast.inf { background: #fff; border: 1.5px solid #93c5fd; color: #1e40af; }
+        .ck-toast.wrn { background: #fff; border: 1.5px solid #fde68a; color: #92400e; }
+
+        .ck-toast i { font-size: 20px; flex-shrink: 0; }
+        .ck-toast.ok  i { color: #16a34a; }
+        .ck-toast.err i { color: var(--red); }
+        .ck-toast.inf i { color: var(--blue); }
+        .ck-toast.wrn i { color: var(--amber); }
+
+        @keyframes slide-in {
+            from { transform: translateX(40px); opacity: 0; }
+            to   { transform: translateX(0);    opacity: 1; }
+        }
+
+        /* ── LOADING OVERLAY ── */
+        .loading-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(255,255,255,0.82);
+            backdrop-filter: blur(3px);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+
+        .ck-spinner {
+            width: 36px;
+            height: 36px;
+            border: 3px solid #e2e8f0;
+            border-top-color: var(--blue);
+            border-radius: 50%;
+            animation: spin .7s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ── RESPONSIVE ── */
+        @media (max-width: 900px) {
+            .topbar { padding: 0 16px; height: 56px; }
+            .topbar-back { display: none; }
+            .topbar-sub { display: none; }
+            .clock-date { display: none; }
+            .main-grid { grid-template-columns: 1fr; }
+            .page-body { padding: 14px 14px 28px; }
+        }
+
+        @media (max-width: 500px) {
+            .topbar-right { gap: 10px; }
+            .shift-badge span { display: none; }
+            .clock-time { font-size: 16px; }
+            .stat-row { grid-template-columns: 1fr 1fr; }
+        }
+
+        /* ── AUTO-NEXT COUNTDOWN BAR ── */
+        .auto-next-bar {
+            height: 3px;
+            background: #dbeafe;
+            border-radius: 99px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+        .auto-next-fill {
+            height: 100%;
+            background: var(--blue);
+            border-radius: 99px;
+            width: 100%;
+            transform-origin: left;
+            animation: drain-bar 3s linear forwards;
+        }
+        @keyframes drain-bar {
+            from { transform: scaleX(1); }
+            to   { transform: scaleX(0); }
+        }
+        .auto-next-label {
+            font-size: 11px;
+            color: var(--text3);
+            margin-top: 5px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<header class="topbar">
+    <a href="kitchen_staff_dashboard.html" class="topbar-back">
+        <i class="bi bi-arrow-left"></i> Dashboard
+    </a>
+
+    <div class="topbar-brand">
+        <div class="topbar-icon"><i class="bi bi-camera-video-fill" style="color:#fff;"></i></div>
+        <div>
+            <div class="topbar-title">Check-in Khuôn Mặt</div>
+            <div class="topbar-sub">CPC1 · Hệ thống quản lý bếp ăn</div>
+        </div>
+    </div>
+
+    <div class="topbar-right">
+        <div id="topbarShift" class="shift-badge lunch" onclick="toggleShift()" title="Nhấn để đổi ca">
+            <i class="bi bi-sun-fill"></i>
+            <span id="topbarShiftLabel">Ca Trưa</span>
+        </div>
+
+        <div class="topbar-clock">
+            <div class="clock-time" id="clockTime">00:00:00</div>
+            <div class="clock-date" id="clockDate"></div>
+        </div>
+    </div>
+</header>
+
+<!-- MAIN -->
+<div class="page-body">
+    <div class="main-grid">
+
+        <!-- LEFT: CAMERA -->
+        <div class="panel">
+            <div class="panel-head">
+                <div class="panel-head-title">
+                    <i class="bi bi-camera-video"></i>
+                    Camera nhận diện
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text2);">
+                    <span class="status-dot" id="statusDot"></span>
+                    <span id="statusText">Chờ bắt đầu</span>
+                </div>
+            </div>
+            <div class="panel-body">
+                <!-- Video -->
+                <div class="video-wrap" id="videoWrap">
+                    <video id="video" autoplay playsinline muted></video>
+                    <canvas id="canvas"></canvas>
+
+                    <!-- Placeholder when camera off -->
+                    <div class="video-placeholder" id="videoPlaceholder">
+                        <i class="bi bi-camera-video-off"></i>
+                        <div>Nhấn <strong>Bắt Đầu</strong> để mở camera</div>
+                    </div>
+
+                    <!-- Scan frame (corner brackets) -->
+                    <div class="scan-frame" id="scanFrame" style="display:none;"><span></span></div>
+
+                    <!-- Sweep line -->
+                    <div class="scan-line" id="scanLine"></div>
+
+                    <!-- Success glow -->
+                    <div class="video-glow" id="videoGlow"></div>
+                </div>
+
+                <!-- Stats row -->
+                <div class="stat-row">
+                    <div class="stat-tile">
+                        <div class="stl">Trạng thái</div>
+                        <div class="stv" id="svState">Chờ quét</div>
+                    </div>
+                    <div class="stat-tile">
+                        <div class="stl">Ca ăn</div>
+                        <div class="stv blue" id="svShift">Trưa</div>
+                    </div>
+                    <div class="stat-tile">
+                        <div class="stl">Độ tin cậy</div>
+                        <div class="stv green" id="svConf">—</div>
+                    </div>
+                </div>
+
+                <!-- Buttons -->
+                <div class="btn-row">
+                    <button class="btn-start" id="btnStart" onclick="startDetecting()">
+                        <i class="bi bi-play-circle-fill"></i> Bắt Đầu
+                    </button>
+                    <button class="btn-stop" id="btnStop" onclick="stopDetecting()" disabled>
+                        <i class="bi bi-stop-circle"></i> Dừng
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT: RESULT -->
+        <div class="panel" id="rightPanel">
+            <div class="panel-head">
+                <div class="panel-head-title">
+                    <i class="bi bi-person-badge"></i>
+                    Kết quả nhận diện
+                </div>
+                <div id="sessionCounter" style="font-size:12px;color:var(--text3);">Phiên: 0 check-in</div>
+            </div>
+
+            <!-- Result content area -->
+            <div class="panel-body result-area" id="resultArea">
+                <!-- Empty state -->
+                <div class="empty-state" id="emptyState">
+                    <i class="bi bi-person-bounding-box"></i>
+                    <div class="es-title">Chưa có kết quả</div>
+                    <div class="es-sub">Mở camera và đưa khuôn mặt vào khung quét</div>
+                </div>
+
+                <!-- Loading -->
+                <div class="loading-overlay" id="loadingOverlay" style="display:none; position:relative; min-height:80px; background:none; backdrop-filter:none; border-radius:0; justify-content:flex-start; padding:12px 0; align-items:center; gap:10px;">
+                    <div class="ck-spinner"></div>
+                    <span style="font-size:13px;color:var(--text2);">Đang xác nhận check-in…</span>
+                </div>
+
+                <!-- Employee result card (injected by JS) -->
+                <div id="empCard"></div>
+            </div>
+
+            <!-- Shift info (always visible) -->
+            <div class="shift-info-card" id="shiftInfoCard" style="margin: 0 18px 18px;">
+                <div class="sic-icon lunch" id="shiftIcon">☀️</div>
+                <div>
+                    <div class="sic-label">Ca hiện tại</div>
+                    <div class="sic-value" id="shiftName">Ca Trưa</div>
+                    <div class="sic-range" id="shiftRange">10:00 – 15:59</div>
+                </div>
+            </div>
+
+            <!-- Manual check-in -->
+            <button class="manual-toggle" id="manualToggle" onclick="toggleManual()">
+                <span><i class="bi bi-keyboard" style="margin-right:6px;"></i>Check-in thủ công</span>
+                <i class="bi bi-chevron-down" id="manualChevron"></i>
+            </button>
+            <div class="manual-body" id="manualBody">
+                <div class="form-label-sm">Mã nhân viên</div>
+                <input class="inp" type="text" id="manualEmpId" placeholder="VD: EMP001, 0042, email@..." autocomplete="off">
+                <button class="btn-manual" onclick="doManualCheckin()">
+                    <i class="bi bi-check2-circle"></i> Xác nhận Check-in
+                </button>
+            </div>
+        </div>
+
+    </div><!-- /main-grid -->
+
+    <!-- LOG TABLE -->
+    <div class="panel log-panel">
+        <div class="panel-head">
+            <div class="panel-head-title">
+                <i class="bi bi-list-check"></i>
+                Lịch sử check-in phiên này
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+                <span id="logCount" style="font-size:12px;color:var(--text3);">0 lượt</span>
+                <button onclick="clearLog()" style="font-size:12px;color:var(--text3);background:none;border:none;cursor:pointer;padding:4px 8px;border-radius:6px;font-family:inherit;" title="Xóa log phiên">
+                    <i class="bi bi-trash3"></i>
+                </button>
+            </div>
+        </div>
+        <div class="log-table-wrap">
+            <table class="log-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Nhân viên</th>
+                        <th>Phòng ban</th>
+                        <th>Ca ăn</th>
+                        <th>Giờ check-in</th>
+                        <th>Phương thức</th>
+                        <th>Kết quả</th>
+                    </tr>
+                </thead>
+                <tbody id="logBody">
+                    <tr>
+                        <td colspan="7" class="log-empty">
+                            <i class="bi bi-clock-history"></i>
+                            Chưa có lịch sử trong phiên này
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div><!-- /page-body -->
+
+<!-- TOAST CONTAINER -->
+<div class="toast-stack" id="toastStack"></div>
+
+<script>
+    // ── STATE ──
+    let video, canvas, ctx;
+    let isDetecting = false;
+    let recognitionTimer = null;
+    let recognitionInProgress = false;
+    let recognizedUser = null;
+    let cameraReady = false;
+    let cameraStream = null;
+    let currentShift = getShiftByTime();
+    let sessionCheckins = 0;
+    let logEntries = [];
+    let manualOpen = false;
+    let checkinLocked = false;
+    let successTimer = null;
+    let selectedLogIdx = -1;
+
+    // ── LOG PERSISTENCE ──
+    const LOG_KEY = 'ck_log_v2_' + new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+    const loggedUserKeys = new Set(); // one entry per user per session
+
+    function getUserKey(user) {
+        return String(user.user_id || user.student_id_no || user.name || '');
+    }
+
+    async function loadLogFromDB() {
+        try {
+            const res = await fetch(`api/get_today_checkins.php?shift=${currentShift}`);
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data.status !== 'success' || !Array.isArray(data.checkins)) return;
+            data.checkins.forEach(row => {
+                const user = {
+                    name: row.full_name || '—',
+                    student_id_no: row.student_id_no || '',
+                    department: row.department || '—',
+                    user_id: null
+                };
+                const key = getUserKey(user);
+                if (key && loggedUserKeys.has(key)) return;
+                if (key) loggedUserKeys.add(key);
+                const timeStr = row.check_in_time ? row.check_in_time.slice(11, 19) : '--:--:--';
+                logEntries.push({ user, timeStr, method: 'face', result: 'ok', initials: (user.name).split(' ').map(w => w[0]).slice(-2).join('').toUpperCase() });
+            });
+            sessionCheckins = logEntries.filter(e => e.result === 'ok').length;
+        } catch (e) {}
+    }
+
+    function saveLog() {
+        try {
+            localStorage.setItem(LOG_KEY, JSON.stringify({ entries: logEntries, count: sessionCheckins }));
+        } catch (e) {}
+    }
+
+    function loadLog() {
+        try {
+            const raw = localStorage.getItem(LOG_KEY);
+            if (!raw) return;
+            const data = JSON.parse(raw);
+            if (Array.isArray(data.entries)) {
+                logEntries = data.entries;
+                // Rebuild dedup set from restored entries
+                loggedUserKeys.clear();
+                logEntries.forEach(e => { const k = getUserKey(e.user); if (k) loggedUserKeys.add(k); });
+            }
+            if (typeof data.count === 'number') sessionCheckins = data.count;
+        } catch (e) {}
+    }
+
+    const RECOGNITION_INTERVAL_MS = 1400;
+
+    // ── CLOCK ──
+    const DAYS_VI = ['Chủ nhật','Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy'];
+    const MONTHS_VI = ['tháng 1','tháng 2','tháng 3','tháng 4','tháng 5','tháng 6','tháng 7','tháng 8','tháng 9','tháng 10','tháng 11','tháng 12'];
+
+    function pad2(n) { return String(n).padStart(2,'0'); }
+
+    function tickClock() {
+        const now = new Date();
+        const h = pad2(now.getHours()), m = pad2(now.getMinutes()), s = pad2(now.getSeconds());
+        document.getElementById('clockTime').textContent = `${h}:${m}:${s}`;
+        const d = now.getDate(), mo = now.getMonth(), y = now.getFullYear();
+        document.getElementById('clockDate').textContent =
+            `${DAYS_VI[now.getDay()]}, ${pad2(d)}/${pad2(mo+1)}/${y}`;
+    }
+
+    setInterval(tickClock, 1000);
+    tickClock();
+
+    // ── SHIFT ──
+    function getShiftByTime() {
+        const h = new Date().getHours();
+        return (h >= 10 && h < 16) ? 'lunch' : 'dinner';
+    }
+
+    function getShiftLabel(shift) {
+        return shift === 'lunch' ? 'Ca Trưa' : 'Ca Tối';
+    }
+
+    function getShiftRange(shift) {
+        return shift === 'lunch' ? '10:00 – 15:59' : '16:00 – 22:59';
+    }
+
+    function applyShiftUI() {
+        const isLunch = currentShift === 'lunch';
+        // Topbar badge
+        const tb = document.getElementById('topbarShift');
+        tb.className = 'shift-badge ' + currentShift;
+        tb.innerHTML = `<i class="bi bi-${isLunch ? 'sun-fill' : 'moon-stars-fill'}"></i> <span id="topbarShiftLabel">${getShiftLabel(currentShift)}</span>`;
+        // Shift info card
+        document.getElementById('shiftIcon').className = 'sic-icon ' + currentShift;
+        document.getElementById('shiftIcon').textContent = isLunch ? '☀️' : '🌙';
+        document.getElementById('shiftName').textContent = getShiftLabel(currentShift);
+        document.getElementById('shiftRange').textContent = getShiftRange(currentShift);
+        // Stat tile
+        document.getElementById('svShift').textContent = isLunch ? 'Trưa' : 'Tối';
+    }
+
+    function toggleShift() {
+        currentShift = currentShift === 'lunch' ? 'dinner' : 'lunch';
+        applyShiftUI();
+        showToast(`Đã chuyển sang ${getShiftLabel(currentShift)}`, 'inf', 'bi-arrow-repeat');
+    }
+
+    // ── CAMERA ──
+    async function setupVideo() {
+        if (cameraReady) return true;
+        try {
+            cameraStream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }
+            });
+            video.srcObject = cameraStream;
+            await new Promise(resolve => {
+                if (video.readyState >= 1) {
+                    canvas.width = video.videoWidth || 640;
+                    canvas.height = video.videoHeight || 480;
+                    resolve();
+                } else {
+                    video.addEventListener('loadedmetadata', () => {
+                        canvas.width = video.videoWidth || 640;
+                        canvas.height = video.videoHeight || 480;
+                        resolve();
+                    }, { once: true });
+                }
+            });
+            await video.play();
+            cameraReady = true;
+            return true;
+        } catch (err) {
+            showToast('Không thể mở camera: ' + err.message, 'err', 'bi-camera-video-off');
+            return false;
+        }
+    }
+
+    function stopCamera() {
+        if (cameraStream) {
+            cameraStream.getTracks().forEach(t => t.stop());
+            cameraStream = null;
+            cameraReady = false;
+            video.srcObject = null;
+        }
+    }
+
+    // ── DETECT START/STOP ──
+    async function startDetecting() {
+        const ready = await setupVideo();
+        if (!ready) return;
+
+        isDetecting = true;
+        checkinLocked = false;
+        recognizedUser = null;
+
+        document.getElementById('btnStart').disabled = true;
+        document.getElementById('btnStop').disabled = false;
+        document.getElementById('videoPlaceholder').style.display = 'none';
+        document.getElementById('scanFrame').style.display = 'block';
+        document.getElementById('scanLine').classList.add('active');
+        document.getElementById('videoGlow').classList.remove('show');
+        setStatusDot('scanning', 'Đang quét…');
+        setSv('svState', 'Đang quét');
+        showEmptyState(false);
+
+        if (recognitionTimer) clearInterval(recognitionTimer);
+        await recognizeFace();
+        recognitionTimer = setInterval(recognizeFace, RECOGNITION_INTERVAL_MS);
+    }
+
+    function stopDetecting() {
+        isDetecting = false;
+        if (recognitionTimer) { clearInterval(recognitionTimer); recognitionTimer = null; }
+        stopCamera();
+
+        document.getElementById('btnStart').disabled = false;
+        document.getElementById('btnStop').disabled = true;
+        document.getElementById('videoPlaceholder').style.display = 'flex';
+        document.getElementById('scanFrame').style.display = 'none';
+        document.getElementById('scanLine').classList.remove('active');
+        document.getElementById('videoGlow').classList.remove('show');
+        setStatusDot('stopped', 'Đã dừng');
+        setSv('svState', 'Đã dừng');
+        setSv('svConf', '—');
+        showEmptyState(true);
+        clearEmpCard();
+    }
+
+    // ── RECOGNITION ──
+    async function recognizeFace() {
+        if (!isDetecting || recognizedUser || recognitionInProgress || checkinLocked) return;
+        if (!video || !canvas || !ctx) return;
+        if (canvas.width === 0 || canvas.height === 0 || video.readyState < 2) return;
+
+        recognitionInProgress = true;
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const snapshot = canvas.toDataURL('image/jpeg', 0.85);
+
+        try {
+            const res = await fetch('api/recognize_face.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ snapshot_data_url: snapshot })
+            });
+            const data = await res.json();
+
+            if (data.status === 'success' && data.matched_user) {
+                // Skip người đã được xử lý trong phiên này — tiếp tục quét người khác
+                const matchedKey = getUserKey(data.matched_user);
+                if (matchedKey && loggedUserKeys.has(matchedKey)) {
+                    const shortName = (data.matched_user.name || '').split(' ').slice(-1)[0];
+                    setStatusDot('found', shortName + ' đã check-in');
+                    setTimeout(() => { if (isDetecting) setStatusDot('scanning', 'Đang quét…'); }, 1800);
+                    return;
+                }
+
+                recognizedUser = data.matched_user;
+                checkinLocked = true;
+                isDetecting = false;
+                selectedLogIdx = -1; // bỏ chọn dòng log khi có người mới
+                if (recognitionTimer) { clearInterval(recognitionTimer); recognitionTimer = null; }
+
+                const conf = recognizedUser.confidence ?? 0;
+                setSv('svState', 'Đã nhận diện');
+                setSv('svConf', conf + '%');
+                setStatusDot('found', 'Đã nhận diện');
+                document.getElementById('scanLine').classList.remove('active');
+                document.getElementById('videoGlow').classList.add('show');
+
+                showEmpCard(recognizedUser, data.verified);
+                await autoCheckin(recognizedUser);
+            } else if (data.status === 'error') {
+                const rawMsg = data.message || data.detail || 'Không nhận diện được';
+                // Translate common messages to shorter Vietnamese display text
+                let displayMsg = rawMsg;
+                if (/rõ ràng|ambiguous|ratio/i.test(rawMsg))
+                    displayMsg = 'Không khớp rõ — thử lại gần hơn';
+                else if (/khuon mat|phat hien|detect/i.test(rawMsg))
+                    displayMsg = 'Không thấy khuôn mặt';
+                setSv('svState', 'Không nhận diện được');
+                setStatusDot('error', displayMsg.substring(0, 52));
+                setTimeout(() => { if (isDetecting && !recognizedUser) setStatusDot('scanning', 'Đang quét…'); }, 2500);
+            } else {
+                setStatusDot('scanning', 'Đang quét…');
+            }
+        } catch (err) {
+            setSv('svState', 'Lỗi kết nối');
+            setStatusDot('error', err.message);
+            setTimeout(() => { if (isDetecting && !recognizedUser) setStatusDot('scanning', 'Đang quét…'); }, 2500);
+        } finally {
+            recognitionInProgress = false;
+        }
+    }
+
+    // ── AUTO CHECKIN (face) — dùng face_checkin.php để hỗ trợ walk-in ──
+    async function autoCheckin(user) {
+        document.getElementById('loadingOverlay').style.display = 'flex';
+        try {
+            const body = {
+                meal_date: todayStr(),
+                shift: currentShift,
+                is_manual: 0,
+                user_id: user.user_id  // always include as fallback
+            };
+            if (user.student_id_no) body.employee_id = user.student_id_no;
+
+            const res = await fetch('api/face_checkin.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+            const data = await res.json();
+            // Normalize response fields (face_checkin uses 'name' not 'employee_name')
+            data.employee_name = data.employee_name || data.name;
+            handleCheckinResponse(data, user, 'face');
+        } catch (err) {
+            showToast('Lỗi kết nối: ' + err.message, 'err', 'bi-wifi-off');
+        } finally {
+            document.getElementById('loadingOverlay').style.display = 'none';
+        }
+    }
+
+    // ── MANUAL CHECKIN ──
+    async function doManualCheckin() {
+        const empId = document.getElementById('manualEmpId').value.trim();
+        if (!empId) { showToast('Vui lòng nhập mã nhân viên', 'wrn', 'bi-exclamation-triangle'); return; }
+
+        document.getElementById('loadingOverlay').style.display = 'flex';
+        try {
+            const res = await fetch('api/face_checkin.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    employee_id: empId,
+                    meal_date: todayStr(),
+                    shift: currentShift,
+                    is_manual: 1
+                })
+            });
+            const data = await res.json();
+            data.employee_name = data.employee_name || data.name;
+            const fakeUser = { name: data.employee_name || empId, department: data.department || '-', student_id_no: data.employee_id || empId };
+            handleCheckinResponse(data, fakeUser, 'manual');
+        } catch (err) {
+            showToast('Lỗi kết nối: ' + err.message, 'err', 'bi-wifi-off');
+        } finally {
+            document.getElementById('loadingOverlay').style.display = 'none';
+        }
+    }
+
+    // ── HANDLE RESPONSE ──
+    function handleCheckinResponse(data, user, method) {
+        const now = new Date();
+        const timeStr = `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+        const checkInTime = data.check_in_time || timeStr;
+
+        if (data.status === 'success') {
+            showSuccessCard(user, checkInTime, method);
+            addLog(user, checkInTime, method, 'ok');
+            sessionCheckins++;
+            document.getElementById('sessionCounter').textContent = `Phiên: ${sessionCheckins} check-in`;
+            saveLog();
+            showToast(`✓ ${user.name} check-in thành công!`, 'ok', 'bi-check-circle-fill');
+            if (successTimer) clearTimeout(successTimer);
+            successTimer = setTimeout(() => resetAfterCheckin(), 3000);
+            document.getElementById('manualEmpId').value = '';
+        } else if (data.status === 'already_checkedin') {
+            showSuccessCard(user, checkInTime, method);
+            addLog(user, checkInTime, method, 'ok');
+            showToast(`${user.name} đã check-in trước đó`, 'ok', 'bi-check-circle-fill');
+            if (successTimer) clearTimeout(successTimer);
+            successTimer = setTimeout(() => resetAfterCheckin(), 3000);
+        } else if (data.status === 'not_registered') {
+            if (method === 'face') {
+                const name = data.name || data.employee_name || user.name || '—';
+                const failUser = { ...user, name };
+                showFailCard(failUser, 'Chưa đăng ký suất ăn', 'not_registered');
+            } else {
+                // Manual: hiển thị panel xác nhận walk-in cho nhà bếp
+                showWalkinConfirmCard(data, user);
+            }
+        } else {
+            const reason = data.message || 'Không check-in được';
+            showFailCard(user, reason, 'error');
+        }
+    }
+
+    // ── WALK-IN CONFIRM CARD (manual only) ──
+    function showWalkinConfirmCard(data, user) {
+        showEmptyState(false);
+        const name = data.name || data.employee_name || user.name || '—';
+        const dept = data.department || user.department || '—';
+        const empId = data.employee_id || user.student_id_no || '—';
+        const initials = name.split(' ').map(w => w[0]).slice(-2).join('').toUpperCase();
+
+        document.getElementById('empCard').innerHTML = `
+            <div class="emp-card">
+                <div class="emp-card-top warn-bg">
+                    <div class="emp-avatar-placeholder" style="background:linear-gradient(135deg,#d97706,#f59e0b)">${initials}</div>
+                    <div class="emp-info">
+                        <div class="emp-name">${name}</div>
+                        <div class="emp-dept">${dept}</div>
+                        <div class="emp-id">#${empId}</div>
+                        <span class="emp-status-badge esb-warn">
+                            <i class="bi bi-exclamation-triangle-fill"></i> Chưa đăng ký suất ăn
+                        </span>
+                    </div>
+                </div>
+                <div class="emp-card-body warn-border">
+                    <div style="font-size:13px;color:var(--text2);margin-bottom:12px;line-height:1.5;">
+                        Nhân viên <strong>${name}</strong> chưa đăng ký suất ăn ca <strong>${getShiftLabel(currentShift)}</strong>.<br>
+                        Nhà bếp có xác nhận cho phép vào ca phát sinh không?
+                    </div>
+                    <div class="action-row">
+                        <button class="btn-confirm" style="background:linear-gradient(135deg,#d97706,#f59e0b);" onclick="confirmWalkin('${empId}', '${name}', '${dept}')">
+                            <i class="bi bi-check-circle-fill"></i> Xác Nhận Phát Sinh
+                        </button>
+                        <button class="btn-rescan" onclick="resetAfterCheckin()">
+                            <i class="bi bi-x-lg"></i> Từ Chối
+                        </button>
+                    </div>
+                </div>
+            </div>`;
+    }
+
+    // ── CONFIRM WALK-IN ──
+    async function confirmWalkin(empId, name, dept) {
+        document.getElementById('loadingOverlay').style.display = 'flex';
+        try {
+            const res = await fetch('api/face_checkin.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    employee_id: empId,
+                    meal_date: todayStr(),
+                    shift: currentShift,
+                    is_manual: 1,
+                    force_walkin: true
+                })
+            });
+            const data = await res.json();
+            data.employee_name = data.employee_name || data.name || name;
+            const fakeUser = { name: data.employee_name, department: data.department || dept, student_id_no: data.employee_id || empId };
+            handleCheckinResponse(data, fakeUser, 'manual');
+        } catch (err) {
+            showToast('Lỗi kết nối: ' + err.message, 'err', 'bi-wifi-off');
+        } finally {
+            document.getElementById('loadingOverlay').style.display = 'none';
+        }
+    }
+
+    // ── RESET ──
+    function resetAfterCheckin() {
+        if (successTimer) { clearTimeout(successTimer); successTimer = null; }
+        recognizedUser = null;
+        checkinLocked = false;
+        clearEmpCard();
+        showEmptyState(true);
+        document.getElementById('videoGlow').classList.remove('show');
+        setStatusDot('stopped', 'Chờ bắt đầu');
+        setSv('svState', 'Chờ quét');
+        setSv('svConf', '—');
+        // Auto restart camera
+        startDetecting();
+    }
+
+    function resetFull() {
+        stopDetecting();
+        recognizedUser = null;
+        checkinLocked = false;
+        clearEmpCard();
+        showEmptyState(true);
+        setStatusDot('stopped', 'Chờ bắt đầu');
+        setSv('svState', 'Chờ quét');
+        setSv('svConf', '—');
+    }
+
+    // ── UI HELPERS ──
+    function showEmptyState(show) {
+        document.getElementById('emptyState').style.display = show ? 'flex' : 'none';
+    }
+
+    function clearEmpCard() {
+        document.getElementById('empCard').innerHTML = '';
+    }
+
+    function setStatusDot(cls, text) {
+        const dot = document.getElementById('statusDot');
+        dot.className = 'status-dot ' + cls;
+        document.getElementById('statusText').textContent = text;
+    }
+
+    function setSv(id, val) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+    }
+
+    function todayStr() {
+        const n = new Date();
+        return `${n.getFullYear()}-${pad2(n.getMonth()+1)}-${pad2(n.getDate())}`;
+    }
+
+    // ── EMP CARD ──
+    function showEmpCard(user, verified) {
+        showEmptyState(false);
+        const conf = user.confidence ?? 0;
+        const isHigh = conf >= 70;
+        const topCls = isHigh ? '' : 'warn-bg';
+        const bodyCls = isHigh ? '' : 'warn-border';
+        const esbCls = isHigh ? 'esb-ok' : 'esb-warn';
+        const esbIcon = isHigh ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill';
+        const esbText = isHigh ? 'Đã xác minh' : 'Độ tin cậy thấp';
+        const confCls = isHigh ? '' : 'warn';
+
+        const initials = (user.name || '?').split(' ').map(w => w[0]).slice(-2).join('').toUpperCase();
+        const avatarHtml = user.avatar
+            ? `<img src="assets/${user.avatar}" class="emp-avatar" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+               <div class="emp-avatar-placeholder" style="display:none">${initials}</div>`
+            : `<div class="emp-avatar-placeholder">${initials}</div>`;
+
+        document.getElementById('empCard').innerHTML = `
+            <div class="emp-card">
+                <div class="emp-card-top ${topCls}">
+                    ${avatarHtml}
+                    <div class="emp-info">
+                        <div class="emp-name">${user.name || '—'}</div>
+                        <div class="emp-dept">${user.department || '—'}</div>
+                        <div class="emp-id">${user.student_id_no ? '#' + user.student_id_no : '#' + String(user.user_id).padStart(4,'0')}</div>
+                        <span class="emp-status-badge ${esbCls}">
+                            <i class="bi ${esbIcon}"></i> ${esbText}
+                        </span>
+                    </div>
+                </div>
+                <div class="emp-card-body ${bodyCls}">
+                    <div class="info-grid">
+                        <div class="ig-item">
+                            <div class="ig-label">Ca ăn</div>
+                            <div class="ig-value">${getShiftLabel(currentShift)}</div>
+                        </div>
+                        <div class="ig-item">
+                            <div class="ig-label">Giờ nhận diện</div>
+                            <div class="ig-value mono">${pad2(new Date().getHours())}:${pad2(new Date().getMinutes())}:${pad2(new Date().getSeconds())}</div>
+                        </div>
+                    </div>
+                    <div class="confidence-bar-wrap">
+                        <div class="conf-row">
+                            <span class="conf-label">Độ chính xác nhận diện</span>
+                            <span class="conf-pct ${confCls}">${conf}%</span>
+                        </div>
+                        <div class="conf-track">
+                            <div class="conf-fill ${confCls}" style="width:${conf}%"></div>
+                        </div>
+                    </div>
+                    <div id="empCardLoading" style="color:var(--text2);font-size:13px;display:flex;align-items:center;gap:8px;padding:4px 0;">
+                        <div class="ck-spinner" style="width:20px;height:20px;border-width:2px;"></div>
+                        Đang xác nhận check-in…
+                    </div>
+                </div>
+            </div>`;
+    }
+
+    // ── SUCCESS CARD ──
+    function showSuccessCard(user, checkInTime, method) {
+        showEmptyState(false);
+        const initials = (user.name || '?').split(' ').map(w => w[0]).slice(-2).join('').toUpperCase();
+        const avatarHtml = user.avatar
+            ? `<img src="assets/${user.avatar}" style="width:60px;height:60px;border-radius:14px;object-fit:cover;margin:0 auto 10px;display:block;" onerror="this.style.display='none'">`
+            : '';
+
+        document.getElementById('empCard').innerHTML = `
+            <div class="success-card">
+                <div class="success-icon"><i class="bi bi-check-lg"></i></div>
+                ${avatarHtml}
+                <div class="success-name">${user.name || '—'}</div>
+                <div class="success-meta">${user.department || ''}</div>
+                <div class="success-time">${checkInTime.substring(0,5)}</div>
+                <div class="success-date">${formatDateVI(new Date())}</div>
+                <div class="success-chips">
+                    <span class="success-chip">${getShiftLabel(currentShift)}</span>
+                    <span class="success-chip">${method === 'face' ? '🤖 Khuôn mặt' : '⌨️ Thủ công'}</span>
+                    ${user.student_id_no ? `<span class="success-chip">#${user.student_id_no}</span>` : ''}
+                </div>
+                <button class="btn-next" onclick="resetAfterCheckin()">
+                    <i class="bi bi-arrow-repeat"></i> Quét nhân viên tiếp theo
+                </button>
+                <div class="auto-next-bar"><div class="auto-next-fill"></div></div>
+                <div class="auto-next-label">Tự động chuyển người tiếp theo sau 3 giây…</div>
+            </div>`;
+    }
+
+    // ── FAIL CARD ──
+    // type: 'not_registered' (amber) | 'no_face' (red) | 'error' (red)
+    function showFailCard(user, reason, type) {
+        showEmptyState(false);
+        const isSoft   = type === 'not_registered';
+        const cardCls  = isSoft ? 'fail-card-soft'  : 'fail-card';
+        const iconCls  = isSoft ? 'fail-icon-soft'  : 'fail-icon';
+        const iconBi   = isSoft ? 'bi-exclamation-triangle-fill' : 'bi-x-lg';
+        const nameCls  = isSoft ? 'fail-name-soft'  : 'fail-name';
+        const reasonCls= isSoft ? 'fail-reason-soft': 'fail-reason';
+        const reasonBi = isSoft ? 'bi-calendar-x'   : 'bi-x-circle';
+        const timeClr  = isSoft ? '#d97706' : '#dc2626';
+        const dateClr  = isSoft ? '#b45309' : '#b91c1c';
+        const retryCls = isSoft ? 'btn-retry-soft'  : 'btn-retry';
+
+        const now    = new Date();
+        const hh     = pad2(now.getHours()), mm = pad2(now.getMinutes()), ss = pad2(now.getSeconds());
+        const timeStr= `${hh}:${mm}:${ss}`;
+
+        const name  = (user && user.name)         || '—';
+        const dept  = (user && user.department)   || '';
+        const empId = (user && user.student_id_no)|| '';
+
+        document.getElementById('empCard').innerHTML = `
+            <div class="${cardCls}">
+                <div class="${iconCls}"><i class="bi ${iconBi}"></i></div>
+                <div class="${nameCls}">${name}</div>
+                ${dept  ? `<div style="font-size:13px;color:${dateClr};margin-top:4px;">${dept}</div>` : ''}
+                ${empId ? `<div style="font-size:12px;color:var(--text3);margin-top:2px;">#${empId}</div>` : ''}
+                <div style="margin:4px 0;">
+                    <span class="${reasonCls}"><i class="bi ${reasonBi}"></i>${reason}</span>
+                </div>
+                <div style="font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:600;color:${timeClr};margin:6px 0 2px;">${hh}:${mm}</div>
+                <div style="font-size:12px;color:${dateClr};">${formatDateVI(new Date())}</div>
+                <button class="${retryCls}" onclick="resetAfterCheckin()">
+                    <i class="bi bi-arrow-repeat"></i> Quét lại
+                </button>
+                <div class="auto-next-bar"><div class="auto-next-fill"></div></div>
+                <div class="auto-next-label">Tự động quét lại sau 3 giây…</div>
+            </div>`;
+
+        addLog(user || {name:'—'}, timeStr, 'face', 'err', reason);
+        if (successTimer) clearTimeout(successTimer);
+        successTimer = setTimeout(() => resetAfterCheckin(), 3000);
+    }
+
+    // ── LOG ──
+    function addLog(user, timeStr, method, result, reason = '') {
+        const key = getUserKey(user);
+        if (key && loggedUserKeys.has(key)) return; // one entry per user per session
+        if (key) loggedUserKeys.add(key);
+        const initials = (user.name || '?').split(' ').map(w => w[0]).slice(-2).join('').toUpperCase();
+        logEntries.unshift({ user, timeStr, method, result, reason, initials });
+        saveLog();
+        renderLog();
+    }
+
+    function renderLog() {
+        const tbody = document.getElementById('logBody');
+        document.getElementById('logCount').textContent = logEntries.length + ' lượt';
+        if (!logEntries.length) {
+            tbody.innerHTML = `<tr><td colspan="7" class="log-empty"><i class="bi bi-clock-history"></i>Chưa có lịch sử trong phiên này</td></tr>`;
+            return;
+        }
+        tbody.innerHTML = logEntries.map((e, i) => {
+            const methodBadge = e.method === 'face'
+                ? `<span class="method-badge mb-face"><i class="bi bi-camera-video-fill"></i> Khuôn mặt</span>`
+                : `<span class="method-badge mb-manual"><i class="bi bi-keyboard"></i> Thủ công</span>`;
+            const reasonText = e.reason ? e.reason : '';
+            const resultBadge = e.result === 'ok'
+                ? `<span class="result-badge rb-ok"><i class="bi bi-check-circle-fill"></i> Thành công</span>`
+                : `<span class="result-badge rb-err" title="${reasonText}"><i class="bi bi-x-circle-fill"></i> Thất bại${reasonText ? `<br><span style="font-size:10px;opacity:.85;">${reasonText}</span>` : ''}</span>`;
+            const isSelected = i === selectedLogIdx;
+            return `<tr class="${isSelected ? 'log-row-selected' : ''}" onclick="selectLogEntry(${i})">
+                <td style="color:var(--text3);font-size:12px;">${logEntries.length - i}</td>
+                <td>
+                    <span class="log-avatar">${e.initials}</span>
+                    <span class="log-name">${e.user.name || '—'}</span>
+                </td>
+                <td class="log-dept">${e.user.department || '—'}</td>
+                <td><span style="font-size:12px;padding:3px 10px;border-radius:999px;background:${e.method === 'face' ? '#fef3c7' : '#ede9fe'};color:${e.method === 'face' ? '#92400e' : '#6b21a8'};">${getShiftLabel(currentShift)}</span></td>
+                <td class="log-time">${e.timeStr}</td>
+                <td>${methodBadge}</td>
+                <td>${resultBadge}</td>
+            </tr>`;
+        }).join('');
+    }
+
+    function clearLog() {
+        logEntries = [];
+        sessionCheckins = 0;
+        loggedUserKeys.clear();
+        try { localStorage.removeItem(LOG_KEY); } catch (e) {}
+        document.getElementById('sessionCounter').textContent = 'Phiên: 0 check-in';
+        renderLog();
+    }
+
+    // ── LOG ROW CLICK ──
+    function selectLogEntry(idx) {
+        if (successTimer) { clearTimeout(successTimer); successTimer = null; }
+        selectedLogIdx = idx;
+        renderLog();
+
+        const e = logEntries[idx];
+        if (!e) return;
+        const user = e.user;
+        const initials = e.initials;
+        const avatarHtml = user.avatar
+            ? `<img src="assets/${user.avatar}" style="width:60px;height:60px;border-radius:14px;object-fit:cover;margin:0 auto 10px;display:block;" onerror="this.style.display='none'">`
+            : '';
+
+        showEmptyState(false);
+
+        if (e.result === 'ok') {
+            document.getElementById('empCard').innerHTML = `
+                <div class="success-card">
+                    <div class="success-icon"><i class="bi bi-check-lg"></i></div>
+                    ${avatarHtml}
+                    <div class="success-name">${user.name || '—'}</div>
+                    <div class="success-meta">${user.department || ''}</div>
+                    <div class="success-time">${e.timeStr.substring(0,5)}</div>
+                    <div class="success-date">${formatDateVI(new Date())}</div>
+                    <div class="success-chips">
+                        <span class="success-chip">${getShiftLabel(currentShift)}</span>
+                        <span class="success-chip">${e.method === 'face' ? '🤖 Khuôn mặt' : '⌨️ Thủ công'}</span>
+                        ${user.student_id_no ? `<span class="success-chip">#${user.student_id_no}</span>` : ''}
+                    </div>
+                    <button class="btn-next" onclick="dismissLogEntry()">
+                        <i class="bi bi-x-lg"></i> Đóng
+                    </button>
+                </div>`;
+        } else {
+            const avatarEl = user.avatar
+                ? `<img src="assets/${user.avatar}" class="emp-avatar" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+                   <div class="emp-avatar-placeholder" style="display:none">${initials}</div>`
+                : `<div class="emp-avatar-placeholder">${initials}</div>`;
+            document.getElementById('empCard').innerHTML = `
+                <div class="emp-card">
+                    <div class="emp-card-top err-bg">
+                        ${avatarEl}
+                        <div class="emp-info">
+                            <div class="emp-name">${user.name || '—'}</div>
+                            <div class="emp-dept">${user.department || '—'}</div>
+                            <div class="emp-id">${user.student_id_no ? '#' + user.student_id_no : ''}</div>
+                            <span class="emp-status-badge esb-err">
+                                <i class="bi bi-x-circle-fill"></i> Thất bại lúc ${e.timeStr}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="emp-card-body err-border">
+                        <div class="action-row">
+                            <button class="btn-confirm" onclick="retryFromLog(${idx})">
+                                <i class="bi bi-arrow-repeat"></i> Thử lại
+                            </button>
+                            <button class="btn-rescan" onclick="dismissLogEntry()">
+                                <i class="bi bi-x-lg"></i> Đóng
+                            </button>
+                        </div>
+                    </div>
+                </div>`;
+        }
+    }
+
+    function dismissLogEntry() {
+        selectedLogIdx = -1;
+        renderLog();
+        clearEmpCard();
+        showEmptyState(true);
+    }
+
+    function retryFromLog(idx) {
+        const e = logEntries[idx];
+        if (!e) return;
+        const empId = e.user.student_id_no || String(e.user.user_id || '');
+        if (!empId) { showToast('Không có mã nhân viên để thử lại', 'wrn', 'bi-exclamation-triangle'); return; }
+        // Xóa entry cũ + unblock key để log lại sau khi retry
+        const key = getUserKey(e.user);
+        if (key) loggedUserKeys.delete(key);
+        logEntries.splice(idx, 1);
+        selectedLogIdx = -1;
+        saveLog();
+        renderLog();
+        // Trigger manual check-in trực tiếp
+        document.getElementById('manualEmpId').value = empId;
+        doManualCheckin();
+    }
+
+    // ── MANUAL TOGGLE ──
+    function toggleManual() {
+        manualOpen = !manualOpen;
+        document.getElementById('manualBody').classList.toggle('open', manualOpen);
+        document.getElementById('manualChevron').className = manualOpen ? 'bi bi-chevron-up' : 'bi bi-chevron-down';
+        if (manualOpen) setTimeout(() => document.getElementById('manualEmpId').focus(), 150);
+    }
+
+    // ── TOAST ──
+    function showToast(msg, type = 'ok', icon = 'bi-info-circle') {
+        const stack = document.getElementById('toastStack');
+        const t = document.createElement('div');
+        t.className = `ck-toast ${type}`;
+        t.innerHTML = `<i class="bi ${icon}"></i><span>${msg}</span>`;
+        stack.appendChild(t);
+        setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translateX(40px)'; t.style.transition = 'all .3s'; setTimeout(() => t.remove(), 300); }, 3200);
+    }
+
+    // ── DATE FORMAT ──
+    function formatDateVI(d) {
+        return `${DAYS_VI[d.getDay()]}, ${pad2(d.getDate())}/${pad2(d.getMonth()+1)}/${d.getFullYear()}`;
+    }
+
+    // ── INIT ──
+    window.addEventListener('DOMContentLoaded', async () => {
+        video  = document.getElementById('video');
+        canvas = document.getElementById('canvas');
+        ctx    = canvas.getContext('2d');
+        currentShift = getShiftByTime();
+        applyShiftUI();
+
+        // Load history from DB first, then merge localStorage
+        await loadLogFromDB();
+        loadLog();
+        if (logEntries.length) {
+            document.getElementById('sessionCounter').textContent = `Phiên: ${sessionCheckins} check-in`;
+            renderLog();
+        }
+
+        // Enter key on manual input
+        document.getElementById('manualEmpId').addEventListener('keydown', e => {
+            if (e.key === 'Enter') doManualCheckin();
+        });
+    });
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

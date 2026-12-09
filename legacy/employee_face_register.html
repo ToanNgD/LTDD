@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Đăng Ký Khuôn Mặt – CPC1</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #eef2ff;
+  --surface: #ffffff;
+  --border: #e2e8f4;
+  --border2: #c8d6ef;
+  --blue: #1d4ed8;
+  --blue-lt: #eff4ff;
+  --blue-mid: #93aef5;
+  --green: #16a34a;
+  --green-glow: rgba(22,163,74,0.16);
+  --warn: #d97706;
+  --warn-lt: #fffbeb;
+  --warn-bd: #fcd34d;
+  --danger: #dc2626;
+  --danger-lt: #fef2f2;
+  --text: #111827;
+  --text-muted: #334155;
+  --text-dim: #64748b;
+  --radius: 16px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Be Vietnam Pro', sans-serif;
+  background: radial-gradient(circle at top left, rgba(37,99,235,0.10), transparent 38%),
+              radial-gradient(circle at 90% 10%, rgba(22,163,74,0.08), transparent 32%),
+              linear-gradient(180deg, #f8fbff 0%, var(--bg) 100%);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 20px 16px 40px;
+}
+
+/* ─── Card ─── */
+.card {
+  background: var(--surface);
+  border: 1px solid rgba(255,255,255,0.72);
+  border-radius: 24px;
+  width: 100%;
+  max-width: 640px;
+  overflow: hidden;
+  position: relative;
+  box-shadow: 0 24px 70px rgba(15,23,42,0.10), 0 4px 16px rgba(37,99,235,0.06);
+}
+.card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 4px;
+  background: linear-gradient(90deg, var(--green), var(--blue), #8b5cf6);
+}
+
+/* ─── Header ─── */
+.header {
+  padding: 20px 24px 16px;
+  border-bottom: 1.5px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+}
+.header-info h1 { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
+.header-info p  { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.back-btn {
+  margin-left: auto; font-size: 12px; color: var(--blue); text-decoration: none;
+  display: flex; align-items: center; gap: 4px;
+  padding: 7px 14px; border: 1px solid var(--border2); border-radius: 999px;
+  background: linear-gradient(180deg, #fff 0%, var(--blue-lt) 100%);
+  box-shadow: 0 4px 12px rgba(29,78,216,0.08);
+  transition: all .2s; cursor: pointer; white-space: nowrap;
+}
+.back-btn:hover { color: #fff; border-color: var(--blue); background: var(--blue); }
+
+/* ─── Body ─── */
+.body { padding: 20px 24px 24px; }
+
+/* ─── Glare / Error Alerts ─── */
+.alert-banner {
+  display: none; align-items: flex-start; gap: 10px;
+  padding: 12px 14px; border-radius: 14px; margin-bottom: 14px;
+  font-size: 13px; line-height: 1.5;
+  animation: slideDown .25s ease;
+}
+.alert-banner.show { display: flex; }
+@keyframes slideDown { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
+.alert-banner.glare {
+  background: var(--warn-lt); border: 1px solid var(--warn-bd); color: #78350f;
+}
+.alert-banner.dark {
+  background: #f1f5f9; border: 1px solid #cbd5e1; color: #374151;
+}
+.alert-banner.cam-err {
+  background: var(--danger-lt); border: 1px solid #fca5a5; color: #7f1d1d;
+}
+.alert-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+.alert-body strong { display: block; font-weight: 700; margin-bottom: 2px; }
+
+/* ─── Steps ─── */
+.steps-row {
+  display: flex; gap: 6px; margin-bottom: 14px;
+}
+.step-pill {
+  flex: 1; padding: 8px 10px; border-radius: 12px;
+  font-size: 11px; font-weight: 600; text-align: center;
+  background: #f1f5f9; color: var(--text-dim); border: 1px solid var(--border);
+  transition: all .3s;
+}
+.step-pill.active { background: var(--blue-lt); color: var(--blue); border-color: var(--blue-mid); }
+.step-pill.done   { background: rgba(22,163,74,0.08); color: var(--green); border-color: rgba(22,163,74,0.3); }
+
+/* ─── Camera ─── */
+.cam-wrap {
+  position: relative; border-radius: var(--radius); overflow: hidden;
+  background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+  aspect-ratio: 4/3;
+  border: 2px solid rgba(255,255,255,0.10);
+  box-shadow: 0 16px 40px rgba(15,23,42,0.12);
+  transition: border-color .4s, box-shadow .4s;
+}
+.cam-wrap.face-ok   { border-color: rgba(22,163,74,0.6); box-shadow: 0 0 0 3px var(--green-glow), 0 16px 40px rgba(15,23,42,0.12); }
+.cam-wrap.face-warn { border-color: rgba(220,38,38,0.5); }
+
+#video {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+  transform: scaleX(-1);
+}
+
+/* Face oval guide */
+.face-oval {
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -54%);
+  width: 40%; aspect-ratio: 3/4;
+  border-radius: 50%;
+  border: 2.5px dashed rgba(255,255,255,0.5);
+  pointer-events: none;
+  transition: border-color .3s, border-style .3s, box-shadow .3s;
+}
+.face-oval.ok   { border-color: #4ade80; border-style: solid; box-shadow: 0 0 0 4px rgba(74,222,128,0.18), inset 0 0 0 1px rgba(74,222,128,0.10); }
+.face-oval.warn { border-color: #f87171; border-style: solid; }
+.face-oval.hold { border-color: #fbbf24; border-style: solid; box-shadow: 0 0 0 4px rgba(251,191,36,0.2); animation: holdPulse 0.8s ease infinite; }
+@keyframes holdPulse {
+  0%,100% { box-shadow: 0 0 0 4px rgba(251,191,36,0.2); }
+  50%      { box-shadow: 0 0 0 8px rgba(251,191,36,0.08); }
+}
+
+/* Scan line */
+.scan-line {
+  position: absolute; left: 0; right: 0; height: 2px;
+  opacity: 0; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--green), transparent);
+  animation: scanMove 2s ease-in-out infinite;
+  transition: opacity .3s;
+}
+.cam-wrap.face-ok .scan-line { opacity: 1; }
+@keyframes scanMove { 0% { top: 18%; } 100% { top: 82%; } }
+
+/* Countdown ring on oval */
+.countdown-ring {
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -54%);
+  width: 40%; aspect-ratio: 3/4;
+  border-radius: 50%;
+  pointer-events: none;
+  display: none;
+}
+.countdown-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.countdown-ring .cr-bg   { fill: none; stroke: rgba(255,255,255,0.12); stroke-width: 3; }
+.countdown-ring .cr-fill {
+  fill: none; stroke: #4ade80; stroke-width: 3; stroke-linecap: round;
+  stroke-dasharray: 1000; stroke-dashoffset: 1000;
+  transition: stroke-dashoffset linear;
+}
+
+/* Corner brackets */
+.bracket {
+  position: absolute; width: 20px; height: 20px; opacity: 0.6;
+  transition: opacity .3s, border-color .3s;
+}
+.bracket.tl { top: 10px; left: 10px;  border-top:  2px solid rgba(255,255,255,0.8); border-left:  2px solid rgba(255,255,255,0.8); }
+.bracket.tr { top: 10px; right: 10px; border-top:  2px solid rgba(255,255,255,0.8); border-right: 2px solid rgba(255,255,255,0.8); }
+.bracket.bl { bottom: 10px; left: 10px;  border-bottom: 2px solid rgba(255,255,255,0.8); border-left:  2px solid rgba(255,255,255,0.8); }
+.bracket.br { bottom: 10px; right: 10px; border-bottom: 2px solid rgba(255,255,255,0.8); border-right: 2px solid rgba(255,255,255,0.8); }
+.cam-wrap.face-ok .bracket { opacity: 1; border-color: #4ade80; }
+
+/* Status badge */
+.cam-status {
+  position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+  padding: 5px 14px; border-radius: 20px;
+  font-size: 12px; font-weight: 600; white-space: nowrap;
+  backdrop-filter: blur(8px);
+  background: rgba(15,23,42,0.72); color: #fff;
+  border: 1px solid rgba(255,255,255,0.15);
+  transition: all .3s;
+}
+.cam-status.ok   { background: rgba(22,163,74,0.85); border-color: rgba(74,222,128,0.4); }
+.cam-status.warn { background: rgba(220,38,38,0.80); border-color: rgba(248,113,113,0.3); }
+.cam-status.hold { background: rgba(202,138,4,0.90); border-color: rgba(251,191,36,0.4); }
+
+/* Hint top */
+.cam-hint {
+  position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+  padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: 600;
+  backdrop-filter: blur(6px); background: rgba(15,23,42,0.65); color: #e2e8f0;
+  border: 1px solid rgba(255,255,255,0.12);
+  opacity: 0; transition: opacity .3s; pointer-events: none; white-space: nowrap;
+}
+.cam-hint.show { opacity: 1; }
+
+/* Flash */
+.flash {
+  position: absolute; inset: 0; background: white; opacity: 0;
+  pointer-events: none; border-radius: var(--radius);
+}
+.flash.go { animation: flashAnim .25s ease-out; }
+@keyframes flashAnim { 0% { opacity: 0.7; } 100% { opacity: 0; } }
+
+/* No-camera overlay */
+.nocam-overlay {
+  position: absolute; inset: 0; display: none;
+  flex-direction: column; align-items: center; justify-content: center;
+  background: rgba(15,23,42,0.88); color: #e2e8f0; gap: 10px; text-align: center;
+  padding: 20px;
+}
+.nocam-overlay.show { display: flex; }
+.nocam-overlay .nocam-icon { font-size: 36px; }
+.nocam-overlay p { font-size: 13px; color: #94a3b8; max-width: 240px; }
+.nocam-overlay .btn-retry {
+  margin-top: 6px; padding: 8px 20px; border-radius: 10px;
+  background: var(--blue); color: #fff; border: none;
+  font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit;
+  transition: background .2s;
+}
+.nocam-overlay .btn-retry:hover { background: #1e40af; }
+
+/* ─── Checklist ─── */
+.checklist {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 14px;
+}
+.check-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 12px; border-radius: 12px;
+  border: 1px solid var(--border);
+  background: #fff; font-size: 12px; color: var(--text-muted);
+  transition: all .25s; box-shadow: 0 2px 8px rgba(15,23,42,0.03);
+}
+.check-item.pass { color: var(--green); border-color: rgba(22,163,74,0.3); background: rgba(22,163,74,0.05); }
+.check-item.fail { color: var(--danger); border-color: rgba(220,38,38,0.2); background: rgba(220,38,38,0.04); }
+.check-item.warn-state { color: var(--warn); border-color: rgba(217,119,6,0.3); background: rgba(217,119,6,0.05); }
+.check-dot {
+  width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; background: var(--border); transition: all .25s;
+}
+.check-item.pass .check-dot { background: var(--green); color: #fff; }
+.check-item.fail .check-dot { background: var(--danger); color: #fff; }
+.check-item.warn-state .check-dot { background: var(--warn); color: #fff; }
+
+/* ─── Progress ─── */
+.progress-section {
+  margin-top: 14px; padding: 16px;
+  background: #fff; border-radius: 16px;
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 16px rgba(15,23,42,0.04);
+}
+.progress-label {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 12px; margin-bottom: 10px;
+}
+.progress-label .label-text { color: var(--text-muted); }
+.progress-label .count-big { font-weight: 800; font-size: 22px; color: var(--text); }
+.progress-label .count-total { font-size: 12px; color: var(--text-dim); }
+
+.progress-bar {
+  height: 7px; background: #e9edf7; border-radius: 999px; overflow: hidden;
+}
+.progress-fill {
+  height: 100%; width: 0%;
+  background: linear-gradient(90deg, var(--green) 0%, #22c55e 55%, var(--blue-mid) 100%);
+  border-radius: 999px;
+  transition: width .5s cubic-bezier(.4,0,.2,1);
+}
+
+.dots {
+  display: flex; gap: 8px; margin-top: 12px; justify-content: center;
+}
+.dot {
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 2px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 600; color: var(--text-dim);
+  transition: all .35s; position: relative; overflow: hidden;
+  background: #fff;
+}
+.dot.captured {
+  border-color: var(--green); background: rgba(22,163,74,0.10); color: transparent;
+}
+.dot.captured::after { content: '✓'; color: var(--green); font-size: 14px; position: absolute; }
+.dot.holding {
+  border-color: #fbbf24; background: rgba(251,191,36,0.12);
+  animation: dotPulse .8s ease infinite;
+}
+@keyframes dotPulse {
+  0%,100% { box-shadow: 0 0 0 0 rgba(251,191,36,0.3); }
+  50%      { box-shadow: 0 0 0 6px rgba(251,191,36,0); }
+}
+.dot.active { border-color: var(--green); background: rgba(22,163,74,0.06); }
+
+/* ─── Actions ─── */
+.actions { margin-top: 14px; display: flex; gap: 8px; }
+.btn {
+  flex: 1; padding: 11px 10px; border-radius: 12px; border: none;
+  font-family: 'Be Vietnam Pro', sans-serif; font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: all .2s;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.btn-primary { background: var(--blue); color: #fff; box-shadow: 0 4px 14px rgba(29,78,216,0.25); }
+.btn-primary:hover:not(:disabled) { background: #1e40af; transform: translateY(-1px); }
+.btn-primary:disabled { background: #dbe3f4; color: var(--text-dim); cursor: not-allowed; box-shadow: none; }
+.btn-secondary { background: var(--blue-lt); color: var(--blue); border: 1px solid var(--border2); }
+.btn-secondary:hover { color: #fff; background: var(--blue); border-color: var(--blue); }
+.btn-ghost { background: transparent; color: var(--danger); border: 1px solid rgba(220,38,38,0.28); }
+.btn-ghost:hover { background: rgba(220,38,38,0.07); }
+
+/* ─── Toast ─── */
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  padding: 10px 18px; border-radius: 12px; font-size: 13px; font-weight: 500;
+  opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 9999;
+  box-shadow: 0 12px 32px rgba(15,23,42,0.18); white-space: nowrap;
+}
+.toast.show { opacity: 1; }
+.toast.success { background: rgba(22,163,74,0.92); color: #fff; }
+.toast.error   { background: rgba(220,38,38,0.90); color: #fff; }
+.toast.info    { background: rgba(29,78,216,0.92);  color: #fff; }
+.toast.warning { background: rgba(217,119,6,0.92);  color: #fff; }
+
+/* ─── Mode Tabs ─── */
+.mode-tabs {
+  display: flex; gap: 4px; margin-bottom: 14px;
+  padding: 4px; background: #f1f5f9; border-radius: 14px;
+}
+.mode-tab {
+  flex: 1; padding: 9px 10px; border-radius: 10px; border: none;
+  font-family: 'Be Vietnam Pro', sans-serif; font-size: 12px; font-weight: 600;
+  cursor: pointer; transition: all .2s; background: transparent; color: var(--text-dim);
+}
+.mode-tab.active {
+  background: #fff; color: var(--blue);
+  box-shadow: 0 2px 8px rgba(15,23,42,0.10);
+}
+
+/* ─── Upload ─── */
+.upload-dropzone {
+  border: 2px dashed var(--border2); border-radius: var(--radius);
+  padding: 28px 20px; text-align: center; cursor: pointer;
+  background: var(--blue-lt); transition: all .2s; margin-bottom: 0;
+}
+.upload-dropzone:hover, .upload-dropzone.drag-over {
+  border-color: var(--blue); background: rgba(29,78,216,0.06);
+}
+.upload-dropzone .up-icon { font-size: 32px; margin-bottom: 8px; }
+.upload-dropzone .up-title { font-size: 14px; font-weight: 700; margin-bottom: 4px; color: var(--text); }
+.upload-dropzone .up-hint  { font-size: 12px; color: var(--text-dim); margin-bottom: 12px; }
+
+.upload-preview-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px;
+}
+.upload-thumb {
+  position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden;
+  border: 2px solid var(--border); background: #f1f5f9;
+}
+.upload-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.upload-thumb .up-remove {
+  position: absolute; top: 3px; right: 3px;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: rgba(220,38,38,0.85); color: #fff; border: none;
+  font-size: 11px; font-weight: 700; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.upload-thumb .up-badge {
+  position: absolute; bottom: 3px; left: 3px; font-size: 10px; font-weight: 700;
+  color: #fff; background: rgba(15,23,42,0.65); padding: 1px 5px; border-radius: 6px;
+}
+.upload-add-more {
+  aspect-ratio: 1; border-radius: 10px;
+  border: 2px dashed var(--border2); background: var(--blue-lt);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: 12px; color: var(--blue); cursor: pointer; font-weight: 600; gap: 4px;
+}
+.upload-add-more:hover { border-color: var(--blue); background: rgba(29,78,216,0.06); }
+
+.upload-guide {
+  margin-bottom: 12px; padding: 11px 14px; border-radius: 12px;
+  background: var(--warn-lt); border: 1px solid var(--warn-bd);
+  font-size: 12px; color: #78350f; line-height: 1.6;
+}
+
+/* ─── Responsive ─── */
+@media (max-width: 600px) {
+  body { padding: 12px 10px 32px; }
+  .header, .body { padding-left: 16px; padding-right: 16px; }
+  .checklist { grid-template-columns: 1fr; }
+  .actions { flex-direction: column; }
+  .btn { width: 100%; }
+  .steps-row { gap: 4px; }
+  .step-pill { font-size: 10px; padding: 7px 6px; }
+  .upload-preview-grid { grid-template-columns: repeat(3, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="header">
+    <div class="header-info">
+      <h1>Đăng Ký Khuôn Mặt</h1>
+      <p>Dùng cho check-in bữa ăn tự động · Camera hoặc tải ảnh lên · Cần 8 ảnh</p>
+    </div>
+    <a href="employee_dashboard.html" class="back-btn" id="backBtn">← Quay lại</a>
+  </div>
+
+  <div class="body">
+
+    <!-- Mode tabs -->
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabCamera" onclick="switchTab('camera')">📷 Camera tự động</button>
+      <button class="mode-tab" id="tabUpload" onclick="switchTab('upload')">🖼 Tải ảnh lên</button>
+    </div>
+
+    <!-- CAMERA CONTENT -->
+    <div id="camContent">
+
+    <!-- Steps indicator -->
+    <div class="steps-row">
+      <div class="step-pill active" id="step1">1. Mở camera</div>
+      <div class="step-pill" id="step2">2. Nhận diện</div>
+      <div class="step-pill" id="step3">3. Thu thập ảnh</div>
+      <div class="step-pill" id="step4">4. Hoàn tất</div>
+    </div>
+
+    <!-- Glare warning -->
+    <div class="alert-banner glare" id="alertGlare">
+      <span class="alert-icon">☀️</span>
+      <div class="alert-body">
+        <strong>Ánh sáng quá chói hoặc ngược sáng</strong>
+        Vui lòng di chuyển ra khỏi nguồn sáng trực tiếp (đèn, cửa sổ phía sau) hoặc che bớt nguồn sáng. Ảnh chói không thể dùng để nhận diện.
+      </div>
+    </div>
+
+    <!-- Too dark warning -->
+    <div class="alert-banner dark" id="alertDark">
+      <span class="alert-icon">🌑</span>
+      <div class="alert-body">
+        <strong>Ánh sáng quá tối</strong>
+        Vui lòng tăng ánh sáng phòng hoặc ngồi gần nguồn sáng hơn để khuôn mặt hiện rõ.
+      </div>
+    </div>
+
+    <!-- Camera error -->
+    <div class="alert-banner cam-err" id="alertCamErr">
+      <span class="alert-icon">📷</span>
+      <div class="alert-body">
+        <strong id="alertCamTitle">Không thể mở camera</strong>
+        <span id="alertCamMsg">Kiểm tra quyền truy cập camera trong trình duyệt rồi thử lại.</span>
+      </div>
+    </div>
+
+    <!-- Camera -->
+    <div class="cam-wrap" id="camWrap">
+      <video id="video" autoplay muted playsinline></video>
+
+      <div class="face-oval" id="faceOval"></div>
+      <div class="countdown-ring" id="countdownRing">
+        <svg viewBox="0 0 200 267" preserveAspectRatio="none">
+          <ellipse class="cr-bg"   cx="100" cy="133" rx="97" ry="130"/>
+          <ellipse class="cr-fill" id="crFill" cx="100" cy="133" rx="97" ry="130"/>
+        </svg>
+      </div>
+
+      <div class="bracket tl"></div>
+      <div class="bracket tr"></div>
+      <div class="bracket bl"></div>
+      <div class="bracket br"></div>
+      <div class="scan-line"></div>
+
+      <div class="cam-hint" id="camHint">Đưa khuôn mặt vào vòng oval</div>
+      <div class="cam-status" id="camStatus">⏳ Đang khởi động camera...</div>
+      <div class="flash" id="flash"></div>
+
+      <!-- No camera overlay -->
+      <div class="nocam-overlay" id="nocamOverlay">
+        <div class="nocam-icon">📷</div>
+        <strong>Không thể mở camera</strong>
+        <p id="nocamMsg">Vui lòng cho phép truy cập camera trong trình duyệt.</p>
+        <button class="btn-retry" id="btnRetryCamera">Thử lại</button>
+      </div>
+    </div>
+
+    <!-- Checklist -->
+    <div class="checklist">
+      <div class="check-item" id="c-face">
+        <div class="check-dot">—</div>
+        <span>Có khuôn mặt trong khung</span>
+      </div>
+      <div class="check-item" id="c-single">
+        <div class="check-dot">—</div>
+        <span>Chỉ 1 người trong khung</span>
+      </div>
+      <div class="check-item" id="c-light">
+        <div class="check-dot">—</div>
+        <span id="c-light-label">Ánh sáng phù hợp</span>
+      </div>
+      <div class="check-item" id="c-conf">
+        <div class="check-dot">—</div>
+        <span>Độ rõ khuôn mặt đủ</span>
+      </div>
+    </div>
+
+    <!-- Progress -->
+    <div class="progress-section">
+      <div class="progress-label">
+        <span class="label-text">Ảnh hợp lệ đã thu thập</span>
+        <div style="display:flex;align-items:baseline;gap:3px">
+          <span class="count-big" id="captureCount">0</span>
+          <span class="count-total">/ 8</span>
+        </div>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="dots" id="dotsRow">
+        <div class="dot active" id="d0">1</div>
+        <div class="dot" id="d1">2</div>
+        <div class="dot" id="d2">3</div>
+        <div class="dot" id="d3">4</div>
+        <div class="dot" id="d4">5</div>
+        <div class="dot" id="d5">6</div>
+        <div class="dot" id="d6">7</div>
+        <div class="dot" id="d7">8</div>
+      </div>
+    </div>
+
+    </div><!-- end camContent -->
+
+    <!-- UPLOAD CONTENT -->
+    <div id="uploadContent" style="display:none">
+
+      <div class="upload-guide">
+        <strong>Yêu cầu:</strong> Tải lên ít nhất 8 ảnh khuôn mặt từ các góc độ khác nhau — thẳng mặt, nghiêng trái, nghiêng phải, nhìn lên, nhìn xuống. Ảnh rõ nét, ánh sáng tốt, không che mặt.
+      </div>
+
+      <div class="upload-dropzone" id="uploadDropzone">
+        <input type="file" id="uploadInput" accept="image/*" multiple style="display:none">
+        <div class="up-icon">🖼</div>
+        <p class="up-title">Kéo thả ảnh vào đây hoặc nhấn để chọn</p>
+        <p class="up-hint">Tối thiểu 8 ảnh · JPG / PNG · Mỗi ảnh dưới 10MB</p>
+        <button class="btn btn-secondary" type="button" id="btnBrowse" style="flex:none;width:auto;padding:8px 18px;font-size:12px">
+          Chọn ảnh từ thiết bị
+        </button>
+      </div>
+
+      <div class="upload-preview-grid" id="uploadPreviewGrid" style="display:none"></div>
+
+      <div class="progress-section" id="uploadProgressSection" style="display:none">
+        <div class="progress-label">
+          <span class="label-text">Ảnh đã chọn</span>
+          <div style="display:flex;align-items:baseline;gap:3px">
+            <span class="count-big" id="uploadCount">0</span>
+            <span class="count-total">/ 8</span>
+          </div>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="uploadProgressFill"></div>
+        </div>
+      </div>
+
+    </div><!-- end uploadContent -->
+
+    <!-- Actions -->
+    <div class="actions">
+      <button class="btn btn-primary" id="btnRegister" disabled>✓ Lưu Đăng Ký</button>
+      <button class="btn btn-secondary" id="btnReset">↺ Chụp lại / Xóa</button>
+      <button class="btn btn-ghost" id="btnClose">✕ Đóng</button>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// =============================================================
+// CONSTANTS
+// =============================================================
+const TOTAL             = 8;
+const CAPTURE_HOLD_MS   = 1000;   // phải giữ khuôn mặt ổn định 1s trước khi chụp
+const CAPTURE_GAP_MS    = 1200;   // khoảng cách tối thiểu giữa 2 ảnh liên tiếp
+const DETECT_INTERVAL   = 350;    // ms giữa các lần phân tích frame
+const FACE_SERVICE_URL  = window.FACE_SERVICE_URL || 'http://localhost:8001';
+
+// Ngưỡng ánh sáng (phân tích pixel)
+const LUM_TOO_DARK      = 38;     // avg luminance < 38 → quá tối
+const LUM_TOO_BRIGHT    = 215;    // avg luminance > 215 → chói
+const GLARE_RATIO_MAX   = 0.18;   // >18% pixels blown-out → ánh sáng chói
+
+// =============================================================
+// DOM
+// =============================================================
+const video       = document.getElementById('video');
+const camWrap     = document.getElementById('camWrap');
+const faceOval    = document.getElementById('faceOval');
+const countdownRing = document.getElementById('countdownRing');
+const crFill      = document.getElementById('crFill');
+const camStatus   = document.getElementById('camStatus');
+const camHint     = document.getElementById('camHint');
+const flash       = document.getElementById('flash');
+const nocamOverlay  = document.getElementById('nocamOverlay');
+const nocamMsg      = document.getElementById('nocamMsg');
+const btnRegister   = document.getElementById('btnRegister');
+const btnReset      = document.getElementById('btnReset');
+const btnClose      = document.getElementById('btnClose');
+const btnRetryCamera = document.getElementById('btnRetryCamera');
+const progressFill  = document.getElementById('progressFill');
+const captureCountEl = document.getElementById('captureCount');
+const alertGlare    = document.getElementById('alertGlare');
+const alertDark     = document.getElementById('alertDark');
+const alertCamErr   = document.getElementById('alertCamErr');
+const alertCamTitle = document.getElementById('alertCamTitle');
+const alertCamMsg   = document.getElementById('alertCamMsg');
+
+// =============================================================
+// STATE
+// =============================================================
+let captured       = 0;
+let capturedFaces  = [];
+let detectInterval = null;
+let holdTimer      = null;          // timer cho khoảng thời gian giữ ổn định
+let lastCaptureAt  = 0;
+let holdStartAt    = 0;
+let isHolding      = false;         // đang đếm ngược trước khi chụp
+let savingFaceData = false;
+let cameraActive   = false;
+let faceServiceOk  = null;          // null=chưa kiểm tra, true/false
+
+// Upload tab
+let activeTab   = 'camera';
+let uploadFaces = [];
+
+// Kết quả frame hiện tại
+let frameResult = {
+  hasFace:    false,
+  singleFace: false,
+  lightOK:    false,
+  tooDark:    false,
+  tooGlary:   false,
+  confidence: 0
+};
+
+// =============================================================
+// PIXEL ANALYSIS — brightness & glare (chạy trên canvas, không cần server)
+// =============================================================
+function analyzePixels(dataUrl) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      const w = img.width  || 320;
+      const h = img.height || 240;
+      const canvas = document.createElement('canvas');
+      canvas.width  = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) { resolve({ lightOK: true, tooDark: false, tooGlary: false, avgLum: 120, glareRatio: 0 }); return; }
+      // Vẽ ảnh (không mirror vì canvas đã capture trước khi mirror)
+      ctx.drawImage(img, 0, 0, w, h);
+
+      // Phân tích vùng oval (trung tâm frame ~40% chiều rộng, ~75% chiều cao)
+      const rx = Math.floor(w * 0.22);
+      const ry = Math.floor(h * 0.38);
+      const cx = Math.floor(w / 2);
+      const cy = Math.floor(h * 0.46);
+      const x0 = Math.max(0, cx - rx);
+      const y0 = Math.max(0, cy - ry);
+      const rw = Math.min(w - x0, rx * 2);
+      const rh = Math.min(h - y0, ry * 2);
+
+      const data = ctx.getImageData(x0, y0, rw, rh).data;
+      let totalLum = 0, blown = 0;
+      const n = data.length / 4;
+
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i], g = data[i+1], b = data[i+2];
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        totalLum += lum;
+        // Pixel blown-out: cả 3 kênh > 245
+        if (r > 245 && g > 245 && b > 245) blown++;
+      }
+
+      const avgLum    = n > 0 ? totalLum / n : 120;
+      const glareRatio = n > 0 ? blown / n : 0;
+      const tooDark   = avgLum < LUM_TOO_DARK;
+      const tooGlary  = (avgLum > LUM_TOO_BRIGHT) || (glareRatio > GLARE_RATIO_MAX);
+      const lightOK   = !tooDark && !tooGlary;
+
+      resolve({ lightOK, tooDark, tooGlary, avgLum, glareRatio });
+    };
+    img.onerror = () => resolve({ lightOK: true, tooDark: false, tooGlary: false, avgLum: 120, glareRatio: 0 });
+    img.src = dataUrl;
+  });
+}
+
+// =============================================================
+// FACE SERVICE DETECTION
+// =============================================================
+async function detectViaService(dataUrl) {
+  try {
+    const r = await fetch(FACE_SERVICE_URL + '/embed', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image_base64: dataUrl }),
+      signal: AbortSignal.timeout(3000)
+    });
+    if (!r.ok) {
+      if (r.status === 422) return { hasFace: false, confidence: 0, singleFace: false };
+      return null;
+    }
+    const body = await r.json();
+    if (body.status !== 'success') return { hasFace: false, confidence: 0, singleFace: false };
+    const conf = Math.round((body.confidence || 0) * 100);
+    faceServiceOk = true;
+    return { hasFace: !!body.embedding, confidence: conf, singleFace: true };
+  } catch {
+    faceServiceOk = false;
+    return null;
+  }
+}
+
+// Heuristic đơn giản khi không có face service:
+// Phân tích độ biến thiên pixel trong vùng oval; và nhận diện tone da đơn giản
+function detectViaPixels(dataUrl) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      const w = img.width  || 320;
+      const h = img.height || 240;
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) { resolve({ hasFace: false, confidence: 0, singleFace: false }); return; }
+      ctx.drawImage(img, 0, 0, w, h);
+
+      const rx = Math.floor(w * 0.20);
+      const ry = Math.floor(h * 0.35);
+      const cx = Math.floor(w / 2);
+      const cy = Math.floor(h * 0.46);
+      const x0 = Math.max(0, cx - rx);
+      const y0 = Math.max(0, cy - ry);
+      const rw = Math.min(w - x0, rx * 2);
+      const rh = Math.min(h - y0, ry * 2);
+
+      const data = ctx.getImageData(x0, y0, rw, rh).data;
+      const n = data.length / 4;
+      let skinCount = 0;
+      let lumArr = [];
+
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i], g = data[i+1], b = data[i+2];
+        const lum = 0.299*r + 0.587*g + 0.114*b;
+        lumArr.push(lum);
+
+        // Nhận diện tone da đơn giản (HSV-like heuristic)
+        const maxC = Math.max(r,g,b), minC = Math.min(r,g,b);
+        const diff = maxC - minC;
+        if (maxC > 60 && diff > 15 && r > g && r > b && g > 40 && b < 200) {
+          skinCount++;
+        }
+      }
+
+      // Tính độ lệch chuẩn (variance) luminance
+      const avg = lumArr.reduce((a,b) => a+b, 0) / lumArr.length;
+      const variance = lumArr.reduce((s, v) => s + (v-avg)**2, 0) / lumArr.length;
+      const stdDev = Math.sqrt(variance);
+
+      // Khuôn mặt thường có stdDev cao (có cạnh mắt, mũi, miệng) và nhiều pixel da
+      const skinRatio = skinCount / n;
+      const hasFace = stdDev > 22 && skinRatio > 0.08;
+      const confidence = hasFace ? Math.min(90, Math.round(skinRatio * 200 + stdDev)) : 0;
+
+      resolve({ hasFace, confidence: Math.min(confidence, 85), singleFace: hasFace });
+    };
+    img.onerror = () => resolve({ hasFace: false, confidence: 0, singleFace: false });
+    img.src = dataUrl;
+  });
+}
+
+// =============================================================
+// CAPTURE FRAME
+// =============================================================
+function captureFrameDataUrl() {
+  if (!video.videoWidth || !video.videoHeight) return null;
+  const canvas = document.createElement('canvas');
+  canvas.width  = video.videoWidth;
+  canvas.height = video.videoHeight;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  // Vẽ không mirror (mirror chỉ áp dụng CSS cho preview)
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', 0.90);
+}
+
+// =============================================================
+// MAIN DETECTION LOOP
+// =============================================================
+async function detectFrame() {
+  if (!cameraActive) return;
+
+  const dataUrl = captureFrameDataUrl();
+  if (!dataUrl) {
+    // Camera chưa ready
+    setCamStatus('⏳ Đang chờ camera...', '');
+    return;
+  }
+
+  // 1. Phân tích pixel (luôn chạy — phát hiện chói/tối)
+  const pixelInfo = await analyzePixels(dataUrl);
+
+  // 2. Nhận diện khuôn mặt (service → fallback pixel heuristic)
+  let faceInfo = await detectViaService(dataUrl);
+  if (faceInfo === null) {
+    // Service không có hoặc lỗi → dùng pixel heuristic
+    faceInfo = await detectViaPixels(dataUrl);
+  }
+
+  // 3. Cập nhật trạng thái
+  frameResult = {
+    hasFace:    faceInfo.hasFace,
+    singleFace: faceInfo.singleFace,
+    lightOK:    pixelInfo.lightOK,
+    tooDark:    pixelInfo.tooDark,
+    tooGlary:   pixelInfo.tooGlary,
+    confidence: faceInfo.confidence
+  };
+
+  updateUI();
+}
+
+// =============================================================
+// UI UPDATE BASED ON frameResult
+// =============================================================
+function updateUI() {
+  const { hasFace, singleFace, lightOK, tooDark, tooGlary, confidence } = frameResult;
+  const confOK = confidence >= 55;
+  const canCapture = hasFace && singleFace && lightOK && confOK && captured < TOTAL;
+
+  // Cập nhật checklist
+  setCheck('c-face',   hasFace,    hasFace    ? 'pass' : 'fail');
+  setCheck('c-single', singleFace, singleFace ? 'pass' : (hasFace ? 'fail' : ''));
+  setCheck('c-conf',   confOK,     hasFace ? (confOK ? 'pass' : 'fail') : '');
+
+  // Ánh sáng — 3 trạng thái: pass / warn (chói) / fail (tối)
+  const lightLabel = document.getElementById('c-light-label');
+  if (tooGlary) {
+    setCheck('c-light', false, 'warn-state');
+    if (lightLabel) lightLabel.textContent = 'Ánh sáng quá chói ☀️';
+  } else if (tooDark) {
+    setCheck('c-light', false, 'fail');
+    if (lightLabel) lightLabel.textContent = 'Ánh sáng quá tối 🌑';
+  } else {
+    setCheck('c-light', lightOK, lightOK ? 'pass' : '');
+    if (lightLabel) lightLabel.textContent = 'Ánh sáng phù hợp';
+  }
+
+  // Cảnh báo banner
+  showBanner(alertGlare, tooGlary);
+  showBanner(alertDark,  tooDark && !tooGlary);
+
+  // Oval & camera frame state
+  if (!hasFace) {
+    faceOval.className  = 'face-oval';
+    camWrap.className   = 'cam-wrap';
+    stopHold();
+    setCamStatus('👁 Đưa khuôn mặt vào vùng oval', '');
+    showHint('Căn mặt vào vòng oval trắng — nhìn thẳng');
+    return;
+  }
+
+  if (!lightOK) {
+    faceOval.className = 'face-oval warn';
+    camWrap.className  = 'cam-wrap face-warn';
+    stopHold();
+    if (tooGlary) {
+      setCamStatus('☀️ Ánh sáng chói — không thể chụp', 'warn');
+      showHint('Tránh nguồn sáng trực tiếp sau lưng hoặc chiếu thẳng mặt');
+    } else {
+      setCamStatus('🌑 Ánh sáng tối quá — cần thêm sáng', 'warn');
+      showHint('Đứng gần nguồn sáng hoặc bật thêm đèn');
+    }
+    return;
+  }
+
+  if (!confOK) {
+    faceOval.className = 'face-oval warn';
+    camWrap.className  = 'cam-wrap face-warn';
+    stopHold();
+    setCamStatus('⚠ Khuôn mặt chưa đủ rõ (' + confidence + '%)', 'warn');
+    showHint('Nhìn thẳng vào camera, không che mặt');
+    return;
+  }
+
+  // Tất cả điều kiện pass → bắt đầu đếm ngược giữ ổn định
+  camWrap.className  = 'cam-wrap face-ok';
+  faceOval.className = 'face-oval ok';
+  hideHint();
+
+  if (captured >= TOTAL) {
+    stopHold();
+    setCamStatus('✓ Đã đủ ' + TOTAL + ' ảnh — sẵn sàng lưu', 'ok');
+    return;
+  }
+
+  if (!isHolding) {
+    startHold();
+  }
+  const elapsed = Date.now() - holdStartAt;
+  const pct = Math.min(100, (elapsed / CAPTURE_HOLD_MS) * 100);
+  setCamStatus('📸 Giữ nguyên... (' + Math.round(pct) + '%)', 'hold');
+  faceOval.className = 'face-oval hold';
+}
+
+// =============================================================
+// HOLD — giữ ổn định trước khi chụp
+// =============================================================
+function startHold() {
+  if (isHolding) return;
+  const now = Date.now();
+  if (now - lastCaptureAt < CAPTURE_GAP_MS) return; // chưa đủ khoảng cách
+  isHolding   = true;
+  holdStartAt = now;
+
+  // Đánh dấu dot tiếp theo đang giữ
+  const dot = document.getElementById('d' + captured);
+  if (dot) dot.className = 'dot holding';
+
+  holdTimer = setTimeout(() => {
+    if (isHolding && frameResult.hasFace && frameResult.lightOK && frameResult.confidence >= 55 && captured < TOTAL) {
+      doCapture();
+    } else {
+      stopHold();
+    }
+  }, CAPTURE_HOLD_MS);
+}
+
+function stopHold() {
+  if (!isHolding) return;
+  isHolding = false;
+  clearTimeout(holdTimer);
+  holdTimer = null;
+  // Reset dot về trạng thái chờ
+  const dot = document.getElementById('d' + captured);
+  if (dot && !dot.classList.contains('captured')) {
+    dot.className = captured === 0 ? 'dot active' : 'dot';
+    dot.textContent = captured + 1;
+  }
+}
+
+// =============================================================
+// CAPTURE
+// =============================================================
+function doCapture() {
+  isHolding = false;
+  if (!frameResult.hasFace || !frameResult.lightOK || frameResult.confidence < 55 || captured >= TOTAL) {
+    stopHold();
+    return;
+  }
+
+  const dataUrl = captureFrameDataUrl();
+  if (!dataUrl) { stopHold(); return; }
+
+  // Flash
+  flash.classList.remove('go');
+  void flash.offsetWidth;
+  flash.classList.add('go');
+
+  // Đánh dấu dot đã chụp
+  const dot = document.getElementById('d' + captured);
+  if (dot) { dot.className = 'dot captured'; dot.textContent = ''; }
+
+  captured++;
+  capturedFaces.push(dataUrl);
+  lastCaptureAt = Date.now();
+  updateProgress();
+
+  // Hướng dẫn góc cho ảnh tiếp theo
+  const angleGuide = [
+    'Nhìn thẳng — đứng yên', // 0→1
+    'Nghiêng đầu nhẹ sang phải', // 1→2
+    'Nghiêng đầu nhẹ sang trái', // 2→3
+    'Nhìn lên nhẹ (15°)', // 3→4
+    'Nhìn xuống nhẹ (15°)', // 4→5
+    'Quay mặt nhẹ sang phải', // 5→6
+    'Quay mặt nhẹ sang trái', // 6→7
+    '', // 7→done
+  ];
+
+  // Đánh dấu dot tiếp theo
+  if (captured < TOTAL) {
+    const next = document.getElementById('d' + captured);
+    if (next) next.className = 'dot active';
+    const guide = angleGuide[captured] || 'Tiếp tục nhìn vào camera';
+    showToast('Ảnh ' + captured + '/' + TOTAL + ' — ' + guide, 'info');
+    showHint(guide);
+  } else {
+    // Xong — enable nút lưu
+    btnRegister.disabled = false;
+    setCamStatus('Đủ ' + TOTAL + ' ảnh! Nhấn "Lưu Đăng Ký"', 'ok');
+    faceOval.className  = 'face-oval ok';
+    camWrap.className   = 'cam-wrap face-ok';
+    setStep(4);
+    showToast('Thu thập đủ ' + TOTAL + ' ảnh. Nhấn Lưu để hoàn tất!', 'success');
+  }
+}
+
+// =============================================================
+// SAVE TO BACKEND
+// =============================================================
+async function saveRegisteredFaces(facesArray) {
+  if (savingFaceData) throw new Error('Đang lưu dữ liệu, vui lòng chờ.');
+  if (facesArray.length < TOTAL) throw new Error('Chưa đủ ảnh để đăng ký.');
+
+  savingFaceData = true;
+  try {
+    const response = await fetch('api/register_face.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ faces: facesArray }),
+      credentials: 'include'
+    });
+
+    const payload = await response.json().catch(() => ({
+      status: 'error', message: 'Lỗi phân tích phản hồi server.'
+    }));
+
+    if (!response.ok || payload?.status !== 'success') {
+      throw new Error(payload?.message || 'Lỗi ' + response.status);
+    }
+    return payload;
+  } finally {
+    savingFaceData = false;
+  }
+}
+
+// =============================================================
+// CAMERA
+// =============================================================
+async function startCamera() {
+  showBanner(alertCamErr, false);
+  nocamOverlay.classList.remove('show');
+  cameraActive = false;
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }
+    });
+    video.srcObject = stream;
+    await new Promise((res, rej) => {
+      video.onloadedmetadata = res;
+      video.onerror = rej;
+      setTimeout(rej, 6000);
+    });
+    cameraActive = true;
+    setStep(2);
+    setCamStatus('👁 Đưa khuôn mặt vào vùng oval', '');
+    showHint('Căn mặt vào vòng oval trắng');
+    startDetectionLoop();
+  } catch (e) {
+    cameraActive = false;
+    const msg = e?.name === 'NotAllowedError'
+      ? 'Trình duyệt chưa cho phép truy cập camera. Nhấn biểu tượng camera trên thanh địa chỉ để cấp quyền.'
+      : (e?.name === 'NotFoundError'
+        ? 'Không tìm thấy thiết bị camera nào được kết nối.'
+        : 'Lỗi mở camera: ' + (e?.message || e?.name || 'không xác định'));
+    nocamMsg.textContent = msg;
+    nocamOverlay.classList.add('show');
+    alertCamTitle.textContent = 'Không thể mở camera';
+    alertCamMsg.textContent   = msg;
+    showBanner(alertCamErr, true);
+    setCamStatus('❌ Camera không khả dụng', 'warn');
+  }
+}
+
+function startDetectionLoop() {
+  if (detectInterval) clearInterval(detectInterval);
+  detectInterval = setInterval(detectFrame, DETECT_INTERVAL);
+}
+
+function stopCamera() {
+  cameraActive = false;
+  if (detectInterval) { clearInterval(detectInterval); detectInterval = null; }
+  if (holdTimer)      { clearTimeout(holdTimer);       holdTimer      = null; }
+  if (video.srcObject) {
+    video.srcObject.getTracks().forEach(t => t.stop());
+    video.srcObject = null;
+  }
+}
+
+// =============================================================
+// UI HELPERS
+// =============================================================
+function setCheck(id, pass, stateClass) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (!stateClass) { el.className = 'check-item'; el.querySelector('.check-dot').textContent = '—'; return; }
+  el.className = 'check-item ' + stateClass;
+  el.querySelector('.check-dot').textContent = stateClass === 'pass' ? '✓' : (stateClass === 'fail' ? '✗' : '!');
+}
+
+function setCamStatus(msg, type) {
+  camStatus.textContent = msg;
+  camStatus.className = 'cam-status' + (type ? ' ' + type : '');
+}
+
+function showHint(msg) {
+  camHint.textContent = msg;
+  camHint.classList.add('show');
+}
+function hideHint() { camHint.classList.remove('show'); }
+
+function showBanner(el, show) {
+  el.classList.toggle('show', !!show);
+}
+
+function updateProgress() {
+  const pct = (captured / TOTAL) * 100;
+  progressFill.style.width = pct + '%';
+  captureCountEl.textContent = captured;
+  if (captured > 0 && captured < TOTAL) setStep(3);
+}
+
+function setStep(n) {
+  for (let i = 1; i <= 4; i++) {
+    const el = document.getElementById('step' + i);
+    if (!el) continue;
+    el.className = 'step-pill' + (i < n ? ' done' : (i === n ? ' active' : ''));
+  }
+}
+
+function showToast(msg, type = 'info') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+function closeToDashboard() {
+  try {
+    if (window.parent && window.parent !== window) {
+      const parentDoc = window.parent.document;
+      const modalEl = parentDoc.getElementById('faceRegisterModal');
+      if (modalEl && window.parent.bootstrap?.Modal) {
+        window.parent.bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+        return;
+      }
+    }
+  } catch (_) {}
+  window.location.href = 'employee_dashboard.html';
+}
+
+function resetAll() {
+  stopCamera();
+  captured = 0;
+  capturedFaces = [];
+  isHolding = false;
+  lastCaptureAt = 0;
+  frameResult = { hasFace: false, singleFace: false, lightOK: false, tooDark: false, tooGlary: false, confidence: 0 };
+  updateProgress();
+  captureCountEl.textContent = '0';
+  progressFill.style.width   = '0%';
+  btnRegister.disabled = true;
+  for (let i = 0; i < TOTAL; i++) {
+    const d = document.getElementById('d' + i);
+    d.className = i === 0 ? 'dot active' : 'dot';
+    d.textContent = i + 1;
+  }
+  camWrap.className  = 'cam-wrap';
+  faceOval.className = 'face-oval';
+  [alertGlare, alertDark, alertCamErr].forEach(a => showBanner(a, false));
+  const lightLabel = document.getElementById('c-light-label');
+  if (lightLabel) lightLabel.textContent = 'Ánh sáng phù hợp';
+  setStep(1);
+  startCamera();
+}
+
+// =============================================================
+// TAB SWITCHING
+// =============================================================
+function switchTab(tab) {
+  activeTab = tab;
+  const camContent = document.getElementById('camContent');
+  const upContent  = document.getElementById('uploadContent');
+  const tabCam     = document.getElementById('tabCamera');
+  const tabUp      = document.getElementById('tabUpload');
+
+  if (tab === 'camera') {
+    camContent.style.display = '';
+    upContent.style.display  = 'none';
+    tabCam.classList.add('active');
+    tabUp.classList.remove('active');
+    startCamera();
+  } else {
+    camContent.style.display = 'none';
+    upContent.style.display  = '';
+    tabCam.classList.remove('active');
+    tabUp.classList.add('active');
+    stopCamera();
+  }
+  syncRegisterBtn();
+}
+
+function syncRegisterBtn() {
+  const n = activeTab === 'upload' ? uploadFaces.length : captured;
+  btnRegister.disabled = n < TOTAL;
+}
+
+// =============================================================
+// UPLOAD TAB
+// =============================================================
+function handleFileSelect(files) {
+  Array.from(files).forEach(file => {
+    if (!file.type.startsWith('image/')) return;
+    if (file.size > 10 * 1024 * 1024) { showToast('Ảnh ' + file.name + ' quá lớn (>10MB).', 'warning'); return; }
+    const reader = new FileReader();
+    reader.onload = e => {
+      uploadFaces.push(e.target.result);
+      renderUploadPreview();
+      syncRegisterBtn();
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function removeUploadImage(idx) {
+  uploadFaces.splice(idx, 1);
+  renderUploadPreview();
+  syncRegisterBtn();
+}
+
+function renderUploadPreview() {
+  const grid    = document.getElementById('uploadPreviewGrid');
+  const prog    = document.getElementById('uploadProgressSection');
+  const countEl = document.getElementById('uploadCount');
+  const fillEl  = document.getElementById('uploadProgressFill');
+  if (!grid) return;
+
+  const n = uploadFaces.length;
+  if (n === 0) {
+    grid.style.display = 'none';
+    if (prog) prog.style.display = 'none';
+    return;
+  }
+
+  grid.style.display = '';
+  if (prog) prog.style.display = '';
+  if (countEl) countEl.textContent = n;
+  if (fillEl)  fillEl.style.width  = Math.min(100, (n / TOTAL) * 100) + '%';
+
+  grid.innerHTML = '';
+  uploadFaces.forEach((dataUrl, idx) => {
+    const div = document.createElement('div');
+    div.className = 'upload-thumb';
+    const img = document.createElement('img');
+    img.src = dataUrl;
+    img.alt = 'Anh ' + (idx + 1);
+    const btn = document.createElement('button');
+    btn.className = 'up-remove';
+    btn.textContent = 'X';
+    btn.onclick = () => removeUploadImage(idx);
+    const badge = document.createElement('span');
+    badge.className = 'up-badge';
+    badge.textContent = idx + 1;
+    div.appendChild(img);
+    div.appendChild(btn);
+    div.appendChild(badge);
+    grid.appendChild(div);
+  });
+
+  // "Add more" cell
+  const add = document.createElement('div');
+  add.className = 'upload-add-more';
+  add.innerHTML = '<span style="font-size:20px">+</span><span>Them anh</span>';
+  add.onclick = () => document.getElementById('uploadInput').click();
+  grid.appendChild(add);
+}
+
+// =============================================================
+// BUTTON EVENTS
+// =============================================================
+btnRegister.addEventListener('click', async () => {
+  const isUpload = activeTab === 'upload';
+  const faces = isUpload ? uploadFaces : capturedFaces;
+  if (faces.length < TOTAL || savingFaceData) return;
+  if (!isUpload) stopCamera();
+  btnRegister.disabled = true;
+  btnReset.disabled    = true;
+  showToast('Đang lưu dữ liệu...', 'info');
+  if (!isUpload) { setCamStatus('💾 Đang lưu khuôn mặt lên server...', ''); setStep(4); }
+
+  try {
+    await saveRegisteredFaces(faces);
+    if (!isUpload) {
+      camWrap.className  = 'cam-wrap face-ok';
+      faceOval.className = 'face-oval ok';
+      setCamStatus('🎉 Đăng ký thành công!', 'ok');
+    }
+    showToast('Đăng ký khuôn mặt thành công! Đang chuyển hướng...', 'success');
+    setTimeout(closeToDashboard, 1800);
+  } catch (err) {
+    btnRegister.disabled = false;
+    btnReset.disabled    = false;
+    if (!isUpload) {
+      camWrap.className  = 'cam-wrap face-warn';
+      setCamStatus('❌ Lỗi lưu dữ liệu — thử lại', 'warn');
+    }
+    showToast(err.message || 'Lưu khuôn mặt thất bại.', 'error');
+  }
+});
+
+btnReset.addEventListener('click', () => {
+  if (activeTab === 'upload') {
+    uploadFaces = [];
+    renderUploadPreview();
+    syncRegisterBtn();
+    showToast('Đã xóa tất cả ảnh.', 'info');
+  } else {
+    showToast('Đang chụp lại...', 'info');
+    resetAll();
+  }
+});
+
+btnClose.addEventListener('click', () => {
+  stopCamera();
+  closeToDashboard();
+});
+
+btnRetryCamera.addEventListener('click', () => {
+  nocamOverlay.classList.remove('show');
+  startCamera();
+});
+
+document.getElementById('backBtn').addEventListener('click', e => {
+  e.preventDefault();
+  stopCamera();
+  closeToDashboard();
+});
+
+// =============================================================
+// UPLOAD EVENTS
+// =============================================================
+(function initUpload() {
+  const input    = document.getElementById('uploadInput');
+  const dropzone = document.getElementById('uploadDropzone');
+  const btnBrowse = document.getElementById('btnBrowse');
+
+  if (input) {
+    input.addEventListener('change', () => { if (input.files.length) handleFileSelect(input.files); input.value = ''; });
+  }
+  if (btnBrowse) {
+    btnBrowse.addEventListener('click', e => { e.stopPropagation(); input && input.click(); });
+  }
+  if (dropzone) {
+    dropzone.addEventListener('click', e => { if (e.target === dropzone || e.target.classList.contains('up-icon') || e.target.classList.contains('up-title') || e.target.classList.contains('up-hint')) { input && input.click(); } });
+    dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('drag-over'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag-over'));
+    dropzone.addEventListener('drop', e => { e.preventDefault(); dropzone.classList.remove('drag-over'); if (e.dataTransfer.files.length) handleFileSelect(e.dataTransfer.files); });
+  }
+})();
+
+// =============================================================
+// INIT
+// =============================================================
+setStep(1);
+startCamera();
+</script>
+</body>
+</html>

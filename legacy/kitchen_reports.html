@@ -1,0 +1,66 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Kitchen Reports</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>canvas{max-width:100%;height:320px}</style>
+</head>
+<body class="p-3">
+  <h3>Kitchen Reports</h3>
+  <div class="row mb-3">
+    <div class="col-auto"><label>From</label><input id="start" type="date" class="form-control"/></div>
+    <div class="col-auto"><label>To</label><input id="end" type="date" class="form-control"/></div>
+    <div class="col-auto"><label>Menu search</label><input id="menu_search" class="form-control" placeholder="Search menu text"/></div>
+    <div class="col-auto align-self-end">
+      <button id="reload" class="btn btn-primary">Reload</button>
+      <div class="btn-group ms-2">
+        <button id="csvMeals" class="btn btn-outline-secondary">CSV Meals</button>
+        <button id="csvIng" class="btn btn-outline-secondary">CSV Ingredients</button>
+      </div>
+    </div>
+  </div>
+
+  <h5>Meal counts (stacked)</h5>
+  <div class="mb-4"><canvas id="mealsStack"></canvas></div>
+
+  <h5>Top ingredient usage</h5>
+  <div class="mb-4"><canvas id="topIngs"></canvas></div>
+
+  <script>
+  const get = (url)=>fetch(url).then(r=>r.json());
+  const startEl = document.getElementById('start');
+  const endEl = document.getElementById('end');
+  startEl.value = new Date(new Date().setDate(new Date().getDate()-14)).toISOString().slice(0,10);
+  endEl.value = new Date().toISOString().slice(0,10);
+
+  let charts={};
+  async function load(){
+      const start=startEl.value,end=endEl.value, menuSearch=document.getElementById('menu_search').value||'';
+    const meals = await get(`${AppConfig.apiUrl}/report_meals.php?start_date=${start}&end_date=${end}`);
+      // use menuSearch for meals if provided
+      if (menuSearch) {
+        // reload with menu filter
+      }
+    if (meals.status!=='success') return; const rows=meals.data;
+    const dateSet={}; rows.forEach(r=>{dateSet[r.meal_date]=dateSet[r.meal_date]||{}; dateSet[r.meal_date][r.meal_type]=parseInt(r.cnt)});
+    const dates = Object.keys(dateSet).sort();
+    const lunch = dates.map(d=>dateSet[d].lunch||0);
+    const dinner = dates.map(d=>dateSet[d].dinner||0);
+    const ctx=document.getElementById('mealsStack').getContext('2d'); if(charts.mealsStack)charts.mealsStack.destroy();
+    charts.mealsStack=new Chart(ctx,{type:'bar',data:{labels:dates,datasets:[{label:'Lunch',data:lunch,backgroundColor:'#4e73df'},{label:'Dinner',data:dinner,backgroundColor:'#1cc88a'}]},options:{scales:{x:{stacked:true},y:{stacked:true}}}});
+
+    const ing = await get(`${AppConfig.apiUrl}/report_ingredients.php?start_date=${start}&end_date=${end}`);
+    if (ing.status!=='success') return; const data=ing.data.slice(0,10);
+    const labels=data.map(d=>d.name); const vals=data.map(d=>d.total_needed);
+    const ctx2=document.getElementById('topIngs').getContext('2d'); if(charts.topIngs)charts.topIngs.destroy();
+    charts.topIngs=new Chart(ctx2,{type:'bar',data:{labels, datasets:[{label:'Qty',data:vals,backgroundColor:'#f8b739'}]}});
+  }
+  document.getElementById('reload').addEventListener('click', load);
+    document.getElementById('csvMeals').addEventListener('click', ()=>{const s=startEl.value,e=endEl.value,ms=document.getElementById('menu_search').value||''; window.open(`${AppConfig.apiUrl}/report_meals_csv.php?start_date=${s}&end_date=${e}&menu_search=${encodeURIComponent(ms)}`,'_blank');});
+    document.getElementById('csvIng').addEventListener('click', ()=>{const s=startEl.value,e=endEl.value; window.open(`${AppConfig.apiUrl}/report_ingredients_csv.php?start_date=${s}&end_date=${e}`,'_blank');});
+    load();
+  </script>
+</body>
+</html>

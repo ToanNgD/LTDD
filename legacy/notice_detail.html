@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chi tiết thông báo | Hệ thống quản lý bếp ăn CPC1</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="assets/css/pharma-theme.css">
+    <style>
+        body { background: #f4f6fb; font-family: 'Be Vietnam Pro', system-ui, sans-serif; }
+        #navbar-container { height: 60px; }
+        .notice-card {
+            background: #fff;
+            border-radius: 16px;
+            border: 1.5px solid #e2e8f4;
+            box-shadow: 0 2px 12px rgba(30,50,100,.06);
+        }
+        .notice-badge-system { background: #fef2f2; color: #b91c1c; border: 1px solid #fca5a5; }
+        .notice-badge-notice { background: #eff4ff; color: #1d4ed8; border: 1px solid #93aef5; }
+        .notice-body { white-space: pre-wrap; line-height: 1.75; color: #333; }
+        .notice-date { font-size: 12px; color: #8a97ac; }
+        .back-btn { font-size: 13px; }
+    </style>
+</head>
+<body>
+    <div id="navbar-container"></div>
+
+    <div class="container" style="max-width:720px; margin-top:80px; padding-bottom:40px;">
+        <div class="mb-3">
+            <button class="btn btn-sm btn-outline-secondary back-btn" onclick="history.back()">
+                <i class="bi bi-arrow-left me-1"></i>Quay lại
+            </button>
+        </div>
+
+        <div id="loadingState" class="text-center py-5 text-muted">
+            <div class="spinner-border spinner-border-sm me-2"></div>Đang tải thông báo...
+        </div>
+
+        <div id="errorState" class="text-center py-5 text-danger" style="display:none;">
+            <i class="bi bi-exclamation-circle fs-2 d-block mb-2"></i>
+            <div id="errorMsg">Không tìm thấy thông báo.</div>
+        </div>
+
+        <div id="noticeCard" class="notice-card p-4" style="display:none;">
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <span id="noticeBadge" class="badge rounded-pill px-3 py-2 notice-badge-notice" style="font-size:12px;">
+                    <i id="noticeIcon" class="bi bi-megaphone-fill me-1"></i>
+                    <span id="noticeLabel">Thông báo</span>
+                </span>
+                <span class="notice-date ms-auto" id="noticeDate"></span>
+            </div>
+            <h4 class="fw-bold mb-3" id="noticeTitle"></h4>
+            <hr class="my-3">
+            <div class="notice-body" id="noticeMessage"></div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="assets/js/router.js"></script>
+    <script src="navbar.js"></script>
+    <script>
+        const params  = new URLSearchParams(window.location.search);
+        const noticeId   = parseInt(params.get('id') || '0', 10);
+        const noticeType = params.get('type') || 'notice';
+
+        async function checkAuthAndLoad() {
+            if (!window.AppRouter?.requireAuth) {
+                await new Promise(r => setTimeout(r, 500));
+            }
+            try {
+                const data = await AppRouter.requireAuth(['student', 'employee', 'kitchen_staff', 'admin']);
+                if (!data) return;
+                renderNavbar(data.role || 'employee');
+                loadNotice();
+            } catch (_) {
+                loadNotice();
+            }
+        }
+
+        async function loadNotice() {
+            if (!noticeId) {
+                showError('Thông báo không hợp lệ.');
+                return;
+            }
+            try {
+                const res = await fetch(`api/get_notice_detail.php?id=${noticeId}&type=${encodeURIComponent(noticeType)}`, { credentials: 'include' });
+                const r = await res.json();
+                if (r.status !== 'success' || !r.data) {
+                    showError(r.message || 'Không tìm thấy thông báo.');
+                    return;
+                }
+                renderNotice(r.data, noticeType);
+            } catch (_) {
+                showError('Lỗi kết nối. Vui lòng thử lại.');
+            }
+        }
+
+        function renderNotice(n, type) {
+            document.title = (n.title || 'Thông báo') + ' | Hệ thống quản lý bếp ăn CPC1';
+
+            const badge  = document.getElementById('noticeBadge');
+            const icon   = document.getElementById('noticeIcon');
+            const label  = document.getElementById('noticeLabel');
+            const isSystem = type === 'system';
+
+            if (isSystem) {
+                badge.className = 'badge rounded-pill px-3 py-2 notice-badge-system';
+                icon.className  = 'bi bi-shield-exclamation me-1';
+                label.textContent = 'Cảnh báo hệ thống';
+            } else {
+                badge.className = 'badge rounded-pill px-3 py-2 notice-badge-notice';
+                icon.className  = 'bi bi-megaphone-fill me-1';
+                label.textContent = 'Thông báo';
+            }
+
+            document.getElementById('noticeTitle').textContent   = n.title || '';
+            document.getElementById('noticeMessage').textContent = n.message || '';
+            document.getElementById('noticeDate').textContent    = formatDate(n.created_at);
+
+            document.getElementById('loadingState').style.display = 'none';
+            document.getElementById('noticeCard').style.display   = '';
+        }
+
+        function showError(msg) {
+            document.getElementById('loadingState').style.display = 'none';
+            document.getElementById('errorMsg').textContent = msg;
+            document.getElementById('errorState').style.display = '';
+        }
+
+        function formatDate(str) {
+            if (!str) return '';
+            const d = new Date(str);
+            if (isNaN(d)) return str;
+            return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        }
+
+        checkAuthAndLoad();
+    </script>
+</body>
+</html>
