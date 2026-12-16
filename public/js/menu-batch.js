@@ -1,9 +1,15 @@
 document.querySelectorAll('[data-menu-batch]').forEach((form) => {
     const rows = form.querySelector('[data-batch-rows]');
     const sample = rows.querySelector('tr').cloneNode(true);
-    const reindex = () => [...rows.children].forEach((row, index) => row.querySelectorAll('[name]').forEach((input) => {
-        input.name = input.name.replace(/menus\[\d+\]/, `menus[${index}]`);
-    }));
+    const reindex = () => {
+        [...rows.children].forEach((row, index) => {
+            row.querySelector('[data-row-number]').textContent = index + 1;
+            row.querySelectorAll('[name]').forEach((input) => {
+                input.name = input.name.replace(/menus\[\d+\]/, `menus[${index}]`);
+            });
+        });
+        form.querySelector('[data-batch-count]').textContent = `${rows.children.length} ngày`;
+    };
     const append = (date = '') => {
         if (rows.children.length >= 31) { window.AppToast?.show('Tối đa 31 ngày mỗi lần lưu.', 'warning'); return; }
         const row = sample.cloneNode(true);
@@ -30,5 +36,14 @@ document.querySelectorAll('[data-menu-batch]').forEach((form) => {
             append(date.toISOString().slice(0, 10));
             date.setUTCDate(date.getUTCDate() + 1);
         }
+    });
+});
+
+document.querySelectorAll('[data-menu-import]').forEach((form) => {
+    const input = form.querySelector('[type="file"]');
+    const filename = form.querySelector('[data-import-filename]');
+    input.addEventListener('change', () => {
+        filename.textContent = input.files[0]?.name || 'Chọn hoặc kéo thả tệp vào đây';
+        form.querySelector('.menu-import-picker').classList.toggle('has-file', input.files.length > 0);
     });
 });

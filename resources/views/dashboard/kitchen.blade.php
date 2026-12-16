@@ -291,37 +291,48 @@
 
             <aside class="col-12 d-flex flex-column gap-4">
                 @if ($screen === 'menu')
+                <div class="menu-create-actions">
+                    @if ($editMenu)
+                        <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#kitchen-menu-modal"><i class="bi bi-pencil-square me-2"></i>Sửa thực đơn</button>
+                    @else
+                        <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#menu-batch-modal"><i class="bi bi-calendar2-plus me-2"></i>Lập thực đơn</button>
+                        <button class="btn btn-outline-primary" type="button" data-bs-toggle="modal" data-bs-target="#menu-import-modal"><i class="bi bi-upload me-2"></i>Nhập từ tệp</button>
+                    @endif
+                    <a class="btn btn-outline-secondary ms-sm-auto" href="{{ route('kitchen.screens.show', 'recent-menus') }}">Danh sách thực đơn<i class="bi bi-arrow-right ms-2"></i></a>
+                </div>
                 @if (! $editMenu)
-                    <section class="card portal-panel"><div class="card-body">
-                        <h2 class="h5 mb-3">Lập thực đơn nhiều ngày / cả tuần</h2>
-                        @include('menus.batch-form')
-                    </div></section>
-                    <section class="card portal-panel"><div class="card-body">
-                        <h2 class="h5 mb-3">Nhập thực đơn từ tệp</h2>
-                        <p class="small text-muted">Tối đa 31 ngày, tệp 2 MB. Cột: ngay (YYYY-MM-DD), mon_an, ghi_chu, chi_phi. CSV lưu UTF-8; Excel đọc sheet đầu tiên. Dữ liệu được xem trước trước khi lưu.</p>
-                        <div class="d-flex gap-2 mb-3"><a class="btn btn-sm btn-outline-primary" href="{{ route('kitchen.menus.import.template') }}">Tải mẫu CSV</a><a class="btn btn-sm btn-outline-primary" href="{{ route('kitchen.menus.import.template', ['format' => 'xlsx']) }}">Tải mẫu Excel</a></div>
-                        <form method="POST" action="{{ route('kitchen.menus.import.preview') }}" enctype="multipart/form-data" class="d-flex flex-wrap gap-2">
-                            @csrf
-                            <input type="file" class="form-control" name="file" accept=".csv,.xlsx" aria-label="Tệp thực đơn CSV hoặc Excel" required>
-                            <button class="btn btn-primary">Tải lên và xem trước</button>
-                        </form>
-                    </div></section>
-                @endif
-                <section class="card portal-panel" id="kitchen-menu">
-                    <div class="card-header portal-panel-heading">
-                        <div class="portal-panel-heading-title">
-                            <span class="portal-panel-icon"><i class="bi bi-journal-plus"></i></span>
-                            <span>
-                                <strong>Tạo / cập nhật thực đơn</strong>
-                                <small>Lưu bản nháp trước khi gửi quản trị viên duyệt</small>
-                            </span>
+                    <div class="modal fade menu-batch-modal" id="menu-batch-modal" tabindex="-1" aria-labelledby="menu-batch-title" aria-hidden="true">
+                        <div class="modal-dialog modal-xl modal-dialog-scrollable modal-fullscreen-lg-down">
+                            <div class="modal-content">
+                                <div class="modal-header"><h2 class="modal-title fs-5" id="menu-batch-title">Lập thực đơn</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng biểu mẫu"></button></div>
+                                <div class="modal-body">@include('menus.batch-form', ['inModal' => true])</div>
+                            </div>
                         </div>
-                        <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#kitchen-menu-modal">
-                            <i class="bi bi-plus-lg me-1"></i>{{ $editMenu ? 'Sửa thực đơn' : 'Tạo thực đơn' }}
-                        </button>
                     </div>
-                    <div class="card-body">Mở biểu mẫu để tạo hoặc cập nhật thực đơn.</div>
-                </section>
+                    <div class="modal fade" id="menu-import-modal" tabindex="-1" aria-labelledby="menu-import-title" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content">
+                                <form method="POST" action="{{ route('kitchen.menus.import.preview') }}" enctype="multipart/form-data" data-menu-import>
+                                    @csrf
+                                    <div class="modal-header"><h2 class="modal-title fs-5" id="menu-import-title">Nhập thực đơn từ tệp</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng biểu mẫu"></button></div>
+                                    <div class="modal-body p-4">
+                                        <label for="menu-import-file" class="form-label">Tệp CSV hoặc Excel XLSX (tối đa 2 MB)</label>
+                                        <div class="menu-import-picker">
+                                            <input id="menu-import-file" type="file" name="file" accept=".csv,.xlsx" aria-label="Chọn tệp thực đơn CSV hoặc Excel XLSX" required>
+                                            <div aria-hidden="true"><i class="bi bi-cloud-arrow-up"></i><strong data-import-filename>Chọn hoặc kéo thả tệp vào đây</strong></div>
+                                        </div>
+                                        <div class="menu-import-templates mt-4">
+                                            <a href="{{ route('kitchen.menus.import.template') }}" class="btn btn-outline-secondary"><i class="bi bi-filetype-csv me-2"></i>Tải mẫu CSV</a>
+                                            <a href="{{ route('kitchen.menus.import.template', ['format' => 'xlsx']) }}" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-excel me-2"></i>Tải mẫu Excel</a>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button><button type="submit" class="btn btn-primary">Xem trước<i class="bi bi-arrow-right ms-2"></i></button></div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                @endif
+                @if ($editMenu)
                 <div class="modal fade" id="kitchen-menu-modal" tabindex="-1" aria-labelledby="kitchen-menu-title" aria-hidden="true">
                     <div class="modal-dialog modal-lg">
                         <div class="modal-content">
@@ -358,6 +369,8 @@
                         </div>
                     </div>
                 </div>
+                @endif
+
                 @endif
 
                 @if ($screen === 'recent-menus')
