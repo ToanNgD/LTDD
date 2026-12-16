@@ -1,0 +1,150 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Menu;
+use App\Models\RolePermission;
+use App\Models\ServiceCalendar;
+use App\Models\User;
+use App\Services\MenuService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
+use Tests\TestCase;
+
+class MenuBatchTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_multiple_days_are_saved_and_submitted_as_independent_menus(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-17 16:59:00'));
+        $kitchen = User::factory()->create(['role' => 'kitchen_staff']);
+
+        $this->actingAs($kitchen)->post(route('kitchen.menus.batch.store'), ['menus' => [
+            ['menu_date' => '2026-12-21', 'dishes' => 'Cơm gà'],
+            ['menu_date' => '2026-12-22', 'dishes' => 'Cá kho'],
+        ], 'submit_now' => 1])->assertSessionHasNoErrors()->assertRedirect(route('kitchen.screens.show', 'recent-menus'));
+
+        $this->assertDatabaseCount('menus', 2);
+        $this->assertSame(2, Menu::where('status', 'pending')->count());
+        $this->assertSame('2026-12-19 17:00:00', Menu::firstOrFail()->approval_deadline->format('Y-m-d H:i:s'));
+    }
+
+    public function test_duplicate_days_are_rejected_without_saving_any_rows(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-17 07:00:00'));
+        $this->actingAs(User::factory()->create(['role' => 'kitchen_staff']));
+
+        $this->post(route('kitchen.menus.batch.store'), ['menus' => [
+            ['menu_date' => '2026-12-21', 'dishes' => 'Cơm gà'],
+            ['menu_date' => '2026-12-21', 'dishes' => 'Cá kho'],
+        ]])->assertSessionHasErrors('menus.0.menu_date');
+
+        $this->assertDatabaseCount('menus', 0);
+    }
+
+    public function test_closed_service_day_rolls_back_the_entire_batch(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-17 07:00:00'));
+        ServiceCalendar::create(['date' => '2026-12-22', 'is_open' => false]);
+
+        $this->actingAs(User::factory()->create(['role' => 'kitchen_staff']))->post(route('kitchen.menus.batch.store'), ['menus' => [
+            ['menu_date' => '2026-12-21', 'dishes' => 'Cơm gà'],
+            ['menu_date' => '2026-12-22', 'dishes' => 'Cá kho'],
+        ]])->assertSessionHasErrors('menus.1.menu_date');
+
+        $this->assertDatabaseCount('menus', 0);
+        $this->assertDatabaseCount('audit_logs', 0);
+    }
+
+    public function test_csv_is_previewed_before_persistence(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-17 07:00:00'));
+        $file = UploadedFile::fake()->createWithContent('menu.csv', "ngay,mon_an,ghi_chu,chi_phi\n2026-12-21,Cơm gà,Ít muối,30000\n2026-12-22,Cá kho,,35000\n");
+
+        $response = $this->actingAs(User::factory()->create(['role' => 'kitchen_staff']))->post(route('kitchen.menus.import.preview'), ['file' => $file]);
+
+        $response->assertOk()->assertViewHas('batchRows', fn ($rows) => count($rows) === 2 && $rows[0]['dishes'] === 'Cơm gà');
+        $this->assertDatabaseCount('menus', 0);
+    }
+
+    public function test_excel_template_can_be_uploaded_and_previewed(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-17 07:00:00'));
+        $this->actingAs(User::factory()->create(['role' => 'kitchen_staff']));
+        $template = $this->get(route('kitchen.menus.import.template', ['format' => 'xlsx']))->assertOk()->streamedContent();
+
+        $this->post(route('kitchen.menus.import.preview'), ['file' => UploadedFile::fake()->createWithContent('menu.xlsx', $template)])
+            ->assertOk()->assertViewHas('batchRows', fn ($rows) => count($rows) === 7);
+
+        $this->assertDatabaseCount('menus', 0);
+    }
+
+    public function test_employee_cannot_import_or_create_menus(): void
+    {
+        $this->actingAs(User::factory()->create())->post(route('kitchen.menus.batch.store'), ['menus' => []])->assertForbidden();
+        $this->get(route('kitchen.menus.import.template'))->assertForbidden();
+    }
+
+    public function test_weekly_deadlines_allow_late_submission_and_late_approval_with_flags(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-17 17:00:00'));
+        $kitchen = User::factory()->create(['role' => 'kitchen_staff']);
+        $service = app(MenuService::class);
+        $first = $service->saveDraft($kitchen, ['menu_date' => '2026-12-21', 'dishes' => 'Cơm gà']);
+        $service->submit('2026-12-21', $kitchen);
+        $this->assertFalse($first->fresh()->is_late_submit);
+        $this->travelTo(Carbon::parse('2026-12-17 17:00:01'));
+        $second = $service->saveDraft($kitchen, ['menu_date' => '2026-12-22', 'dishes' => 'Cá kho']);
+        $service->submit('2026-12-22', $kitchen);
+        $this->assertTrue($second->fresh()->is_late_submit);
+
+        $this->travelTo(Carbon::parse('2026-12-19 17:00:01'));
+        $service->approve('2026-12-22', User::factory()->create(['role' => 'admin']));
+
+        $this->assertSame('approved', $second->fresh()->status);
+        $this->assertTrue($second->fresh()->is_late_approve);
+    }
+
+    public function test_incomplete_draft_can_be_saved_but_not_submitted(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-17 07:00:00'));
+        $this->actingAs(User::factory()->create(['role' => 'kitchen_staff']));
+        $this->post(route('kitchen.menus.batch.store'), ['menus' => [['menu_date' => '2026-12-21', 'dishes' => '']], 'submit_now' => 0])->assertSessionHasNoErrors();
+
+        $this->post(route('kitchen.menus.submit', '2026-12-21'))->assertSessionHasErrors('dishes');
+
+        $this->assertSame('draft', Menu::firstOrFail()->status);
+    }
+
+    public function test_upload_rejects_bad_headers_without_persisting_data(): void
+    {
+        $file = UploadedFile::fake()->createWithContent('menu.csv', "date,food\n2026-12-21,Cơm\n");
+
+        $this->actingAs(User::factory()->create(['role' => 'kitchen_staff']))->post(route('kitchen.menus.import.preview'), ['file' => $file])->assertSessionHasErrors('file');
+
+        $this->assertDatabaseCount('menus', 0);
+    }
+
+    public function test_existing_menu_is_not_overwritten_by_batch_import(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-17 07:00:00'));
+        $menu = Menu::create(['serve_date' => '2026-12-21', 'shift' => 'lunch', 'dishes' => 'Món cũ', 'status' => 'approved']);
+
+        $this->actingAs(User::factory()->create(['role' => 'kitchen_staff']))->post(route('kitchen.menus.batch.store'), ['menus' => [['menu_date' => '2026-12-21', 'dishes' => 'Món mới']]])->assertSessionHasErrors('menus.0.menu_date');
+
+        $this->assertSame('Món cũ', $menu->fresh()->dishes);
+        $this->assertDatabaseCount('menus', 1);
+    }
+
+    public function test_create_permission_does_not_bypass_submit_permission(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-17 07:00:00'));
+        RolePermission::updateOrCreate(['role' => 'kitchen_staff', 'module' => 'menu'], ['can_create' => true, 'can_edit' => false]);
+
+        $this->actingAs(User::factory()->create(['role' => 'kitchen_staff']))->post(route('kitchen.menus.batch.store'), ['menus' => [['menu_date' => '2026-12-21', 'dishes' => 'Cơm gà']], 'submit_now' => 1])->assertForbidden();
+
+        $this->assertDatabaseCount('menus', 0);
+    }
+}

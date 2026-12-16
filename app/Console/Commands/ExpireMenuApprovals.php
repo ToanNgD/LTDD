@@ -2,19 +2,19 @@
 
 namespace App\Console\Commands;
 
-use App\Services\DailyMenuService;
+use App\Services\MenuService;
 use Illuminate\Console\Command;
 
 class ExpireMenuApprovals extends Command
 {
     protected $signature = 'qlba:expire-menu-approvals';
 
-    protected $description = 'Mark overdue menu approval requests as expired';
+    protected $description = 'Synchronize weekly menu approval deadlines';
 
-    public function handle(DailyMenuService $service): int
+    public function handle(MenuService $service): int
     {
-        $count = $service->expirePastDeadlines();
-        $this->info("Expired {$count} menu approval requests.");
+        $count = $service->syncApprovalDeadlines();
+        $this->info("Updated {$count} menu approval deadlines.");
 
         return self::SUCCESS;
     }

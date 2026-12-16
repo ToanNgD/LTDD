@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
 class PermissionService
 {
     public const MODULES = [
-        'users', 'meals', 'menu', 'finance', 'reports', 'notices',
+        'users', 'meals', 'menu', 'reports', 'notices',
     ];
 
     public const ROLES = ['employee', 'kitchen_staff', 'admin'];

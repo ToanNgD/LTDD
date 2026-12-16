@@ -2,41 +2,56 @@
 
 namespace App\Services;
 
-use App\Models\MealAttendance;
+use App\Models\AuditLog;
+use App\Models\MealRegistration;
 use Illuminate\Support\Carbon;
 
 class MealReportService
 {
     public function monthlySummary(string $month): array
     {
+        app(TimeSyncService::class)->syncTimeBasedStatuses();
         $start = $month.'-01';
         $end = Carbon::parse($start)->endOfMonth()->toDateString();
 
-        $rows = MealAttendance::query()
-            ->with('user.employeeProfile')
-            ->whereBetween('meal_date', [$start, $end])
-            ->whereIn('status', ['registered', 'checked_in', 'no_show', 'cancelled'])
+        $meals = MealRegistration::query()
+            ->with(['user.department'])
+            ->whereBetween('serve_date', [$start, $end])
             ->get()
-            ->groupBy('user_id')
-            ->map(function ($meals) {
-                $user = $meals->first()->user;
+            ->groupBy('user_id');
 
-                return [
-                    'name' => $user?->employeeProfile?->full_name ?: $user?->email,
-                    'employee_id' => $user?->employeeProfile?->student_id_no,
-                    'department' => $user?->employeeProfile?->department,
-                    'registered' => $meals->whereIn('status', ['registered', 'checked_in'])->count(),
-                    'checked_in' => $meals->where('status', 'checked_in')->count(),
-                    'no_show' => $meals->where('status', 'no_show')->count(),
-                    'cancelled' => $meals->where('status', 'cancelled')->count(),
-                ];
-            })->values();
+        $cancelledAfterCountIds = AuditLog::query()
+            ->where('entity_type', 'meal_registration')
+            ->where('action', 'cancel_after_meal_count_close')
+            ->whereIn('entity_id', $meals->flatten()->pluck('id'))
+            ->pluck('entity_id')
+            ->all();
+
+        $rows = $meals->map(function ($userMeals) use ($cancelledAfterCountIds) {
+            $user = $userMeals->first()->user;
+            $cancelledAfterCount = $userMeals->whereIn('id', $cancelledAfterCountIds)->count();
+
+            return [
+                'name' => $user?->full_name ?: $user?->email,
+                'employee_id' => $user?->employee_code,
+                'department' => $user?->department?->name,
+                'registered' => $userMeals->whereIn('status', [
+                    MealRegistration::STATUS_REGISTERED,
+                    MealRegistration::STATUS_CHECKED_IN,
+                    MealRegistration::STATUS_NO_SHOW,
+                ])->count(),
+                'checked_in' => $userMeals->where('status', MealRegistration::STATUS_CHECKED_IN)->count(),
+                'no_show' => $userMeals->where('status', MealRegistration::STATUS_NO_SHOW)->count(),
+                'cancelled' => $userMeals->where('status', MealRegistration::STATUS_CANCELLED)->count(),
+                'cancelled_after_count' => $cancelledAfterCount,
+            ];
+        })->values();
 
         return [
             'month' => $month,
             'rows' => $rows,
-            'unitCost' => (int) config('qlba.meal_cost', 60000),
             'totalMeals' => $rows->sum('registered'),
+            'cancelledAfterCount' => $rows->sum('cancelled_after_count'),
         ];
     }
 }

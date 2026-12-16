@@ -13,9 +13,9 @@ class MealRegistrationRequest extends FormRequest
                 'required',
                 'date_format:Y-m-d',
                 'after_or_equal:today',
-                'before_or_equal:'.now()->addDays(config('qlba.meal_registration_days'))->toDateString(),
+                'before_or_equal:'.today()->addDays(config('qlba.meal_registration_days', 7))->toDateString(),
             ],
-            'meal_type' => ['required', 'in:lunch,dinner'],
+            'meal_type' => ['required', 'in:lunch'],
         ];
     }
 }

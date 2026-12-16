@@ -6,62 +6,85 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CheckinController;
 use App\Http\Controllers\ComplaintController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\GuestBookingController;
+use App\Http\Controllers\HeaderNotificationController;
+use App\Http\Controllers\LocalRoleSwitchController;
 use App\Http\Controllers\MealController;
 use App\Http\Controllers\MealHistoryController;
+use App\Http\Controllers\MealTransferController;
+use App\Http\Controllers\MenuBatchController;
 use App\Http\Controllers\MenuController;
-use App\Http\Controllers\MenuNotificationController;
-use App\Http\Controllers\MenuTemplateController;
-use App\Http\Controllers\NoShowController;
 use App\Http\Controllers\NoticeController;
+use App\Http\Controllers\NotificationInboxController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
+use App\Http\Middleware\EnsureActiveAccount;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'home')->name('home');
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,15')->name('login.store');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login.store');
+Route::middleware('guest')->group(function () {});
 Route::get('/password/reset', [PasswordResetController::class, 'show'])->name('password.request');
-Route::post('/password/email', [PasswordResetController::class, 'send'])->middleware('throttle:5,15')->name('password.email');
-Route::post('/password/reset', [PasswordResetController::class, 'reset'])->middleware('throttle:5,15')->name('password.update');
+Route::post('/password/email', [PasswordResetController::class, 'send'])->middleware('throttle:password-email')->name('password.email');
+Route::post('/password/reset', [PasswordResetController::class, 'reset'])->middleware('throttle:password-reset')->name('password.update');
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', EnsureActiveAccount::class])->group(function () {
+    Route::post('/local-role-switch', [LocalRoleSwitchController::class, 'switch'])->name('local-role-switch.switch');
+    Route::post('/local-role-switch/return', [LocalRoleSwitchController::class, 'returnToAdmin'])->name('local-role-switch.return');
     Route::get('/dashboard', [DashboardController::class, 'redirectByRole'])->name('dashboard');
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.edit');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::get('/menu-notifications', [MenuNotificationController::class, 'index'])->name('menu-notifications.index');
-    Route::post('/menu-notifications/read', [MenuNotificationController::class, 'markRead'])->name('menu-notifications.read');
+    Route::get('/notifications', [NotificationInboxController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/read', [NotificationInboxController::class, 'markRead'])->name('notifications.read');
+    Route::post('/notifications/open', [HeaderNotificationController::class, 'open'])->name('notifications.open');
 
     Route::middleware('role:employee')->prefix('employee')->name('employee.')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'employee'])->name('dashboard');
+        Route::get('/screens/{screen}', [DashboardController::class, 'employeeScreen'])
+            ->where('screen', 'menu|registration|upcoming|notices|complaints|transfers')
+            ->name('screens.show');
         Route::post('/meals', [MealController::class, 'store'])->middleware('permission:meals,create')->name('meals.store');
         Route::delete('/meals', [MealController::class, 'cancel'])->middleware('permission:meals,delete')->name('meals.cancel');
         Route::get('/meal-history', [MealHistoryController::class, 'index'])->middleware('permission:meals,view')->name('meals.history');
-        Route::post('/guest-bookings', [GuestBookingController::class, 'store'])->middleware('permission:meals,create')->name('guest-bookings.store');
-        Route::delete('/guest-bookings/{booking}', [GuestBookingController::class, 'cancel'])->middleware('permission:meals,delete')->name('guest-bookings.cancel');
+        Route::get('/transfers', [MealTransferController::class, 'index'])->name('transfers.index');
+        Route::post('/transfers', [MealTransferController::class, 'store'])->name('transfers.store');
+        Route::post('/transfers/{transfer}/accept', [MealTransferController::class, 'accept'])->name('transfers.accept');
+        Route::post('/transfers/{transfer}/reject', [MealTransferController::class, 'reject'])->name('transfers.reject');
+        Route::post('/transfers/{transfer}/cancel', [MealTransferController::class, 'cancel'])->name('transfers.cancel');
+        Route::post('/waitlist', [MealTransferController::class, 'joinWaitlist'])->name('waitlist.store');
+        Route::delete('/waitlist/{waitlist}', [MealTransferController::class, 'leaveWaitlist'])->name('waitlist.destroy');
         Route::post('/complaints', [ComplaintController::class, 'store'])->name('complaints.store');
-        Route::post('/complaints/{complaint}/seen', [ComplaintController::class, 'markSeen'])->name('complaints.seen');
     });
 
     Route::middleware('role:kitchen_staff,admin')->prefix('kitchen')->name('kitchen.')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'kitchen'])->name('dashboard');
+        Route::get('/screens/{screen}', [DashboardController::class, 'kitchenScreen'])
+            ->where('screen', 'checkin|attendance|no-shows|menu|recent-menus')
+            ->name('screens.show');
         Route::post('/menus', [MenuController::class, 'store'])->middleware('permission:menu,create')->name('menus.store');
+        Route::post('/menus/batch', [MenuBatchController::class, 'store'])->middleware('permission:menu,create')->name('menus.batch.store');
+        Route::post('/menus/import/preview', [MenuBatchController::class, 'preview'])->middleware('permission:menu,create')->name('menus.import.preview');
+        Route::get('/menus/import/template', [MenuBatchController::class, 'template'])->middleware('permission:menu,view')->name('menus.import.template');
+        Route::put('/menus/{date}', [MenuController::class, 'update'])->where('date', '\\d{4}-\\d{2}-\\d{2}')->middleware('permission:menu,edit')->name('menus.update');
         Route::post('/menus/{date}/submit', [MenuController::class, 'submit'])->middleware('permission:menu,edit')->name('menus.submit');
-        Route::get('/menu-templates', [MenuTemplateController::class, 'index'])->middleware('permission:menu,view')->name('menu-templates.index');
-        Route::post('/menu-templates', [MenuTemplateController::class, 'store'])->middleware('permission:menu,create')->name('menu-templates.store');
-        Route::post('/menu-templates/{template}/meals', [MenuTemplateController::class, 'addMeal'])->middleware('permission:menu,edit')->name('menu-templates.meals.store');
-        Route::post('/menu-templates/{template}/apply', [MenuTemplateController::class, 'apply'])->middleware('permission:menu,edit')->name('menu-templates.apply');
-        Route::delete('/menu-templates/{template}', [MenuTemplateController::class, 'destroy'])->middleware('permission:menu,delete')->name('menu-templates.destroy');
         Route::post('/checkins', [CheckinController::class, 'store'])->middleware('permission:meals,edit')->name('checkins.store');
         Route::post('/checkins/{attendance}/undo', [CheckinController::class, 'undo'])->middleware('permission:meals,edit')->name('checkins.undo');
-        Route::post('/no-shows', [NoShowController::class, 'store'])->middleware('permission:meals,edit')->name('no-shows.store');
+        Route::post('/checkins/{attendance}/override-no-show', [CheckinController::class, 'overrideNoShow'])->middleware('permission:meals,edit')->name('checkins.override-no-show');
+        Route::get('/feedbacks', [ComplaintController::class, 'index'])->name('feedbacks.index');
+        Route::post('/feedbacks/{complaint}', [ComplaintController::class, 'update'])->name('feedbacks.update');
     });
 
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'admin'])->name('dashboard');
+        Route::get('/menu-approvals', [DashboardController::class, 'adminScreen'])
+            ->defaults('screen', 'menu-approvals')
+            ->name('menu-approvals');
+        Route::get('/meals/override', [DashboardController::class, 'adminScreen'])
+            ->defaults('screen', 'meal-overrides')
+            ->name('meals.override.form');
         Route::get('/users', [AdminUserController::class, 'index'])->middleware('permission:users,view')->name('users.index');
         Route::post('/users', [AdminUserController::class, 'store'])->middleware('permission:users,create')->name('users.store');
         Route::post('/users/{user}/approve', [AdminUserController::class, 'approve'])->middleware('permission:users,edit')->name('users.approve');

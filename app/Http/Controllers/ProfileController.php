@@ -12,7 +12,7 @@ class ProfileController extends Controller
 {
     public function show(Request $request): View
     {
-        return view('profile.edit', ['user' => $request->user()->load('employeeProfile')]);
+        return view('profile.edit', ['user' => $request->user()->load('department')]);
     }
 
     public function update(UpdateProfileRequest $request, ProfileService $service): RedirectResponse

@@ -9,7 +9,6 @@
             'users' => 'Tài khoản',
             'meals' => 'Suất ăn',
             'menu' => 'Thực đơn',
-            'finance' => 'Tài chính',
             'reports' => 'Báo cáo',
             'notices' => 'Thông báo',
         ];
@@ -17,7 +16,6 @@
             'users' => 'bi-people',
             'meals' => 'bi-egg-fried',
             'menu' => 'bi-calendar2-check',
-            'finance' => 'bi-wallet2',
             'reports' => 'bi-bar-chart',
             'notices' => 'bi-megaphone',
         ];
@@ -39,11 +37,17 @@
             <span>Quyền của quản trị viên luôn được giữ đầy đủ để đảm bảo khả năng quản lý hệ thống.</span>
         </div>
 
-        <form method="POST" action="{{ route('admin.permissions.update') }}">
-            @csrf
-            @method('PUT')
-            @foreach ($roles as $role)
-                <section class="card admin-panel-card admin-permission-panel mb-4">
+        <div class="d-flex justify-content-end mb-3">
+            <button class="btn btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#permissions-edit-form" aria-expanded="false" aria-controls="permissions-edit-form">
+                <i class="bi bi-pencil-square me-1"></i>Chỉnh sửa phân quyền
+            </button>
+        </div>
+        <div class="collapse" id="permissions-edit-form">
+            <form method="POST" action="{{ route('admin.permissions.update') }}">
+                @csrf
+                @method('PUT')
+                @foreach ($roles as $role)
+                    <section class="card admin-panel-card admin-permission-panel mb-4">
                     <div class="card-header admin-panel-heading">
                         <div>
                             <span class="admin-panel-icon"><i class="bi bi-person-gear"></i></span>
@@ -86,13 +90,14 @@
                             </tbody>
                         </table>
                     </div>
-                </section>
-            @endforeach
+                    </section>
+                @endforeach
 
-            <div class="admin-save-bar">
-                <span class="small text-muted"><i class="bi bi-exclamation-circle me-1"></i>Thay đổi sẽ áp dụng ngay sau khi lưu.</span>
-                <button class="btn btn-primary px-4" type="submit"><i class="bi bi-floppy me-1"></i>Lưu phân quyền</button>
-            </div>
-        </form>
+                <div class="admin-save-bar">
+                    <span class="small text-muted"><i class="bi bi-exclamation-circle me-1"></i>Thay đổi sẽ áp dụng ngay sau khi lưu.</span>
+                    <button class="btn btn-primary px-4" type="submit"><i class="bi bi-floppy me-1"></i>Lưu phân quyền</button>
+                </div>
+            </form>
+        </div>
     </div>
 @endsection

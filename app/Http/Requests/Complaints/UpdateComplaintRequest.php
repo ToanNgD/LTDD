@@ -9,9 +9,9 @@ class UpdateComplaintRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'status' => ['required', 'in:in_progress,resolved,rejected'],
-            'admin_note' => ['nullable', 'string', 'max:3000'],
-            'response_note' => ['nullable', 'string', 'max:3000'],
+            'action' => ['required', 'in:reply,escalate'],
+            'reply_content' => ['required_if:action,reply', 'nullable', 'string', 'max:3000'],
+            'escalate_reason' => ['required_if:action,escalate', 'nullable', 'string', 'max:3000'],
         ];
     }
 }

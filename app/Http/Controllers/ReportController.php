@@ -24,7 +24,7 @@ class ReportController extends Controller
         return response()->streamDownload(function () use ($report) {
             $output = fopen('php://output', 'w');
             fwrite($output, "\xEF\xBB\xBF");
-            fputcsv($output, ['Nhân viên', 'Mã nhân viên', 'Phòng ban', 'Đăng ký', 'Check-in', 'No-show', 'Hủy']);
+            fputcsv($output, ['Nhân viên', 'Mã nhân viên', 'Phòng ban', 'Đăng ký hiệu lực', 'Check-in', 'No-show', 'Đã hủy', 'Hủy sau chốt']);
             foreach ($report['rows'] as $row) {
                 fputcsv($output, [
                     $row['name'],
@@ -34,6 +34,7 @@ class ReportController extends Controller
                     $row['checked_in'],
                     $row['no_show'],
                     $row['cancelled'],
+                    $row['cancelled_after_count'],
                 ]);
             }
             fclose($output);

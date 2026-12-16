@@ -10,7 +10,6 @@ class UpdateProfileRequest extends FormRequest
     {
         return [
             'phone' => ['nullable', 'string', 'max:30'],
-            'present_address' => ['nullable', 'string', 'max:2000'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,gif', 'max:4096'],
         ];
     }

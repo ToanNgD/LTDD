@@ -7,13 +7,22 @@ use App\Http\Requests\Notices\UpdateNoticeRequest;
 use App\Models\Notice;
 use App\Services\NoticeService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class NoticeController extends Controller
 {
-    public function index(NoticeService $service): View
+    public function index(Request $request, NoticeService $service): View
     {
-        return view('admin.notices', ['notices' => $service->all()]);
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'target' => ['nullable', 'in:all,employee,kitchen_staff'],
+        ]);
+
+        return view('admin.notices', [
+            'notices' => $service->all($filters),
+            'filters' => $filters,
+        ]);
     }
 
     public function store(StoreNoticeRequest $request, NoticeService $service): RedirectResponse

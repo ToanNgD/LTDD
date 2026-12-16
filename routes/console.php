@@ -9,4 +9,3 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('qlba:mark-no-shows')->everyMinute()->withoutOverlapping();
-Schedule::command('qlba:expire-menu-approvals')->everyMinute()->withoutOverlapping();

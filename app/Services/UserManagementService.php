@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Models\EmployeeProfile;
+use App\Models\Department;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -13,20 +13,16 @@ class UserManagementService
 {
     public function users(array $filters = []): LengthAwarePaginator
     {
-        $query = User::with('employeeProfile');
+        $query = User::query();
         $search = trim((string) ($filters['search'] ?? ''));
         $role = $filters['role'] ?? 'all';
         $status = $filters['status'] ?? 'all';
 
         if ($search !== '') {
             $query->where(function ($query) use ($search) {
-                $query->where('name', 'like', '%'.$search.'%')
-                    ->orWhere('email', 'like', '%'.$search.'%')
-                    ->orWhereHas('employeeProfile', function ($profileQuery) use ($search) {
-                        $profileQuery->where('full_name', 'like', '%'.$search.'%')
-                            ->orWhere('student_id_no', 'like', '%'.$search.'%')
-                            ->orWhere('registration_no', 'like', '%'.$search.'%');
-                    });
+                $query->where('employee_code', 'like', '%'.$search.'%')
+                    ->orWhere('full_name', 'like', '%'.$search.'%')
+                    ->orWhere('email', 'like', '%'.$search.'%');
             });
         }
 
@@ -35,11 +31,11 @@ class UserManagementService
         }
 
         if ($status === 'active') {
-            $query->where('is_approved', true)->where('is_blocked', false);
+            $query->where('status', User::STATUS_ACTIVE);
         } elseif ($status === 'pending') {
-            $query->where('is_approved', false);
+            $query->where('status', 'pending');
         } elseif ($status === 'blocked') {
-            $query->where('is_blocked', true);
+            $query->where('status', User::STATUS_LOCKED);
         }
 
         return $query->orderByDesc('created_at')->paginate(25)->withQueryString();
@@ -47,42 +43,49 @@ class UserManagementService
 
     public function create(array $data): void
     {
-        if (EmployeeProfile::where('student_id_no', $data['employee_id'])->exists()) {
+        $this->ensureEmployeeCodeIsAvailable($data['employee_id']);
+
+        $this->createAccount($data);
+    }
+
+    private function ensureEmployeeCodeIsAvailable(string $employeeId): void
+    {
+        if (User::where('employee_code', $employeeId)->exists()) {
             throw ValidationException::withMessages([
                 'employee_id' => 'Mã nhân viên đã tồn tại.',
             ]);
         }
+    }
 
-        DB::transaction(function () use ($data) {
+    private function createAccount(array $data): void
+    {
+        DB::transaction(function () use ($data): void {
             $user = User::create([
+                'employee_code' => $data['employee_id'],
+                'full_name' => $data['full_name'],
                 'role' => $data['role'],
+                'status' => User::STATUS_ACTIVE,
                 'email' => $data['email'],
                 'password' => Hash::make($data['password']),
-                'name' => $data['full_name'],
                 'phone' => $data['phone'] ?? null,
-                'is_approved' => true,
-                'is_blocked' => false,
             ]);
 
-            if ($data['role'] === 'employee') {
-                EmployeeProfile::create([
-                    'user_id' => $user->id,
-                    'full_name' => $data['full_name'],
-                    'student_id_no' => $data['employee_id'],
-                    'registration_no' => $data['employee_id'],
-                    'department' => $data['department'] ?: 'Chưa phân công',
-                    'phone' => $data['phone'] ?? '',
+            if (filled($data['department'] ?? null)) {
+                $departmentName = trim($data['department']);
+                $department = Department::firstOrCreate(['name' => $departmentName], [
+                    'code' => 'DEPT-'.strtoupper(substr(sha1($departmentName), 0, 12)),
                 ]);
+                $user->update(['department_id' => $department->id]);
             }
         });
     }
 
     public function approve(User $user): void
     {
-        $user->update(['is_approved' => true]);
+        $user->update(['status' => User::STATUS_ACTIVE]);
     }
 
-    public function toggleBlock(User $actor, User $target): bool
+    public function toggleBlock(User $actor, User $target, UserAccountService $accountService): bool
     {
         if ($actor->is($target)) {
             throw ValidationException::withMessages([
@@ -90,8 +93,13 @@ class UserManagementService
             ]);
         }
 
-        $target->update(['is_blocked' => ! $target->is_blocked]);
+        $blocking = ! $target->isLocked();
+        if ($blocking) {
+            $accountService->lockUser($target, $actor->id);
+        } else {
+            $accountService->unlockUser($target, $actor->id);
+        }
 
-        return $target->is_blocked;
+        return $blocking;
     }
 }

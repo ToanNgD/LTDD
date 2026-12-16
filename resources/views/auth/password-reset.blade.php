@@ -6,7 +6,7 @@
 <div class="row justify-content-center g-4">
     <section class="col-md-5"><div class="card"><div class="card-body">
         <h1 class="h4">Nhận mã xác minh</h1>
-        <p class="text-secondary">Mã có hiệu lực 15 phút; có thể yêu cầu lại sau 60 giây.</p>
+        <p class="text-secondary">Mã có hiệu lực 2 phút; có thể yêu cầu lại sau 60 giây. Tối đa 5 lần gửi trong 15 phút và 5 lần nhập sai cho mỗi mã.</p>
         <form method="post" action="{{ route('password.email') }}">
             @csrf
             <label class="form-label" for="request_email">Email tài khoản</label>

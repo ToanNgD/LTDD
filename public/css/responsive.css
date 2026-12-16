@@ -1,0 +1,222 @@
+@media (min-width: 992px) {
+    .app-shell--sidebar {
+        align-items: stretch;
+        padding-left: var(--app-sidebar-width);
+        min-height: calc(100vh - var(--app-navbar-height));
+        min-height: calc(100dvh - var(--app-navbar-height));
+    }
+
+    .app-sidebar,
+    .app-sidebar--admin {
+        position: fixed;
+        z-index: 1031;
+        top: 0;
+        left: 0;
+        display: flex;
+        flex-direction: column;
+        flex: 0 0 258px;
+        width: 258px;
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        max-height: none;
+        overflow-x: hidden;
+        overflow-y: auto;
+        align-self: flex-start;
+        border-radius: 0 18px 18px 0;
+    }
+
+    body.sidebar-collapsed .app-shell--sidebar {
+        padding-left: var(--app-sidebar-collapsed-width);
+    }
+
+    body.sidebar-collapsed .app-sidebar {
+        flex-basis: var(--app-sidebar-collapsed-width);
+        width: var(--app-sidebar-collapsed-width);
+    }
+
+    .app-sidebar nav {
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+}
+
+@media (max-width: 991.98px) {
+    body.has-role-sidebar .app-navbar,
+    body.has-role-sidebar .app-footer {
+        left: 0;
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .app-shell--sidebar {
+        flex-direction: column;
+    }
+
+    .app-sidebar,
+    .app-sidebar--admin {
+        position: relative;
+        z-index: auto;
+        left: auto;
+        top: auto;
+        width: 100%;
+        height: auto;
+        max-height: min(72vh, 560px);
+        flex-basis: auto;
+        border-radius: 0 0 16px 16px;
+    }
+
+    .app-shell--sidebar {
+        padding-left: 0;
+    }
+
+    .app-sidebar-toggle {
+        display: none !important;
+    }
+
+    .app-main {
+        padding: 1rem;
+    }
+
+    .app-navbar .navbar-nav {
+        padding-top: .5rem;
+    }
+
+    .portal-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .admin-complaint-response {
+        grid-template-columns: minmax(150px, .8fr) minmax(200px, 1.5fr);
+    }
+
+    .admin-complaint-submit {
+        grid-column: 1 / -1;
+        justify-self: end;
+        width: min(100%, 220px);
+    }
+}
+
+@media (max-width: 767.98px) {
+    .admin-page-header,
+    .portal-header {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 1rem;
+    }
+
+    .admin-header-date,
+    .portal-header-actions {
+        width: 100%;
+    }
+
+    .admin-header-date {
+        justify-content: center;
+    }
+
+    .admin-report-filter .row > div {
+        width: 100%;
+    }
+
+    .admin-complaint-response {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-complaint-submit {
+        grid-column: auto;
+        justify-self: stretch;
+        width: 100%;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .portal-header-avatar {
+        flex-basis: 44px;
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        font-size: 1.25rem;
+    }
+
+    .portal-meta-chips {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: .25rem;
+    }
+
+    .portal-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .6rem;
+    }
+
+    .portal-kpi-card {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: .45rem;
+        padding: .75rem;
+    }
+
+    .portal-kpi-icon {
+        flex-basis: 34px;
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        font-size: .95rem;
+    }
+
+    .portal-kpi-value {
+        font-size: 1.35rem;
+    }
+
+    .employee-week-strip {
+        padding: .75rem;
+    }
+
+    .employee-week-days {
+        gap: .3rem;
+    }
+
+    .employee-week-day {
+        min-height: 74px;
+        padding: .4rem .2rem;
+        border-radius: 10px;
+    }
+
+    .employee-week-num {
+        font-size: .98rem;
+    }
+
+    .employee-week-status {
+        font-size: .56rem;
+        padding: .1rem .28rem;
+    }
+
+    .admin-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .admin-kpi-card {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: .45rem;
+        min-height: 112px;
+        padding: .75rem;
+    }
+
+    .admin-kpi-icon {
+        flex-basis: 34px;
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        font-size: .95rem;
+    }
+
+    .admin-kpi-label { font-size: .68rem; }
+    .admin-kpi-value { font-size: 1.35rem; }
+    .admin-kpi-value-money { font-size: .95rem; }
+    .admin-kpi-arrow { top: .8rem; right: .6rem; }
+    .admin-quick-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .admin-quick-link { grid-template-columns: 32px 1fr; padding: .65rem; }
+    .admin-quick-link > span { width: 32px; height: 32px; }
+    .admin-save-bar { align-items: stretch; flex-direction: column; }
+}

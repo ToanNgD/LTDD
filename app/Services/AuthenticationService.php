@@ -11,11 +11,12 @@ class AuthenticationService
     public function authenticate(string $identity, string $password): User
     {
         $user = User::query()
-            ->where('email', $identity)
-            ->orWhere('username', $identity)
+            ->where(function ($query) use ($identity): void {
+                $query->where('email', $identity)->orWhere('employee_code', $identity);
+            })
             ->first();
 
-        $storedPassword = (string) ($user?->password ?: $user?->password_hash);
+        $storedPassword = (string) ($user?->password ?? '');
         $passwordMatches = $user && $storedPassword !== ''
             && (password_get_info($storedPassword)['algo'] !== null
                 ? Hash::check($password, $storedPassword)
@@ -27,9 +28,9 @@ class AuthenticationService
             ]);
         }
 
-        if (! $user->is_approved || $user->is_blocked) {
+        if ($user->status !== User::STATUS_ACTIVE) {
             throw ValidationException::withMessages([
-                'identity' => $user->is_blocked
+                'identity' => $user->isLocked()
                     ? 'Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.'
                     : 'Tài khoản đang chờ quản trị viên duyệt.',
             ]);
@@ -37,9 +38,6 @@ class AuthenticationService
 
         if (password_get_info($storedPassword)['algo'] === null) {
             $user->password = Hash::make($password);
-            if ($user->getConnection()->getSchemaBuilder()->hasColumn('users', 'password_hash')) {
-                $user->password_hash = $user->password;
-            }
             $user->save();
         }
 

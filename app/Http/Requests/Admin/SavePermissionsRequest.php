@@ -11,7 +11,7 @@ class SavePermissionsRequest extends FormRequest
         return [
             'permissions' => ['required', 'array', 'min:1'],
             'permissions.*.role' => ['required', 'in:employee,kitchen_staff,admin'],
-            'permissions.*.module' => ['required', 'in:users,meals,menu,finance,reports,notices'],
+            'permissions.*.module' => ['required', 'in:users,meals,menu,reports,notices'],
             'permissions.*.can_view' => ['required', 'boolean'],
             'permissions.*.can_create' => ['required', 'boolean'],
             'permissions.*.can_edit' => ['required', 'boolean'],

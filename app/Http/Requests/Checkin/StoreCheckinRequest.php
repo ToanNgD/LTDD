@@ -9,9 +9,10 @@ class StoreCheckinRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'employee_id' => ['required', 'string', 'max:100'],
-            'meal_type' => ['required', 'in:lunch,dinner'],
-            'force_walkin' => ['nullable', 'boolean'],
+            'method' => ['required', 'in:qr,manual'],
+            'employee_code' => ['required_if:method,manual', 'nullable', 'string', 'max:30'],
+            'qr_token' => ['required_if:method,qr', 'nullable', 'string', 'max:100'],
+            'reason' => ['required_if:method,manual', 'nullable', 'string', 'max:1000'],
         ];
     }
 }

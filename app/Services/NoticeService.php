@@ -7,9 +7,24 @@ use App\Models\User;
 
 class NoticeService
 {
-    public function all()
+    public function all(array $filters = [])
     {
-        return Notice::latest('created_at')->paginate(30);
+        $query = Notice::query();
+        $search = trim((string) ($filters['search'] ?? ''));
+        $target = $filters['target'] ?? 'all';
+
+        if ($search !== '') {
+            $query->where(function ($noticeQuery) use ($search) {
+                $noticeQuery->where('title', 'like', '%'.$search.'%')
+                    ->orWhere('content', 'like', '%'.$search.'%');
+            });
+        }
+
+        if ($target !== '' && $target !== 'all') {
+            $query->where('target_role', $target);
+        }
+
+        return $query->latest('created_at')->paginate(30)->withQueryString();
     }
 
     public function create(User $user, array $data): void

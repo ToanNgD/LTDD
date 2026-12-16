@@ -1,7 +1,0 @@
-/.env
-/logs/*
-!/logs/.gitkeep
-/uploads/*
-!/uploads/.gitkeep
-/assets/uploads/*
-!/assets/uploads/.gitkeep

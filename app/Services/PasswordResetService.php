@@ -3,107 +3,120 @@
 namespace App\Services;
 
 use App\Mail\PasswordResetCodeMail;
-use App\Models\PasswordResetToken;
+use App\Models\PasswordResetCode;
+use App\Models\SystemSetting;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 class PasswordResetService
 {
-    public function requestCode(string $email, ?string $ip): void
+    public function requestCode(string $email, ?string $requestedIp = null): void
     {
-        $user = User::where('email', $email)->first();
+        $user = User::query()->where('email', $email)->first();
         if (! $user) {
             return;
         }
 
-        $active = PasswordResetToken::where('user_id', $user->id)
-            ->where('used', false)
-            ->where('expires_at', '>', now())
-            ->latest('id')
-            ->first();
-        if ($active && $active->created_at?->greaterThan(now()->subSeconds(60))) {
-            throw ValidationException::withMessages([
-                'email' => 'Vui lòng đợi 60 giây trước khi yêu cầu mã mới.',
-            ]);
-        }
-
+        $now = now();
+        $sendWindowMinutes = max(1, (int) SystemSetting::getValue('otp_send_window_minutes', '15'));
+        $sendLimit = max(1, (int) SystemSetting::getValue('otp_max_sends', '5'));
+        $cooldownSeconds = max(0, (int) SystemSetting::getValue('otp_send_cooldown_seconds', '60'));
         $code = (string) random_int(100000, 999999);
+        $canSend = DB::transaction(function () use ($user, $email, $requestedIp, $code, $now, $sendWindowMinutes, $sendLimit, $cooldownSeconds): bool {
+            User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $recentCodes = PasswordResetCode::query()
+                ->where('user_id', $user->id)
+                ->where('created_at', '>=', $now->copy()->subMinutes($sendWindowMinutes))
+                ->latest('created_at');
 
-        DB::transaction(function () use ($user, $email, $ip, $code) {
-            PasswordResetToken::where('user_id', $user->id)->where('used', false)->update(['used' => true]);
-            PasswordResetToken::create([
+            if ($recentCodes->count() >= $sendLimit) {
+                return false;
+            }
+
+            $latestCode = (clone $recentCodes)->first();
+            if ($latestCode && $latestCode->created_at?->greaterThan($now->copy()->subSeconds($cooldownSeconds))) {
+                return false;
+            }
+
+            PasswordResetCode::query()
+                ->where('user_id', $user->id)
+                ->where('used', false)
+                ->update(['used' => true]);
+
+            PasswordResetCode::create([
                 'user_id' => $user->id,
                 'email' => $email,
                 'reset_code' => Hash::make($code),
-                'expires_at' => now()->addMinutes(15),
-                'used' => false,
                 'failed_attempts' => 0,
-                'requested_ip' => $ip,
-                'created_at' => now(),
+                'expires_at' => $now->copy()->addMinutes(30),
+                'used' => false,
+                'requested_ip' => $requestedIp,
+                'created_at' => $now,
             ]);
-            Mail::to($email)->send(new PasswordResetCodeMail($code));
+
+            return true;
         });
+
+        if ($canSend) {
+            Mail::to($email)->send(new PasswordResetCodeMail($code));
+        }
     }
 
     public function reset(string $email, string $code, string $password): void
     {
-        $result = DB::transaction(function () use ($email, $code, $password) {
-            $token = PasswordResetToken::where('email', $email)
-                ->where('used', false)
-                ->latest('id')
-                ->lockForUpdate()
-                ->first();
+        $result = DB::transaction(function () use ($email, $code, $password): ?string {
+            $user = User::query()->where('email', $email)->lockForUpdate()->first();
+            $resetCode = $user
+                ? PasswordResetCode::query()
+                    ->where('user_id', $user->id)
+                    ->where('email', $email)
+                    ->where('used', false)
+                    ->latest('created_at')
+                    ->lockForUpdate()
+                    ->first()
+                : null;
 
-            if (! $token) {
+            if (! $resetCode) {
                 return 'Mã xác minh không hợp lệ hoặc đã hết hạn.';
             }
-            if ($token->expires_at->isPast()) {
-                $token->used = true;
-                $token->save();
+            if ($resetCode->expires_at->isPast()) {
+                $resetCode->update(['used' => true]);
 
                 return 'Mã xác minh không hợp lệ hoặc đã hết hạn.';
             }
-            if ($token->failed_attempts >= 5) {
-                $token->used = true;
-                $token->save();
+
+            $attemptLimit = max(1, (int) SystemSetting::getValue('otp_max_attempts', '5'));
+            if ($resetCode->failed_attempts >= $attemptLimit) {
+                $resetCode->update(['used' => true]);
 
                 return 'Mã xác minh đã bị khóa. Vui lòng yêu cầu mã mới.';
             }
 
-            $storedCode = (string) $token->reset_code;
-            $isHashed = password_get_info($storedCode)['algo'] !== null;
-            $matches = $isHashed ? Hash::check($code, $storedCode) : hash_equals($storedCode, $code);
-            if (! $matches) {
-                $token->failed_attempts++;
-                if ($token->failed_attempts >= 5) {
-                    $token->used = true;
-                }
-                $token->save();
+            if (! Hash::check($code, $resetCode->reset_code)) {
+                $failedAttempts = $resetCode->failed_attempts + 1;
+                $resetCode->update([
+                    'failed_attempts' => $failedAttempts,
+                    'used' => $failedAttempts >= $attemptLimit,
+                ]);
 
-                return 'Mã xác minh không chính xác.';
-            }
-
-            $user = User::whereKey($token->user_id)->lockForUpdate()->first();
-            if (! $user) {
-                $token->used = true;
-                $token->save();
-
-                return 'Tài khoản không còn tồn tại.';
+                return $failedAttempts >= $attemptLimit
+                    ? 'Mã xác minh đã bị khóa. Vui lòng yêu cầu mã mới.'
+                    : 'Mã xác minh không chính xác.';
             }
 
             $hashedPassword = Hash::make($password);
-            if (Schema::hasColumn('users', 'password')) {
-                $user->password = $hashedPassword;
-            }
-            if (Schema::hasColumn('users', 'password_hash')) {
-                $user->password_hash = $hashedPassword;
-            }
-            $user->save();
-            PasswordResetToken::where('user_id', $user->id)->where('used', false)->update(['used' => true]);
+            $user->forceFill(['password' => $hashedPassword])->save();
+
+            DB::table('sessions')->where('user_id', $user->id)->delete();
+            $resetCode->update(['used' => true]);
+            PasswordResetCode::query()
+                ->where('user_id', $user->id)
+                ->where('id', '<>', $resetCode->id)
+                ->where('used', false)
+                ->update(['used' => true]);
 
             return null;
         });

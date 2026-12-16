@@ -4,10 +4,10 @@
 
 @section('content')
     @php
-        $roleLabels = ['admin' => 'Quản trị viên', 'employee' => 'Nhân viên', 'kitchen_staff' => 'Nhân viên bếp', 'student' => 'Nhân viên'];
+        $roleLabels = ['admin' => 'Quản trị viên', 'employee' => 'Nhân viên', 'kitchen_staff' => 'Nhân viên bếp'];
     @endphp
 
-    <div class="admin-page">
+    <div class="admin-page" data-list-filter>
         <header class="admin-page-header">
             <div>
                 <span class="admin-eyebrow"><i class="bi bi-people me-1"></i>Quản lý người dùng</span>
@@ -19,48 +19,63 @@
 
         <section class="card admin-panel-card admin-form-panel mb-4">
             <div class="card-header admin-panel-heading">
-                <div><span class="admin-panel-icon"><i class="bi bi-person-plus"></i></span><span><strong>Tạo tài khoản mới</strong><small>Thông tin đăng nhập và hồ sơ nhân viên</small></span></div>
-            </div>
-            <div class="card-body">
-                <form method="POST" action="{{ route('admin.users.store') }}" class="row g-3">
-                    @csrf
-                    <div class="col-md-6 col-xl-4">
-                        <label for="full_name" class="form-label">Họ và tên</label>
-                        <input id="full_name" class="form-control" name="full_name" value="{{ old('full_name') }}" autocomplete="name" required>
-                    </div>
-                    <div class="col-md-6 col-xl-4">
-                        <label for="email" class="form-label">Email đăng nhập</label>
-                        <input id="email" class="form-control" type="email" name="email" value="{{ old('email') }}" autocomplete="email" required>
-                    </div>
-                    <div class="col-md-6 col-xl-4">
-                        <label for="employee_id" class="form-label">Mã nhân viên</label>
-                        <input id="employee_id" class="form-control" name="employee_id" value="{{ old('employee_id') }}" required>
-                    </div>
-                    <div class="col-md-6 col-xl-4">
-                        <label for="user_role" class="form-label">Vai trò</label>
-                        <select id="user_role" class="form-select" name="role" required>
-                            <option value="employee" @selected(old('role', 'employee') === 'employee')>Nhân viên</option>
-                            <option value="kitchen_staff" @selected(old('role') === 'kitchen_staff')>Nhân viên bếp</option>
-                        </select>
-                    </div>
-                    <div class="col-md-6 col-xl-4">
-                        <label for="password" class="form-label">Mật khẩu khởi tạo</label>
-                        <input id="password" class="form-control" type="password" name="password" minlength="8" autocomplete="new-password" required>
-                    </div>
-                    <div class="col-md-6 col-xl-4">
-                        <label for="department" class="form-label">Phòng ban</label>
-                        <input id="department" class="form-control" name="department" value="{{ old('department') }}">
-                    </div>
-                    <div class="col-md-6">
-                        <label for="phone" class="form-label">Số điện thoại</label>
-                        <input id="phone" class="form-control" name="phone" value="{{ old('phone') }}" autocomplete="tel">
-                    </div>
-                    <div class="col-md-6 d-flex align-items-end justify-content-md-end">
-                        <button class="btn btn-primary px-4" type="submit"><i class="bi bi-person-add me-1"></i>Tạo tài khoản</button>
-                    </div>
-                </form>
+                <div><span class="admin-panel-icon"><i class="bi bi-person-plus"></i></span><span><strong>Tạo tài khoản mới</strong><small>Mở biểu mẫu khi cần tạo tài khoản</small></span></div>
+                <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#create-user-modal">
+                    <i class="bi bi-person-add me-1"></i>Tạo tài khoản
+                </button>
             </div>
         </section>
+
+        <div class="modal fade" id="create-user-modal" tabindex="-1" aria-labelledby="create-user-title" aria-hidden="true">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <form method="POST" action="{{ route('admin.users.store') }}" class="row g-3">
+                    @csrf
+                        <div class="modal-header">
+                            <h2 class="modal-title fs-5" id="create-user-title">Tạo tài khoản mới</h2>
+                            <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                        </div>
+                        <div class="modal-body row g-3">
+                            <div class="col-md-6">
+                                <label for="full_name" class="form-label">Họ và tên</label>
+                                <input id="full_name" class="form-control" name="full_name" value="{{ old('full_name') }}" autocomplete="name" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="email" class="form-label">Email đăng nhập</label>
+                                <input id="email" class="form-control" type="email" name="email" value="{{ old('email') }}" autocomplete="email" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="employee_id" class="form-label">Mã nhân viên</label>
+                                <input id="employee_id" class="form-control" name="employee_id" value="{{ old('employee_id') }}" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="user_role" class="form-label">Vai trò</label>
+                                <select id="user_role" class="form-select" name="role" required>
+                                    <option value="employee" @selected(old('role', 'employee') === 'employee')>Nhân viên</option>
+                                    <option value="kitchen_staff" @selected(old('role') === 'kitchen_staff')>Nhân viên bếp</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="password" class="form-label">Mật khẩu khởi tạo</label>
+                                <input id="password" class="form-control" type="password" name="password" minlength="8" autocomplete="new-password" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="department" class="form-label">Phòng ban</label>
+                                <input id="department" class="form-control" name="department" value="{{ old('department') }}">
+                            </div>
+                            <div class="col-12">
+                                <label for="phone" class="form-label">Số điện thoại</label>
+                                <input id="phone" class="form-control" name="phone" value="{{ old('phone') }}" autocomplete="tel">
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Hủy</button>
+                            <button class="btn btn-primary px-4" type="submit"><i class="bi bi-person-add me-1"></i>Tạo tài khoản</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
 
         <section class="card admin-panel-card">
             <div class="card-header admin-panel-heading">
@@ -70,21 +85,20 @@
                 <form method="GET" action="{{ route('admin.users.index') }}" class="row g-2 align-items-end">
                     <div class="col-lg-5">
                         <label for="user_search" class="form-label">Tìm nhân viên</label>
-                        <input id="user_search" class="form-control" type="search" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Tên, email hoặc mã nhân viên">
+                        <input id="user_search" class="form-control" type="search" name="search" value="{{ $filters['search'] ?? '' }}" maxlength="100" placeholder="Tên, email hoặc mã nhân viên" data-filter-control="search">
                     </div>
                     <div class="col-sm-6 col-lg-3">
                         <label for="user_role_filter" class="form-label">Vai trò</label>
-                        <select id="user_role_filter" class="form-select" name="role">
+                        <select id="user_role_filter" class="form-select" name="role" data-filter-control="role">
                             <option value="all" @selected(($filters['role'] ?? 'all') === 'all')>Tất cả vai trò</option>
                             <option value="employee" @selected(($filters['role'] ?? '') === 'employee')>Nhân viên</option>
-                            <option value="student" @selected(($filters['role'] ?? '') === 'student')>Nhân viên (tài khoản cũ)</option>
                             <option value="kitchen_staff" @selected(($filters['role'] ?? '') === 'kitchen_staff')>Nhân viên bếp</option>
                             <option value="admin" @selected(($filters['role'] ?? '') === 'admin')>Quản trị viên</option>
                         </select>
                     </div>
                     <div class="col-sm-6 col-lg-2">
                         <label for="user_status_filter" class="form-label">Trạng thái</label>
-                        <select id="user_status_filter" class="form-select" name="status">
+                        <select id="user_status_filter" class="form-select" name="status" data-filter-control="status">
                             <option value="all" @selected(($filters['status'] ?? 'all') === 'all')>Tất cả</option>
                             <option value="active" @selected(($filters['status'] ?? '') === 'active')>Đang hoạt động</option>
                             <option value="pending" @selected(($filters['status'] ?? '') === 'pending')>Chờ duyệt</option>
@@ -103,36 +117,36 @@
                     <tbody>
                         @forelse ($users as $user)
                             @php
-                                $statusLabel = $user->is_blocked ? 'Đã khóa' : ($user->is_approved ? 'Đang hoạt động' : 'Chờ duyệt');
-                                $statusClass = $user->is_blocked ? 'text-bg-danger' : ($user->is_approved ? 'text-bg-success' : 'text-bg-warning');
+                                $statusLabel = match ($user->status) { 'locked' => 'Đã khóa', 'pending' => 'Chờ duyệt', default => 'Đang hoạt động' };
+                                $statusClass = match ($user->status) { 'locked' => 'text-bg-danger', 'pending' => 'text-bg-warning', default => 'text-bg-success' };
                             @endphp
-                            <tr>
+                            <tr data-filter-item data-filter-role="{{ $user->role }}" data-filter-status="{{ $user->status === 'locked' ? 'blocked' : $user->status }}">
                                 <td>
                                     <div class="admin-user-cell">
                                         <span class="admin-user-avatar"><i class="bi bi-person"></i></span>
-                                        <span><strong>{{ $user->name ?: $user->email }}</strong><small>{{ $user->email }}</small></span>
+                                        <span><strong>{{ $user->full_name ?: $user->email }}</strong><small>{{ $user->email }}</small></span>
                                     </div>
                                 </td>
-                                <td>{{ $user->employeeProfile?->student_id_no ?: '—' }}</td>
+                                <td>{{ $user->employee_code ?: '—' }}</td>
                                 <td><span class="admin-role-badge">{{ $roleLabels[$user->role] ?? $user->role }}</span></td>
                                 <td><span class="badge rounded-pill {{ $statusClass }}">{{ $statusLabel }}</span></td>
                                 <td>
                                     <div class="admin-row-actions justify-content-end">
-                                        @if (! $user->is_approved)
+                                        @if ($user->status === 'pending')
                                             <form method="POST" action="{{ route('admin.users.approve', $user) }}">
                                                 @csrf
                                                 <button class="btn btn-sm btn-success" type="submit"><i class="bi bi-check2 me-1"></i>Duyệt</button>
                                             </form>
                                         @endif
                                         @if (! $user->hasRole('admin') && ! auth()->user()->is($user))
-                                            <form method="POST" action="{{ route('admin.users.toggle-block', $user) }}" onsubmit="return confirm('{{ $user->is_blocked ? 'Mở khóa' : 'Khóa' }} tài khoản này?')">
+                                            <form method="POST" action="{{ route('admin.users.toggle-block', $user) }}" onsubmit="return confirm('{{ $user->isLocked() ? 'Mở khóa' : 'Khóa' }} tài khoản này?')">
                                                 @csrf
-                                                <button class="btn btn-sm {{ $user->is_blocked ? 'btn-outline-success' : 'btn-outline-danger' }}" type="submit">
-                                                    <i class="bi {{ $user->is_blocked ? 'bi-unlock' : 'bi-lock' }} me-1"></i>{{ $user->is_blocked ? 'Mở khóa' : 'Khóa' }}
+                                                <button class="btn btn-sm {{ $user->isLocked() ? 'btn-outline-success' : 'btn-outline-danger' }}" type="submit">
+                                                    <i class="bi {{ $user->isLocked() ? 'bi-unlock' : 'bi-lock' }} me-1"></i>{{ $user->isLocked() ? 'Mở khóa' : 'Khóa' }}
                                                 </button>
                                             </form>
                                         @endif
-                                        @if ($user->is_approved && ! $user->is_blocked && ($user->hasRole('admin') || auth()->user()->is($user)))
+                                        @if ($user->status === 'active' && ($user->hasRole('admin') || auth()->user()->is($user)))
                                             <span class="small text-muted">Không cần thao tác</span>
                                         @endif
                                     </div>

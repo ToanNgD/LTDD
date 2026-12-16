@@ -12,7 +12,7 @@
             <form method="post" action="{{ route('login.store') }}" class="text-start">
                 @csrf
                 <div class="mb-3">
-                    <label class="form-label fw-semibold" for="identity">Email hoặc tên đăng nhập</label>
+                    <label class="form-label fw-semibold" for="identity">Email hoặc mã nhân viên</label>
                     <input class="form-control" id="identity" name="identity" value="{{ old('identity') }}" autocomplete="username" required>
                 </div>
                 <div class="mb-3">
@@ -30,7 +30,7 @@
                 <button class="btn btn-primary w-100 fw-bold py-2 mt-2">Đăng nhập</button>
             </form>
             <div class="mt-3 pt-2 border-top">
-                <small class="text-secondary">Đăng nhập bằng tài khoản được cấp bởi hệ thống.</small>
+                <small class="text-secondary d-block mb-2">Tài khoản được quản trị viên cấp. Vui lòng liên hệ Admin nếu bạn chưa có tài khoản.</small>
             </div>
         </div>
     </div>
