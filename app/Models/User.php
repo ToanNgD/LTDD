@@ -28,6 +28,21 @@ class User extends Authenticatable
 
     public const STATUS_PENDING = 'pending';
 
+    /** Danh sách vị trí công việc để chọn khi tạo/cập nhật tài khoản (bắt buộc chọn từ danh sách). */
+    public const JOB_TITLES = [
+        'Giám đốc',
+        'Phó giám đốc',
+        'Hành chính - Kế toán',
+        'Nhân sự',
+        'Kinh doanh',
+        'Kiểm nghiệm - Chất lượng',
+        'Nhân viên xưởng - kho',
+        'Nhân viên bếp',
+        'Bảo vệ',
+        'IT',
+        'Khác',
+    ];
+
     /** Vai trò có thể chọn khi tạo/cập nhật tài khoản (UC-2.5, UC-2.7). */
     public const ASSIGNABLE_ROLES = [
         self::ROLE_EMPLOYEE => 'Nhân viên',

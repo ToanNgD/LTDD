@@ -30,7 +30,7 @@ class AdminUserController extends Controller
             'users' => $service->users($filters),
             'filters' => $filters,
             'departments' => Department::query()->orderBy('name')->get(),
-            'jobTitles' => User::query()->whereNotNull('job_title')->where('job_title', '!=', '')->distinct()->orderBy('job_title')->pluck('job_title'),
+            'jobTitles' => User::JOB_TITLES,
             'corporateDomain' => app(SettingsService::class)->get('corporate_email_domain'),
             'assignUser' => ! empty($filters['assign']) ? User::query()->where('status', User::STATUS_PENDING)->find($filters['assign']) : null,
         ]);

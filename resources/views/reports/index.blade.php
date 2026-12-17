@@ -74,7 +74,8 @@
             @include('reports.partials.day-stats', ['stats' => $dayStats, 'title' => 'Báo cáo ngày'])
         @endif
         <div class="admin-kpi-grid admin-report-kpis mb-4">
-            <article class="admin-kpi-card admin-kpi-blue"><span class="admin-kpi-icon"><i class="bi bi-egg-fried"></i></span><span class="admin-kpi-copy"><span class="admin-kpi-label">Số chốt (tổng các ngày)</span><span class="admin-kpi-value">{{ number_format($totals['locked_total']) }}</span></span></article>
+            <article class="admin-kpi-card admin-kpi-blue"><span class="admin-kpi-icon"><i class="bi bi-egg-fried"></i></span><span class="admin-kpi-copy"><span class="admin-kpi-label">Số chốt (các ngày đã chốt)</span><span class="admin-kpi-value">{{ number_format($totals['locked_total']) }}</span></span></article>
+            <article class="admin-kpi-card admin-kpi-amber"><span class="admin-kpi-icon"><i class="bi bi-hourglass"></i></span><span class="admin-kpi-copy"><span class="admin-kpi-label">Tạm tính (ngày chưa chốt)</span><span class="admin-kpi-value">{{ number_format($totals['provisional']) }}</span></span></article>
             <article class="admin-kpi-card admin-kpi-violet"><span class="admin-kpi-icon"><i class="bi bi-check2-circle"></i></span><span class="admin-kpi-copy"><span class="admin-kpi-label">Đã nhận</span><span class="admin-kpi-value">{{ number_format($totals['checked_in']) }}</span></span></article>
             <article class="admin-kpi-card admin-kpi-amber"><span class="admin-kpi-icon"><i class="bi bi-hourglass-split"></i></span><span class="admin-kpi-copy"><span class="admin-kpi-label">Đang chờ nhận</span><span class="admin-kpi-value">{{ number_format($totals['pending']) }}</span></span></article>
             <article class="admin-kpi-card admin-kpi-red"><span class="admin-kpi-icon"><i class="bi bi-person-x"></i></span><span class="admin-kpi-copy"><span class="admin-kpi-label">No-show hiện tại</span><span class="admin-kpi-value">{{ number_format($totals['no_show']) }}</span></span></article>
@@ -83,7 +84,7 @@
             <article class="admin-kpi-card admin-kpi-violet"><span class="admin-kpi-icon"><i class="bi bi-pencil-square"></i></span><span class="admin-kpi-copy"><span class="admin-kpi-label">Lượt ghi đè No-show</span><span class="admin-kpi-value">{{ number_format($totals['overrides']) }}</span></span></article>
             <article class="admin-kpi-card admin-kpi-violet"><span class="admin-kpi-icon"><i class="bi bi-people"></i></span><span class="admin-kpi-copy"><span class="admin-kpi-label">Nhân viên có dữ liệu</span><span class="admin-kpi-value">{{ number_format($employeeCount) }}</span></span></article>
         </div>
-        <p class="small text-muted">Số chốt = đang chờ nhận + đã nhận + No-show hiện tại + hủy sau chốt. Nhượng suất và ghi đè được thống kê riêng, không cộng thêm suất. No-show hiện tại không đồng nhất với số khay lãng phí thực tế.</p>
+        <p class="small text-muted">Số chốt chỉ tính các ngày đã qua giờ chốt: đang chờ nhận + đã nhận + No-show hiện tại + hủy sau chốt. Suất của ngày chưa chốt nằm ở Tạm tính, không cộng vào số chốt. Nhượng suất và ghi đè được thống kê riêng, không cộng thêm suất. No-show hiện tại không đồng nhất với số khay lãng phí thực tế.</p>
 
         <div class="row g-3 mb-4">
             <div class="col-xl-5">
@@ -128,12 +129,15 @@
                 <table class="table admin-table align-middle mb-0">
                     <thead><tr><th>Mốc</th><th>Đăng ký</th><th>Check-in</th><th>No-show</th><th>Đã hủy</th><th>Đã nhượng</th></tr></thead>
                     <tbody>
-                        @foreach ($timeline as $item)
+                        @foreach ($timelineRows as $item)
                             <tr><td>{{ $item['label'] }}</td><td>{{ number_format($item['registered']) }}</td><td>{{ number_format($item['checked_in']) }}</td><td>{{ number_format($item['no_show']) }}</td><td>{{ number_format($item['cancelled']) }}</td><td>{{ number_format($item['transferred']) }}</td></tr>
                         @endforeach
                     </tbody>
                 </table>
             </div>
+            @if ($timelineRows->hasPages())
+                <div class="table-pagination">{{ $timelineRows->onEachSide(1)->links('pagination::bootstrap-5') }}</div>
+            @endif
         </section>
 
         <section class="card admin-panel-card">
@@ -144,12 +148,12 @@
             </div>
             <div class="table-responsive">
                 <table class="table admin-table admin-report-table align-middle mb-0">
-                    <thead><tr><th>Nhân viên</th><th>Mã</th><th>Phòng ban</th><th>Số chốt</th><th>Đã nhận</th><th>No-show</th><th>Hủy trước chốt</th><th>Hủy sau chốt</th><th>Đã nhượng</th><th>Ghi đè</th></tr></thead>
+                    <thead><tr><th>Nhân viên</th><th>Mã</th><th>Phòng ban</th><th>Số chốt <small class="fw-normal">(ngày đã chốt)</small></th><th>Tạm tính</th><th>Đã nhận</th><th>No-show</th><th>Hủy trước chốt</th><th>Hủy sau chốt</th><th>Đã nhượng</th><th>Ghi đè</th></tr></thead>
                     <tbody>
                         @forelse ($rows as $row)
-                            <tr data-filter-item><td><strong>{{ $row['name'] }}</strong></td><td>{{ $row['employee_id'] ?: '—' }}</td><td>{{ $row['department'] ?: '—' }}</td><td><span class="admin-report-number">{{ $row['registered'] }}</span></td><td><span class="admin-report-number admin-report-success">{{ $row['checked_in'] }}</span></td><td><span class="admin-report-number admin-report-danger">{{ $row['no_show'] }}</span></td><td>{{ $row['cancelled_before'] }}</td><td>{{ $row['cancelled_after_count'] }}</td><td>{{ $row['transferred'] }}</td><td>{{ $row['overrides'] }}</td></tr>
+                            <tr data-filter-item><td><strong>{{ $row['name'] }}</strong></td><td>{{ $row['employee_id'] ?: '—' }}</td><td>{{ $row['department'] ?: '—' }}</td><td><span class="admin-report-number">{{ $row['registered'] }}</span></td><td><span class="admin-report-number">{{ $row['provisional'] }}</span></td><td><span class="admin-report-number admin-report-success">{{ $row['checked_in'] }}</span></td><td><span class="admin-report-number admin-report-danger">{{ $row['no_show'] }}</span></td><td>{{ $row['cancelled_before'] }}</td><td>{{ $row['cancelled_after_count'] }}</td><td>{{ $row['transferred'] }}</td><td>{{ $row['overrides'] }}</td></tr>
                         @empty
-                            <tr><td colspan="10" class="admin-empty-cell"><i class="bi bi-clipboard2-x"></i><span>Không có dữ liệu trong kỳ này.</span></td></tr>
+                            <tr><td colspan="11" class="admin-empty-cell"><i class="bi bi-clipboard2-x"></i><span>Không có dữ liệu trong kỳ này.</span></td></tr>
                         @endforelse
                     </tbody>
                 </table>

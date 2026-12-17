@@ -24,7 +24,7 @@ class NoticeService
             $query->where('target_role', $target);
         }
 
-        return $query->latest('created_at')->paginate(15)->withQueryString();
+        return $query->latest('created_at')->paginate(20)->withQueryString();
     }
 
     public function create(User $user, array $data): void

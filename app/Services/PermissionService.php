@@ -20,10 +20,16 @@ class PermissionService
             ->keyBy(fn (RolePermission $permission) => $permission->role.'.'.$permission->module);
     }
 
+    public const FULL_ACCESS_ROLE = 'admin';
+
     public function save(array $permissions): void
     {
         DB::transaction(function () use ($permissions) {
             foreach ($permissions as $permission) {
+                // Admin + Nhân viên luôn toàn quyền, không lưu theo ô tick.
+                if ($permission['role'] === self::FULL_ACCESS_ROLE) {
+                    continue;
+                }
                 $record = RolePermission::firstOrNew([
                     'role' => $permission['role'],
                     'module' => $permission['module'],

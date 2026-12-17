@@ -55,6 +55,26 @@
     };
     container.querySelectorAll('[data-app-toast]').forEach(initialize);
 
+    // S09: lỗi của thao tác cũ không được mang sang thao tác mới. Xóa toast lỗi/lưu ý và lỗi dưới trường khi
+    // đóng hoặc mở hộp thoại, hoặc khi gửi một biểu mẫu khác.
+    let autoOpening = false;
+    const clearErrors = (scope = document) => {
+        container.querySelectorAll('[data-type="error"], [data-type="warning"]').forEach((element) => {
+            window.bootstrap?.Toast?.getInstance(element)?.dispose();
+            element.remove();
+        });
+        scope.querySelectorAll('[data-server-feedback]').forEach((feedback) => feedback.remove());
+        scope.querySelectorAll('[data-server-error]').forEach((input) => {
+            input.classList.remove('is-invalid');
+            input.removeAttribute('aria-invalid');
+            delete input.dataset.serverError;
+        });
+    };
+    window.AppToast.clearErrors = clearErrors;
+    document.addEventListener('hidden.bs.modal', (event) => clearErrors(event.target));
+    document.addEventListener('show.bs.modal', (event) => { if (!autoOpening) clearErrors(event.target); });
+    document.addEventListener('submit', () => clearErrors(document), true);
+
     const errorData = document.querySelector('[data-validation-errors]');
     if (!errorData) return;
     const errors = JSON.parse(errorData.dataset.validationErrors);
@@ -101,7 +121,11 @@
         const details = firstInput.closest('details');
         if (details) details.open = true;
         const modal = firstInput.closest('.modal');
-        if (modal && window.bootstrap?.Modal) bootstrap.Modal.getOrCreateInstance(modal).show();
+        if (modal && window.bootstrap?.Modal) {
+            autoOpening = true;
+            bootstrap.Modal.getOrCreateInstance(modal).show();
+            autoOpening = false;
+        }
         const collapse = firstInput.closest('.collapse');
         if (collapse && window.bootstrap?.Collapse) bootstrap.Collapse.getOrCreateInstance(collapse, { toggle: false }).show();
     }

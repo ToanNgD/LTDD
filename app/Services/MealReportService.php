@@ -18,6 +18,7 @@ use Illuminate\Support\Collection;
  * Báo cáo và thống kê (TKE01–TKE08). Định nghĩa chỉ số:
  * - Tạm tính: đến hết hạn chốt ngày D, số suất đang Đã đăng ký.
  * - Số chốt = đang chờ nhận + đã nhận + No-show hiện tại + hủy sau chốt (không giảm do nhượng/hủy sau chốt/ghi đè).
+ *   Chỉ tính các ngày ĐÃ qua giờ chốt; suất của ngày chưa chốt nằm ở Tạm tính, không cộng vào số chốt.
  * - Nhượng suất và lượt ghi đè được thống kê riêng, không cộng thêm suất.
  */
 class MealReportService
@@ -116,6 +117,7 @@ class MealReportService
                 'employee_id' => $user?->employee_code,
                 'department' => $user?->department?->name,
                 'registered' => $counts['locked_total'],
+                'provisional' => $counts['provisional'],
                 'checked_in' => $counts['checked_in'],
                 'no_show' => $counts['no_show'],
                 'cancelled' => $counts['cancelled'],
@@ -233,15 +235,24 @@ class MealReportService
         return [$start, $end, $period, $label];
     }
 
-    private function countStatuses(Collection $meals, Collection $overrideMealIds): array
+    private function countStatuses(Collection $meals, Collection $overrideMealIds, ?Carbon $now = null): array
     {
+        $now ??= now();
+        $activeStatuses = [MealRegistration::STATUS_REGISTERED, MealRegistration::STATUS_CHECKED_IN, MealRegistration::STATUS_NO_SHOW];
+        $isLockedDay = fn (MealRegistration $meal): bool => $now->greaterThan($this->cutoffFor($meal->serve_date));
+        $lockedMeals = $meals->filter($isLockedDay);
+        $openMeals = $meals->reject($isLockedDay);
         $cancelledAfter = $meals->filter(fn (MealRegistration $meal): bool => $this->isCancelledAfterCutoff($meal))->count();
         $cancelled = $meals->where('status', MealRegistration::STATUS_CANCELLED)->count();
-        $active = $meals->whereIn('status', [MealRegistration::STATUS_REGISTERED, MealRegistration::STATUS_CHECKED_IN, MealRegistration::STATUS_NO_SHOW])->count();
+        $active = $meals->whereIn('status', $activeStatuses)->count();
 
         return [
             'registered' => $active,
-            'locked_total' => $active + $cancelledAfter,
+            // Số chốt chỉ gồm các ngày đã chốt; ngày chưa chốt tính vào Tạm tính.
+            'locked_total' => $lockedMeals->whereIn('status', $activeStatuses)->count() + $cancelledAfter,
+            'provisional' => $openMeals->where('status', MealRegistration::STATUS_REGISTERED)->count(),
+            'locked_days' => $lockedMeals->pluck('serve_date')->map(fn ($date) => $date->toDateString())->unique()->count(),
+            'open_days' => $openMeals->pluck('serve_date')->map(fn ($date) => $date->toDateString())->unique()->count(),
             'pending' => $meals->where('status', MealRegistration::STATUS_REGISTERED)->count(),
             'checked_in' => $meals->where('status', MealRegistration::STATUS_CHECKED_IN)->count(),
             'no_show' => $meals->where('status', MealRegistration::STATUS_NO_SHOW)->count(),

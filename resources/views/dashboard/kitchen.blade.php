@@ -49,14 +49,14 @@
             <div class="portal-header-actions">
                 <span class="portal-status-pill portal-status-pill--kitchen">
                     <i class="bi bi-calendar3"></i>
-                    <span>{{ today()->translatedFormat('l, d/m/Y') }}</span>
+                    <span>{{ \App\Support\VnDate::label(today()) }}</span>
                 </span>
             </div>
         </header>
 
         @if ($screen === 'overview')
-        @include('reports.partials.day-stats', ['stats' => $todayStats, 'title' => 'Suất ăn hôm nay'])
-        @include('reports.partials.day-stats', ['stats' => $tomorrowStats, 'title' => 'Ngày mai', 'compact' => true])
+        @include('reports.partials.day-stats', ['stats' => $todayStats, 'title' => 'Suất ăn hôm nay', 'collapsible' => true])
+        @include('reports.partials.day-stats', ['stats' => $tomorrowStats, 'title' => 'Ngày mai', 'collapsible' => true, 'collapsed' => true])
 
         <div class="kitchen-progress-bar-wrap mb-4">
             <div class="d-flex justify-content-between align-items-center small mb-2">
@@ -103,6 +103,14 @@
                             </span>
                         </div>
                         <span class="badge rounded-pill text-bg-success" id="attendanceVisibleBadge">{{ $todayMeals->count() }} suất</span>
+                    </div>
+
+                    {{-- 6.2: ngày và ca đang xử lý, thời điểm cập nhật gần nhất và nút tải lại để Bếp đối chiếu số liệu. --}}
+                    <div class="attendance-context">
+                        <span><i class="bi bi-calendar-event me-1"></i><strong>{{ \App\Support\VnDate::label(today()) }}</strong></span>
+                        <span><i class="bi bi-sun me-1"></i>Ca trưa · phát suất {{ $shiftStart->format('H:i') }}–{{ $noShowCutoff->format('H:i') }}</span>
+                        <span class="text-muted"><i class="bi bi-clock-history me-1"></i>Cập nhật lúc {{ $todayStats['updated_at']->format('H:i:s d/m/Y') }}</span>
+                        <a class="btn btn-sm btn-outline-primary ms-auto" href="{{ request()->fullUrl() }}"><i class="bi bi-arrow-clockwise me-1"></i>Tải lại dữ liệu</a>
                     </div>
 
                     <div class="kitchen-filter-bar">
@@ -199,6 +207,14 @@
                                         </td>
                                     </tr>
                                 @endforelse
+                                <tr class="d-none" data-attendance-empty>
+                                    <td colspan="5">
+                                        <div class="portal-empty-state">
+                                            <i class="bi bi-clipboard2-check"></i>
+                                            <span data-attendance-empty-text>Không có suất phù hợp.</span>
+                                        </div>
+                                    </td>
+                                </tr>
                             </tbody>
                         </table>
                     </div>
@@ -217,11 +233,20 @@
 
 @push('scripts')
 <script>
-(() => {
+document.addEventListener('DOMContentLoaded', () => {
     const filterButtons = document.querySelectorAll('[data-attendance-filter]');
     const searchInput = document.getElementById('attendanceSearch');
     const rows = document.querySelectorAll('[data-attendance-row]');
     const visibleBadge = document.getElementById('attendanceVisibleBadge');
+    const emptyRow = document.querySelector('[data-attendance-empty]');
+    const emptyText = document.querySelector('[data-attendance-empty-text]');
+    const emptyMessages = {
+        'status:registered': 'Không có suất chờ check-in trong ngày.',
+        'status:checked_in': 'Chưa có suất nào đã check-in trong ngày.',
+        'status:no_show': 'Không có suất No-show trong ngày.',
+    };
+    const tableWrap = rows[0]?.closest('.table-responsive');
+    const pager = rows.length && window.AppPager ? window.AppPager.create([...rows], tableWrap, 20) : null;
     const initialStatus = @json(request()->query('status', 'all'));
     let activeFilter = initialStatus === 'all' ? 'all' : `status:${initialStatus}`;
 
@@ -229,6 +254,7 @@
         const normalizeSearchText = (value) => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLocaleLowerCase('vi').trim();
         const query = normalizeSearchText(searchInput?.value);
         let visibleCount = 0;
+        const matched = [];
 
         rows.forEach((row) => {
             const status = row.dataset.status || '';
@@ -246,12 +272,21 @@
             const matchesQuery = query === '' || haystack.includes(query);
             const show = matchesFilter && matchesQuery;
             row.classList.toggle('d-none', !show);
-            if (show) visibleCount++;
+            if (show) {
+                visibleCount++;
+                matched.push(row);
+            }
         });
 
         if (visibleBadge) {
             visibleBadge.textContent = `${visibleCount} suất`;
         }
+        // Danh sách trống theo bộ lọc: báo rõ, ví dụ "Không có suất No-show trong ngày."
+        if (emptyRow && rows.length) {
+            emptyRow.classList.toggle('d-none', visibleCount > 0);
+            emptyText.textContent = query !== '' ? 'Không tìm thấy suất phù hợp với từ khóa.' : (emptyMessages[activeFilter] || 'Không có suất phù hợp.');
+        }
+        pager?.update(matched);
     };
 
     filterButtons.forEach((btn) => {
@@ -265,8 +300,7 @@
     searchInput?.addEventListener('input', applyAttendanceFilter);
     filterButtons.forEach((button) => button.classList.toggle('active', button.dataset.attendanceFilter === activeFilter));
     applyAttendanceFilter();
-
-})();
+});
 </script>
 @endpush
 

@@ -68,7 +68,32 @@ class DashboardService
         });
     }
 
-    public function employee(User $user, ?string $selectedDate = null, ?string $selectedWeek = null): array
+    /**
+     * Suất đại diện của một ngày để hiển thị (ưu tiên suất còn hiệu lực, sau đó No-show, Đã nhượng, Đã hủy mới nhất).
+     *
+     * @param  Collection<int, MealRegistration>  $meals
+     */
+    public function primaryMeal(Collection $meals): ?MealRegistration
+    {
+        $priority = [MealRegistration::STATUS_REGISTERED => 0, MealRegistration::STATUS_CHECKED_IN => 0, MealRegistration::STATUS_NO_SHOW => 1, MealRegistration::STATUS_TRANSFERRED => 2, MealRegistration::STATUS_CANCELLED => 3];
+
+        return $meals->sortBy([fn (MealRegistration $a, MealRegistration $b) => ($priority[$a->status] ?? 9) <=> ($priority[$b->status] ?? 9), fn (MealRegistration $a, MealRegistration $b) => $b->id <=> $a->id])->first();
+    }
+
+    /**
+     * Suất ăn của nhân viên trong một khoảng ngày, nhóm theo ngày.
+     *
+     * @return Collection<string, Collection<int, MealRegistration>>
+     */
+    private function mealsByDate(User $user, Carbon $start, Carbon $end): Collection
+    {
+        return MealRegistration::with('checkin')->where('user_id', $user->id)
+            ->whereDate('serve_date', '>=', $start->toDateString())->whereDate('serve_date', '<=', $end->toDateString())
+            ->orderBy('serve_date')->orderByDesc('id')->get()
+            ->groupBy(fn (MealRegistration $meal) => $meal->serve_date->toDateString());
+    }
+
+    public function employee(User $user, ?string $selectedDate = null, ?string $selectedWeek = null, ?string $overviewWeek = null): array
     {
         app(TimeSyncService::class)->syncTimeBasedStatuses();
         $today = now()->toDateString();
@@ -86,10 +111,22 @@ class DashboardService
         $menuStart = $selectedDate ? $menuAnchor->copy()->startOfDay() : $menuAnchor->copy()->startOfWeek(Carbon::MONDAY)->startOfDay();
         $menuEnd = $selectedDate ? $menuAnchor->copy()->endOfDay() : $menuStart->copy()->addDays(6)->endOfDay();
         $feedbackHours = $this->settings->int('feedback_window_hours');
+        $menuMeals = $this->mealsByDate($user, $menuStart, $menuEnd);
         $days = $this->publishedMenus($menuStart, $menuEnd)->map(fn (array $day) => $day + [
             'can_register' => $this->registrations->canRegisterOn($day['date']),
             'window' => $this->registrations->registrationWindow($day['date']),
+            'meal' => $this->primaryMeal($menuMeals->get($day['date']->toDateString(), collect())),
         ]);
+
+        // Lịch suất ăn theo tuần ở trang Tổng quan: chuyển được tuần trước/tuần sau.
+        $overviewStart = Carbon::parse($overviewWeek ?? $today)->startOfWeek(Carbon::MONDAY)->startOfDay();
+        $overviewMeals = $this->mealsByDate($user, $overviewStart, $overviewStart->copy()->addDays(6));
+        $overviewDays = collect(range(0, 6))->map(function (int $offset) use ($overviewStart, $overviewMeals): array {
+            $date = $overviewStart->copy()->addDays($offset);
+            $dayMeals = $overviewMeals->get($date->toDateString(), collect());
+
+            return ['date' => $date, 'meals' => $dayMeals, 'meal' => $this->primaryMeal($dayMeals)];
+        });
 
         return [
             'monthlyStats' => [
@@ -102,6 +139,8 @@ class DashboardService
                 'cancelled' => (int) ($monthlyCounts['cancelled'] ?? 0),
             ],
             'menuDays' => $days,
+            'overviewWeekStart' => $overviewStart,
+            'overviewDays' => $overviewDays,
             'menus' => $days->filter(fn (array $day) => $day['dishes'] !== null)->values(),
             'menuRangeStart' => $menuStart,
             'menuRangeEnd' => $menuEnd,
@@ -182,6 +221,10 @@ class DashboardService
             'pendingComplaints' => Feedback::whereIn('status', [Feedback::STATUS_PENDING, Feedback::STATUS_ESCALATED_ADMIN])->count(),
             'overdueComplaints' => Feedback::whereNotNull('overdue_at')->where('status', '!=', Feedback::STATUS_RESOLVED)->count(),
             'recentMenus' => Menu::orderByDesc('serve_date')->limit(10)->get(),
+            // Tổng quan chỉ hiện việc còn phải xử lý (chờ duyệt, còn hạn hoặc đã quá hạn), ẩn bản đã duyệt.
+            'actionItems' => app(MenuApprovalQueueService::class)->rows()
+                ->where('status', Menu::STATUS_PENDING)
+                ->sortBy(fn (array $row) => $row['deadline']?->timestamp ?? PHP_INT_MAX)->values(),
             'changeRequests' => MenuChangeRequest::with(['menu', 'requester', 'reviewer'])
                 ->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")->latest()->limit(20)->get(),
             'pendingChangeRequests' => MenuChangeRequest::where('status', MenuChangeRequest::STATUS_PENDING)->count(),

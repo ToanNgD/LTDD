@@ -600,9 +600,15 @@ class MenuService
         return null;
     }
 
+    /** So sánh hai danh sách món theo định dạng chuẩn (mỗi món một dòng, bỏ khoảng trắng thừa, không phân biệt hoa thường). */
+    public function sameDishes(?string $first, ?string $second): bool
+    {
+        return mb_strtolower($this->normalizeDishList($first)) === mb_strtolower($this->normalizeDishList($second));
+    }
+
     public function requestChange(Menu $menu, User $user, array $data): MenuChangeRequest
     {
-        $proposed = trim((string) ($data['proposed_dishes'] ?? ''));
+        $proposed = $this->normalizeDishList($data['proposed_dishes'] ?? '');
         $reason = trim((string) ($data['reason'] ?? ''));
         $errors = [];
         if ($proposed === '') {
@@ -617,14 +623,16 @@ class MenuService
 
         return DB::transaction(function () use ($menu, $user, $data, $proposed, $reason): MenuChangeRequest {
             $locked = Menu::query()->whereKey($menu->id)->lockForUpdate()->firstOrFail();
-            if (array_key_exists('original_dishes', $data) && trim((string) $data['original_dishes']) !== trim((string) $locked->dishes)) {
-                throw ValidationException::withMessages(['proposed_dishes' => 'Thực đơn đã được cập nhật. Vui lòng kiểm tra lại nội dung trước khi gửi đề xuất.']);
-            }
             if ($message = $this->canRequestChange($locked)) {
                 throw ValidationException::withMessages(['proposed_dishes' => $message]);
             }
-            if ($this->normalizeDishes($proposed) === $this->normalizeDishes((string) $locked->dishes)) {
+            if ($this->sameDishes($proposed, $locked->dishes)) {
                 throw ValidationException::withMessages(['proposed_dishes' => 'Danh sách món ăn đề xuất chưa có thay đổi.']);
+            }
+            // Bản gốc Bếp đã xem (gửi kèm form) khác thực đơn đang áp dụng thật sự thì không ghi đè.
+            // So sánh theo định dạng chuẩn để xuống dòng của trình duyệt (CRLF) không bị coi là thay đổi.
+            if (array_key_exists('original_dishes', $data) && ! $this->sameDishes((string) $data['original_dishes'], $locked->dishes)) {
+                throw ValidationException::withMessages(['proposed_dishes' => 'Thực đơn đã được cập nhật. Vui lòng kiểm tra lại nội dung trước khi gửi đề xuất.']);
             }
 
             $request = MenuChangeRequest::query()->create([
@@ -663,7 +671,7 @@ class MenuService
 
                 return $locked->refresh();
             }
-            if (trim((string) $menu->dishes) !== trim((string) $locked->original_dishes) || $menu->status !== Menu::STATUS_APPROVED) {
+            if (! $this->sameDishes($menu->dishes, $locked->original_dishes) || $menu->status !== Menu::STATUS_APPROVED) {
                 $this->closeChangeRequest($locked, MenuChangeRequest::STATUS_REJECTED, 'Thực đơn đang áp dụng đã thay đổi. Đề xuất điều chỉnh không còn phù hợp.', null, $now);
 
                 return $locked->refresh();
@@ -686,12 +694,13 @@ class MenuService
                 ['dishes' => $oldDishes], ['dishes' => $menu->dishes]);
 
             $dateLabel = $menu->serve_date->format('d/m/Y');
-            $this->notifications->send($locked->requested_by, 'menu_change_approved', 'Đề xuất điều chỉnh đã được duyệt', 'Thực đơn ngày '.$dateLabel.' đã cập nhật theo đề xuất.', 'menu_change_result_'.$locked->id);
+            $this->notifications->send($locked->requested_by, 'menu_change_approved', 'Đề xuất điều chỉnh đã được duyệt',
+                'Thực đơn ngày '.$dateLabel." đã cập nhật theo đề xuất.\nMón cũ:\n{$oldDishes}\nMón mới:\n{$menu->dishes}", 'menu_change_result_'.$locked->id);
             $userIds = MealRegistration::query()->whereDate('serve_date', $menu->serve_date->toDateString())
                 ->where('status', MealRegistration::STATUS_REGISTERED)->pluck('user_id')->unique();
             foreach ($userIds as $userId) {
                 $this->notifications->send($userId, 'menu_changed', 'Thực đơn ngày '.$dateLabel.' đã thay đổi',
-                    "Món cũ: {$oldDishes}\nMón mới: {$menu->dishes}\nSuất ăn và mã QR của bạn giữ nguyên.", 'menu_changed_'.$locked->id);
+                    "Ngày áp dụng: {$dateLabel}\nMón cũ:\n{$oldDishes}\nMón mới:\n{$menu->dishes}\nSuất ăn và mã QR của bạn giữ nguyên.", 'menu_changed_'.$locked->id);
             }
 
             return $locked->refresh();
@@ -734,11 +743,6 @@ class MenuService
         } else {
             MenuPublication::query()->create(['serve_date' => $menu->serve_date->toDateString(), 'shift' => 'lunch'] + $attributes);
         }
-    }
-
-    private function normalizeDishes(string $dishes): string
-    {
-        return mb_strtolower(preg_replace('/\s+/u', ' ', trim($dishes)) ?? '');
     }
 
     private function assertBeforeHardDeadline(Carbon $serveDate, string $field, string $message): void

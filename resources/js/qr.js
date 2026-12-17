@@ -14,7 +14,9 @@ document.querySelectorAll('[data-meal-qr]').forEach((panel) => {
         }
     };
     panel.addEventListener('shown.bs.collapse', render);
-    if (panel.classList.contains('show')) render();
+    // Mã QR nằm trong hộp thoại: vẽ khi hộp thoại mở.
+    panel.closest('.modal')?.addEventListener('shown.bs.modal', render);
+    if (panel.classList.contains('show') || panel.closest('.modal.show')) render();
 });
 
 const root = document.querySelector('[data-qr-scanner]');

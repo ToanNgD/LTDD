@@ -1,19 +1,11 @@
-{{-- Thao tác trên một suất của chính mình: xem QR (không tự cấp lại), cấp lại QR khi mất/lộ mã, hủy, đổi ngày (UC-4.2, UC-4.3, CI01, DK05). --}}
+{{-- Thao tác trên một suất của chính mình: xem QR trong hộp thoại (cấp lại QR khi mất/lộ mã nằm trong hộp thoại), hủy, đổi ngày (UC-4.2, UC-4.3, CI01, DK05). --}}
 @php
     $canCancel = $meal->status === 'registered' && now()->lt($meal->serve_date->copy()->startOfDay());
     $prefix = $prefix ?? 'meal';
 @endphp
-@if ($meal->status === 'registered')
-    <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#{{ $prefix }}-code-{{ $meal->id }}" aria-expanded="false" aria-controls="{{ $prefix }}-code-{{ $meal->id }}">Xem QR nhận suất</button>
-    <div id="{{ $prefix }}-code-{{ $meal->id }}" class="collapse mt-2 text-center" data-meal-qr data-token="{{ $meal->qr_token }}">
-        <canvas class="meal-qr-canvas" role="img" aria-label="Mã QR nhận suất ngày {{ $meal->serve_date->format('d/m/Y') }}"></canvas>
-        <p class="small text-muted mb-1" data-qr-message role="status">Xuất trình mã tại quầy Bếp. Xem mã không cấp lại mã mới.</p>
-        <code class="d-block text-break">{{ $meal->qr_token }}</code>
-        <form method="POST" action="{{ route('employee.meals.reissue-qr', $meal) }}" class="mt-2" onsubmit="return confirm('Cấp lại mã QR? Mã hiện tại sẽ bị vô hiệu ngay.')">
-            @csrf
-            <button class="btn btn-sm btn-outline-warning" type="submit"><i class="bi bi-arrow-repeat me-1"></i>Cấp lại mã QR (mất/lộ mã)</button>
-        </form>
-    </div>
+@if ($meal->status === 'registered' && $meal->qr_token)
+    {{-- Mở hộp thoại QR (meal-modals.blade.php) thay vì mở rộng trong bảng. --}}
+    <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="modal" data-bs-target="#{{ $prefix }}-qr-{{ $meal->id }}"><i class="bi bi-qr-code me-1"></i>Xem QR nhận suất</button>
 @endif
 @if ($canCancel)
     <form method="POST" action="{{ route('employee.meals.cancel') }}" class="d-inline-flex" onsubmit="return confirm('Bạn có chắc muốn hủy suất ăn ngày {{ $meal->serve_date->format('d/m/Y') }}?')">

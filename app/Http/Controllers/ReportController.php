@@ -35,6 +35,16 @@ class ReportController extends Controller
             ],
         );
 
+        // Bảng tổng hợp theo mốc: 15 dòng mỗi trang, phân trang riêng; biểu đồ vẫn vẽ đủ các mốc của kỳ đang lọc.
+        $timelinePage = LengthAwarePaginator::resolveCurrentPage('timeline_page');
+        $report['timelineRows'] = new LengthAwarePaginator(
+            $report['timeline']->forPage($timelinePage, 15)->values(),
+            $report['timeline']->count(),
+            15,
+            $timelinePage,
+            ['path' => LengthAwarePaginator::resolveCurrentPath(), 'query' => $request->query(), 'pageName' => 'timeline_page'],
+        );
+
         return view('reports.index', $report);
     }
 
@@ -46,13 +56,14 @@ class ReportController extends Controller
         return response()->streamDownload(function () use ($report) {
             $output = fopen('php://output', 'w');
             fwrite($output, "\xEF\xBB\xBF");
-            fputcsv($output, ['Nhân viên', 'Mã nhân viên', 'Phòng ban', 'Số chốt (đang chờ + đã nhận + No-show + hủy sau chốt)', 'Đã nhận', 'No-show', 'Hủy trước chốt', 'Hủy sau chốt', 'Đã nhượng', 'Lượt ghi đè']);
+            fputcsv($output, ['Nhân viên', 'Mã nhân viên', 'Phòng ban', 'Số chốt - ngày đã chốt (đang chờ + đã nhận + No-show + hủy sau chốt)', 'Tạm tính - ngày chưa chốt', 'Đã nhận', 'No-show', 'Hủy trước chốt', 'Hủy sau chốt', 'Đã nhượng', 'Lượt ghi đè']);
             foreach ($report['rows'] as $row) {
                 fputcsv($output, [
                     $row['name'],
                     $row['employee_id'],
                     $row['department'],
                     $row['registered'],
+                    $row['provisional'],
                     $row['checked_in'],
                     $row['no_show'],
                     $row['cancelled_before'],

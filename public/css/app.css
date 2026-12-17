@@ -646,15 +646,18 @@ body {
 
 .portal-page #upcoming-meals > .portal-panel-heading {
     display: flex;
-    justify-content: flex-end;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
     gap: .6rem;
-    padding: .75rem 1rem;
+    padding: .85rem 1rem;
     border-bottom: 1px solid #e2eaf5;
     background: #fff;
 }
 
+/* Danh sách suất ăn sắp tới cần tiêu đề rõ ràng trên trang Thực đơn & đăng ký. */
 .portal-page #upcoming-meals .portal-panel-heading-title {
-    display: none;
+    display: flex;
 }
 
 .list-filter-bar {

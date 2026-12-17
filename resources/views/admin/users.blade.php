@@ -66,10 +66,12 @@
                                 <div class="form-text">Có thể bổ sung hoặc sửa sau khi tạo tài khoản.</div>
                             </div>
                             <div class="col-md-6">
-                                <label for="job_title" class="form-label">Vị trí công việc <span class="text-muted fw-normal">(không bắt buộc)</span></label>
-                                <input id="job_title" class="form-control" name="job_title" value="{{ old('job_title') }}" maxlength="120" placeholder="Chọn gợi ý hoặc tự nhập, VD: Kế toán" list="job-title-options" autocomplete="off">
-                                <datalist id="job-title-options">@foreach ($jobTitles as $jobTitle)<option value="{{ $jobTitle }}">@endforeach</datalist>
-                                <div class="form-text">Chức danh hiển thị trong danh sách tài khoản (UC-2.7); bắt buộc khi cập nhật tài khoản.</div>
+                                <label for="job_title" class="form-label">Vị trí công việc</label>
+                                <select id="job_title" class="form-select" name="job_title" required>
+                                    <option value="">Chọn vị trí công việc</option>
+                                    @foreach ($jobTitles as $jobTitle)<option value="{{ $jobTitle }}" @selected(old('job_title') === $jobTitle)>{{ $jobTitle }}</option>@endforeach
+                                </select>
+                                <div class="form-text">Chức danh hiển thị trong danh sách tài khoản (UC-2.7).</div>
                             </div>
                             <div class="col-12 small text-muted">Không nhập mã nhân viên. Sau khi lưu, tài khoản ở trạng thái Chờ phân quyền và chưa thể đăng nhập.</div>
                         </div>
@@ -210,7 +212,19 @@
                                                         <div class="col-md-6"><span class="form-label d-block">Mã nhân viên</span><div class="form-control-plaintext readonly-value">{{ $user->employee_code }}</div></div>
                                                         <div class="col-md-6"><span class="form-label d-block">Email doanh nghiệp</span><div class="form-control-plaintext readonly-value">{{ $user->email }}</div></div>
                                                         <div class="col-md-6"><label class="form-label" for="edit-name-{{ $user->id }}">Họ tên</label><input class="form-control" id="edit-name-{{ $user->id }}" name="full_name" value="{{ $editOld('full_name', $user->full_name) }}" maxlength="150" required></div>
-                                                        <div class="col-md-6"><label class="form-label" for="edit-job-{{ $user->id }}">Vị trí công việc</label><input class="form-control" id="edit-job-{{ $user->id }}" name="job_title" value="{{ $editOld('job_title', $user->job_title) }}" maxlength="120" list="job-title-options" autocomplete="off" required></div>
+                                                        <div class="col-md-6">
+                                                            <label class="form-label" for="edit-job-{{ $user->id }}">Vị trí công việc</label>
+                                                            <select class="form-select" id="edit-job-{{ $user->id }}" name="job_title" required>
+                                                                <option value="">Chọn vị trí công việc</option>
+                                                                {{-- Tài khoản cũ có vị trí ngoài danh sách: giữ được giá trị cũ. --}}
+                                                                @if ($user->job_title && ! in_array($user->job_title, $jobTitles, true))
+                                                                    <option value="{{ $user->job_title }}" @selected($editOld('job_title', $user->job_title) === $user->job_title)>{{ $user->job_title }} (giá trị cũ)</option>
+                                                                @endif
+                                                                @foreach ($jobTitles as $jobTitle)
+                                                                    <option value="{{ $jobTitle }}" @selected($editOld('job_title', $user->job_title) === $jobTitle)>{{ $jobTitle }}</option>
+                                                                @endforeach
+                                                            </select>
+                                                        </div>
                                                         <div class="col-md-6">
                                                             <label class="form-label" for="edit-dept-{{ $user->id }}">Phòng ban</label>
                                                             <select class="form-select" id="edit-dept-{{ $user->id }}" name="department_id" required>

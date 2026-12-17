@@ -31,7 +31,7 @@ class MenuApprovalQueueService
     /**
      * @param  array{status?: ?string, type?: ?string, deadline?: ?string, from?: ?string, to?: ?string, search?: ?string, page?: ?int}  $filters
      */
-    public function paginate(array $filters, int $perPage = 15): LengthAwarePaginator
+    public function paginate(array $filters, int $perPage = 20): LengthAwarePaginator
     {
         $rows = $this->filter($this->rows(), $filters, now());
         $page = max(1, (int) ($filters['page'] ?? 1));
@@ -79,6 +79,8 @@ class MenuApprovalQueueService
                 'submitted_at' => $menu->submitted_at,
                 'serve_date' => $menu->serve_date,
                 'content' => (string) $menu->dishes,
+                'original' => null,
+                'change_reason' => null,
                 'requester' => $menu->submitter?->full_name ?: 'Bếp',
                 'deadline' => $this->menus->approvalDeadline($menu->serve_date),
                 'status' => $status,
@@ -107,6 +109,8 @@ class MenuApprovalQueueService
                 'submitted_at' => $request->created_at,
                 'serve_date' => $request->menu->serve_date,
                 'content' => (string) $request->proposed_dishes,
+                'original' => (string) $request->original_dishes,
+                'change_reason' => $request->reason,
                 'requester' => $request->requester?->full_name ?: 'Bếp',
                 'deadline' => $request->expires_at ?? $this->menus->changeRequestReviewDeadline($request->menu->serve_date),
                 'status' => $request->status,
