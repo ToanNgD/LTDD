@@ -403,3 +403,246 @@
         font-size: .85rem;
     }
 }
+
+/* Dấu sao đỏ cho trường bắt buộc */
+.required-mark {
+    color: #dc3545;
+    font-weight: 700;
+}
+
+/* Ô mật khẩu có nút con mắt xem/ẩn */
+.password-field {
+    position: relative;
+}
+
+.password-field > .form-control {
+    padding-right: 2.75rem;
+}
+
+.password-field > .form-control.is-invalid {
+    background-position: right 2.6rem center;
+    padding-right: 4.5rem;
+}
+
+.password-toggle {
+    position: absolute;
+    top: 50%;
+    right: .35rem;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    padding: 0;
+    border: 0;
+    border-radius: .4rem;
+    background: transparent;
+    color: #5b6b73;
+}
+
+.password-toggle:hover,
+.password-toggle:focus-visible {
+    background: #eef3f6;
+    color: #16343b;
+}
+
+/* Giá trị chỉ đọc trong biểu mẫu: hiển thị khác ô nhập để không tưởng là sửa được */
+.readonly-value {
+    padding: .45rem .75rem;
+    border: 1px dashed #cfdbe0;
+    border-radius: .5rem;
+    background: #f5f8fa;
+    color: #33474f;
+    white-space: pre-line;
+}
+
+/* Nút chuyển giữa giao diện quản trị/bếp và giao diện nhân viên (Bếp/Admin có thêm quyền Nhân viên) */
+.app-sidebar-mode-switch {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: .65rem;
+    margin: 0 0 .6rem;
+    padding: .6rem .75rem;
+    border: 1px solid rgba(255, 255, 255, .45);
+    border-radius: .7rem;
+    background: rgba(255, 255, 255, .14);
+    color: #fff;
+    font-weight: 700;
+    font-size: .92rem;
+    text-decoration: none;
+}
+
+.app-sidebar-mode-switch:hover,
+.app-sidebar-mode-switch:focus-visible {
+    background: rgba(255, 255, 255, .26);
+    color: #fff;
+}
+
+body.sidebar-collapsed .app-sidebar-mode-switch {
+    justify-content: center;
+    padding: .6rem 0;
+}
+
+/* Thực đơn của Bếp: cảnh báo hạn, hộp thoại xác nhận gửi duyệt */
+.menu-warning-orange {
+    color: #b45309;
+    font-weight: 600;
+}
+
+.menu-row-locked > td {
+    background: #fff5f5;
+}
+
+.menu-list-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem;
+}
+
+.menu-confirm-item {
+    padding: .75rem .9rem;
+    border: 1px solid #dfe8ea;
+    border-left: 4px solid #0f766e;
+    border-radius: .6rem;
+    background: #fff;
+}
+
+.menu-confirm-item.is-blocked {
+    border-left-color: #dc3545;
+    background: #fff7f7;
+}
+
+.menu-window-card .menu-create-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+/* Màn Duyệt thực đơn: bộ lọc một hàng, bảng yêu cầu, chi tiết */
+.approval-filter-bar {
+    display: grid;
+    grid-template-columns: minmax(130px, 1.4fr) repeat(5, minmax(105px, 1fr)) auto;
+    gap: .75rem;
+    align-items: end;
+    padding: 1rem;
+}
+
+.approval-filter-actions {
+    display: flex;
+    gap: .5rem;
+}
+
+@media (max-width: 1199.98px) {
+    .approval-filter-bar {
+        grid-template-columns: repeat(4, minmax(140px, 1fr));
+    }
+
+    .approval-filter-search {
+        grid-column: span 2;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .approval-filter-bar {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+.approval-content {
+    max-height: 7.5rem;
+    overflow: hidden;
+}
+
+.approval-detail dt {
+    font-weight: 600;
+    color: #4b5d65;
+}
+
+.approval-history {
+    padding-left: 1.2rem;
+}
+
+.approval-history li + li {
+    margin-top: .35rem;
+}
+
+/* Bộ lọc danh sách: các trường nằm trên cùng một hàng (xuống hàng chỉ khi màn hình hẹp) */
+.list-filter-bar {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+}
+
+.list-filter-bar > div,
+.list-filter-bar > label {
+    flex: 1 1 150px;
+    min-width: 0;
+}
+
+.list-filter-bar > .flex-grow-1 {
+    flex: 2 1 220px;
+}
+
+.list-filter-bar > .list-filter-actions,
+.list-filter-bar > div:has(> .btn) {
+    flex: 0 0 auto;
+    display: flex;
+    gap: .5rem;
+}
+
+.list-filter-bar .form-control,
+.list-filter-bar .form-select {
+    width: 100%;
+    min-width: 0;
+}
+
+/* Lập thực đơn: tình trạng từng ngày của tuần được phép lập */
+.menu-week-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: .4rem;
+    margin: .25rem 0 .5rem;
+}
+
+.menu-week-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .1rem;
+    padding: .4rem .25rem;
+    border: 1px solid #cfe5df;
+    border-radius: .55rem;
+    background: #f1fbf8;
+    color: #0f5f57;
+    font-size: .78rem;
+    line-height: 1.2;
+}
+
+.menu-week-day strong {
+    font-size: .85rem;
+}
+
+.menu-week-day.is-available:hover {
+    background: #dff4ee;
+}
+
+.menu-week-day.is-closed {
+    border-color: #e3e6ea;
+    background: #f3f4f6;
+    color: #6b7280;
+}
+
+.menu-week-day.is-exists {
+    border-color: #f5d9a8;
+    background: #fff8eb;
+    color: #92400e;
+}
+
+@media (max-width: 575.98px) {
+    .menu-week-days {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}

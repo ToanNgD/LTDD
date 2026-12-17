@@ -114,13 +114,17 @@
 
 @php
     $hasSidebar = (bool) $currentUser && ! $currentUser->usesInitialPassword();
-    $sidebarRole = $currentUser?->hasRole('admin', 'admin_limited')
+    $managementRole = $currentUser?->hasRole('admin', 'admin_limited')
         ? 'admin'
-        : ($currentUser?->hasRole('kitchen_staff') ? 'kitchen' : 'employee');
+        : ($currentUser?->hasRole('kitchen_staff') ? 'kitchen' : null);
+    // Bếp/Admin đang dùng giao diện nhân viên (trang nhân viên, hoặc trang dùng chung sau khi đã chuyển sang).
+    $employeeInterface = $managementRole !== null && (request()->routeIs('employee.*')
+        || (! request()->routeIs('admin.*', 'kitchen.*') && session('interface_mode') === 'employee'));
+    $sidebarRole = $managementRole === null || $employeeInterface ? 'employee' : $managementRole;
     $sidebarTitle = match ($sidebarRole) {
         'admin' => 'Menu quản trị',
         'kitchen' => 'Vận hành bếp',
-        default => 'Cổng nhân viên',
+        default => $managementRole ? 'Giao diện nhân viên' : 'Cổng nhân viên',
     };
     $sidebarSubtitle = match ($sidebarRole) {
         'admin' => 'Quản lý hệ thống CPC1',
@@ -172,6 +176,7 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="{{ asset('js/toasts.js') }}?v={{ filemtime(public_path('js/toasts.js')) }}" defer></script>
 <script src="{{ asset('js/app.js') }}?v={{ filemtime(public_path('js/app.js')) }}" defer></script>
+<script src="{{ asset('js/forms.js') }}?v={{ filemtime(public_path('js/forms.js')) }}" defer></script>
 @stack('scripts')
 </body>
 </html>

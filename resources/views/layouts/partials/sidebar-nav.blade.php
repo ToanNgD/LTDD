@@ -1,7 +1,8 @@
 {{--
     Menu bên trái theo nhóm chức năng. Các trang cùng một đối tượng nghiệp vụ được gộp thành một mục,
     chuyển qua lại bằng thanh tab ở đầu trang (App\Support\PageTabs). Mỗi nhóm thu gọn/mở rộng được;
-    nhóm chứa trang đang mở luôn được mở. Bếp và Admin có thêm nhóm "Nghiệp vụ nhân viên" (TKH03).
+    nhóm chứa trang đang mở luôn được mở. Bếp và Admin có thêm quyền nghiệp vụ Nhân viên (TKH03): nút ở đầu menu
+    chuyển qua lại giữa giao diện quản trị/bếp và giao diện nhân viên của chính tài khoản đó.
 --}}
 @php
     $screen = request()->route('screen');
@@ -15,13 +16,11 @@
     // Tài khoản của tôi = Hồ sơ + Đổi mật khẩu + Nhật ký hoạt động + Hộp thông báo.
     $myAccount = $link('Tài khoản của tôi', 'bi-person-circle', route('profile.edit'), request()->routeIs('profile.*', 'password.change.*', 'account.activity', 'notifications.*'));
     $myNotices = $link('Thông báo bảng tin', 'bi-megaphone', route('employee.screens.show', 'notices'), request()->routeIs('employee.screens.show') && $screen === 'notices');
-    // Bếp và Admin: nghiệp vụ nhân viên của chính mình (TKH03), gồm cả tổng quan cá nhân và bảng tin phía nhân viên.
-    $employeeGroup = ['key' => 'employee', 'label' => 'Nghiệp vụ nhân viên', 'open' => false, 'items' => [
-        $link('Tổng quan cá nhân', 'bi-person-badge', route('employee.dashboard'), request()->routeIs('employee.dashboard')),
-        $myMeals,
-        $myNotices,
-        $myFeedback,
-    ]];
+    $modeSwitch = match (true) {
+        ($managementRole ?? null) === null => null,
+        $sidebarRole === 'employee' => ['label' => $managementRole === 'admin' ? 'Về giao diện quản trị' : 'Về giao diện bếp', 'icon' => $managementRole === 'admin' ? 'bi-shield-lock' : 'bi-fire', 'href' => route($managementRole === 'admin' ? 'admin.dashboard' : 'kitchen.dashboard')],
+        default => ['label' => 'Giao diện nhân viên', 'icon' => 'bi-person-badge', 'href' => route('employee.dashboard')],
+    };
 
     $navGroups = match ($sidebarRole) {
         'admin' => array_values(array_filter([
@@ -41,7 +40,6 @@
                 $link('Quản lý bảng tin', 'bi-megaphone', route('admin.notices.index'), request()->routeIs('admin.notices.*')),
                 $link('Nhật ký hệ thống', 'bi-journal-text', route('admin.audit-logs.index'), request()->routeIs('admin.audit-logs.*')),
             ]] : null,
-            $employeeGroup,
             ['key' => 'account', 'label' => null, 'items' => [$myAccount]],
         ])),
         'kitchen' => [
@@ -54,12 +52,11 @@
                 $link('Phản hồi nhân viên', 'bi-chat-left-text', route('kitchen.feedbacks.index'), request()->routeIs('kitchen.feedbacks.*')),
                 $link('Báo cáo & thống kê', 'bi-bar-chart', route('kitchen.reports.index'), request()->routeIs('kitchen.reports.*')),
             ]],
-            $employeeGroup,
             ['key' => 'account', 'label' => null, 'items' => [$myAccount]],
         ],
         default => [
             ['key' => 'main', 'label' => null, 'items' => [
-                $link('Tổng quan', 'bi-grid-1x2', route('employee.dashboard'), request()->routeIs('employee.dashboard')),
+                $link(($managementRole ?? null) ? 'Tổng quan cá nhân' : 'Tổng quan', 'bi-grid-1x2', route('employee.dashboard'), request()->routeIs('employee.dashboard')),
                 $myMeals,
                 $myNotices,
                 $myFeedback,
@@ -69,6 +66,9 @@
     };
 @endphp
 <nav class="app-sidebar-nav" aria-label="{{ $sidebarTitle }}">
+    @if ($modeSwitch)
+        <a class="app-sidebar-mode-switch" href="{{ $modeSwitch['href'] }}" title="{{ $modeSwitch['label'] }}"><i class="bi {{ $modeSwitch['icon'] }}"></i><span class="app-sidebar-label">{{ $modeSwitch['label'] }}</span><i class="bi bi-arrow-left-right ms-auto app-sidebar-label" aria-hidden="true"></i></a>
+    @endif
     @foreach ($navGroups as $group)
         @php
             $hasActive = collect($group['items'])->contains(fn ($item) => $item['active']);

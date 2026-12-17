@@ -18,12 +18,28 @@ class Menu extends Model
 
     public const STATUS_EXPIRED = 'expired';
 
+    /** Tên trạng thái dùng thống nhất theo báo cáo (S09). */
+    public const STATUS_LABELS = [
+        self::STATUS_DRAFT => 'Nháp',
+        self::STATUS_PENDING => 'Chờ duyệt',
+        self::STATUS_APPROVED => 'Đã duyệt',
+        self::STATUS_REJECTED => 'Không duyệt',
+        self::STATUS_EXPIRED => 'Hết hạn duyệt',
+    ];
+
+    public const STATUS_CLASSES = [
+        self::STATUS_DRAFT => 'text-bg-secondary',
+        self::STATUS_PENDING => 'text-bg-warning',
+        self::STATUS_APPROVED => 'text-bg-success',
+        self::STATUS_REJECTED => 'text-bg-danger',
+        self::STATUS_EXPIRED => 'text-bg-dark',
+    ];
+
     protected $fillable = [
         'serve_date',
         'shift',
         'dishes',
         'note',
-        'estimated_cost',
         'status',
         'reject_reason',
         'is_late_submit',
@@ -38,7 +54,6 @@ class Menu extends Model
 
     protected $casts = [
         'serve_date' => 'date',
-        'estimated_cost' => 'decimal:2',
         'is_late_submit' => 'boolean',
         'is_late_approve' => 'boolean',
         'submitted_at' => 'datetime',
@@ -46,6 +61,17 @@ class Menu extends Model
         'approval_deadline' => 'datetime',
         'approved_at' => 'datetime',
     ];
+
+    public function statusLabel(): string
+    {
+        return self::STATUS_LABELS[$this->status] ?? $this->status;
+    }
+
+    /** Đã từng gửi duyệt thành công ít nhất một lần. */
+    public function wasEverSubmitted(): bool
+    {
+        return $this->first_submitted_at !== null || $this->submitted_at !== null;
+    }
 
     public function submitter(): BelongsTo
     {

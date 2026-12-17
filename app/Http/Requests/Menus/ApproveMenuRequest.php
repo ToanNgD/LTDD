@@ -15,6 +15,7 @@ class ApproveMenuRequest extends FormRequest
     {
         return [
             'comments' => ['nullable', 'string', 'max:2000'],
+            'version' => ['nullable', 'string', 'max:40'],
         ];
     }
 }

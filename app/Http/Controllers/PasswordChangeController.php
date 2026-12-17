@@ -59,7 +59,7 @@ class PasswordChangeController extends Controller
         }
         $data = $request->validate([
             'password' => ['required', 'string', 'max:100', new StrongPassword, 'confirmed'],
-        ], ['password.required' => 'Vui lòng nhập mật khẩu mới.', 'password.confirmed' => 'Xác nhận mật khẩu mới không khớp.']);
+        ], ['password.required' => 'Vui lòng nhập mật khẩu mới.', 'password.confirmed' => 'Mật khẩu nhập lại không khớp với mật khẩu mới.']);
         if (Hash::check($data['password'], (string) $request->user()->password)) {
             return back()->withErrors(['password' => 'Mật khẩu mới không được trùng mật khẩu hiện tại.']);
         }

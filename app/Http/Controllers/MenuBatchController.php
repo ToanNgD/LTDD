@@ -10,7 +10,6 @@ use App\Services\ServiceCalendarService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Writer\XLSX\Writer;
@@ -18,26 +17,43 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MenuBatchController extends Controller
 {
+    /**
+     * UC-3.2 bước 7–9: lưu Nháp từng ngày hợp lệ, báo kết quả từng ngày. "Lưu và gửi duyệt" (Luồng con 2) không gửi ngay
+     * mà mở hộp thoại xác nhận gửi duyệt (UC-3.4 bước 3) cho các ngày vừa lưu thành công.
+     */
     public function store(StoreMenuBatchRequest $request, MenuService $service): RedirectResponse
     {
-        $menus = $service->saveBatch($request->user(), $request->validated('menus'), $request->boolean('submit_now'));
+        $rows = $request->validated('menus');
+        $result = $service->saveBatch($request->user(), $rows);
+        $results = collect($result['saved'])->map(fn ($menu) => ['date' => $menu->serve_date->toDateString(), 'ok' => true, 'message' => 'Đã lưu ở trạng thái Nháp'])
+            ->concat(collect($result['failed'])->map(fn (array $failure) => ['date' => $failure['date'], 'ok' => false, 'message' => $failure['message']]))
+            ->sortBy(fn (array $row) => $row['date'] ?? '')->values()->all();
 
-        return redirect()->route('kitchen.screens.show', 'menu')->with('success', 'Đã lưu '.$menus->count().' thực đơn'.($request->boolean('submit_now') ? ' và gửi duyệt.' : ' ở trạng thái Nháp.'));
+        if ($result['saved']->isEmpty()) {
+            $errors = collect($result['failed'])->mapWithKeys(fn (array $failure) => ['menus.'.$failure['index'].'.menu_date' => $failure['message']])->all();
+
+            return back()->withInput()->withErrors($errors)->with('menu_results', $results)
+                ->with('warning', 'Không lưu được ngày nào. Vui lòng xem lý do tại từng ngày.');
+        }
+
+        $savedDates = $result['saved']->map(fn ($menu) => $menu->serve_date->toDateString())->values()->all();
+        $summary = 'Đã lưu nháp '.count($savedDates).' ngày'.($result['failed'] !== [] ? '; không lưu '.count($result['failed']).' ngày (xem lý do từng ngày).' : '.');
+        $redirect = redirect()->route('kitchen.screens.show', 'menu')->with('menu_results', $results)
+            ->with($result['failed'] === [] ? 'success' : 'warning', $summary);
+
+        return $request->boolean('submit_now')
+            ? $redirect->with('menu_confirm_dates', $savedDates)
+            : $redirect;
     }
 
     public function preview(PreviewMenuImportRequest $request, MenuFileImportService $importer, MenuService $menus): View
     {
         $rows = $importer->parse($request->file('file'));
         Validator::make(['menus' => $rows], StoreMenuBatchRequest::menuRules(), (new StoreMenuBatchRequest)->messages())->validate();
-        foreach ($rows as $index => $row) {
-            try {
-                $menus->assertServiceDate($row['menu_date']);
-            } catch (ValidationException $exception) {
-                throw ValidationException::withMessages(['menus.'.$index.'.menu_date' => 'Dòng '.($index + 1).': '.collect($exception->errors())->flatten()->first()]);
-            }
-        }
+        // Xem trước: báo lý do theo từng ngày; khi lưu, hệ thống chỉ lưu các ngày hợp lệ.
+        $rowErrors = collect($rows)->map(fn (array $row) => $menus->newMenuDateError($row['menu_date'] ?? null))->filter()->all();
 
-        return view('menus.import-preview', ['batchRows' => $rows]);
+        return view('menus.import-preview', ['batchRows' => $rows, 'rowErrors' => $rowErrors, 'creationWindow' => $menus->creationWindow()]);
     }
 
     public function template(Request $request): StreamedResponse
@@ -52,9 +68,9 @@ class MenuBatchController extends Controller
                 $writer = new Writer;
                 $writer->openToFile('php://output');
                 try {
-                    $writer->addRow(Row::fromValues(['ngay', 'mon_an', 'ghi_chu', 'chi_phi']));
+                    $writer->addRow(Row::fromValues(['ngay', 'mon_an', 'ghi_chu']));
                     foreach ($dates as $date) {
-                        $writer->addRow(Row::fromValues([$date, 'Cơm; món mặn; rau; canh', '', 30000]));
+                        $writer->addRow(Row::fromValues([$date, 'Cơm; món mặn; rau; canh', '']));
                     }
                 } finally {
                     $writer->close();
@@ -65,9 +81,9 @@ class MenuBatchController extends Controller
         return response()->streamDownload(function () use ($dates): void {
             $handle = fopen('php://output', 'w');
             fwrite($handle, "\xEF\xBB\xBF");
-            fputcsv($handle, ['ngay', 'mon_an', 'ghi_chu', 'chi_phi'], ',', '"', '');
+            fputcsv($handle, ['ngay', 'mon_an', 'ghi_chu'], ',', '"', '');
             foreach ($dates as $date) {
-                fputcsv($handle, [$date, 'Cơm; món mặn; rau; canh', '', '30000'], ',', '"', '');
+                fputcsv($handle, [$date, 'Cơm; món mặn; rau; canh', ''], ',', '"', '');
             }
             fclose($handle);
         }, 'mau-thuc-don.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);

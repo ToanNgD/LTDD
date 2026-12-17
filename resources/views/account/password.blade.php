@@ -27,8 +27,8 @@
                     <p class="small text-muted">{{ \App\Rules\StrongPassword::MESSAGE }}</p>
                     <label class="form-label" for="password">Mật khẩu mới</label>
                     <input class="form-control mb-2 @error('password') is-invalid @enderror" id="password" type="password" name="password" minlength="8" autocomplete="new-password" required>
-                    <label class="form-label" for="password_confirmation">Xác nhận mật khẩu mới</label>
-                    <input class="form-control mb-2" id="password_confirmation" type="password" name="password_confirmation" minlength="8" autocomplete="new-password" required>
+                    <label class="form-label" for="password_confirmation">Nhập lại mật khẩu mới</label>
+                    <input class="form-control mb-2" id="password_confirmation" type="password" data-match="#password" name="password_confirmation" minlength="8" autocomplete="new-password" required>
                     @error('password')<div class="invalid-feedback d-block mb-2">{{ $message }}</div>@enderror
                     <button class="btn btn-primary" type="submit">Gửi mã OTP</button>
                 </form>

@@ -10,10 +10,10 @@
     @if ($errors->any())
         <div class="toast show app-toast app-toast--error" data-app-toast data-type="error" role="alert" aria-live="assertive" aria-atomic="true">
             <div class="toast-header"><strong class="me-auto">Vui lòng kiểm tra thông tin</strong><button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Đóng thông báo"></button></div>
-            <div class="toast-body"><ul class="mb-0 ps-3">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
+            <div class="toast-body"><ul class="mb-0 ps-3">@foreach ($errors->getMessages() as $errorKey => $errorMessages)@foreach ($errorMessages as $error)<li data-error-key="{{ $errorKey }}">{{ $error }}</li>@endforeach @endforeach</ul></div>
         </div>
     @endif
 </div>
 @if ($errors->any())
-    <div hidden data-validation-errors="{{ json_encode($errors->getMessages(), JSON_UNESCAPED_UNICODE) }}"></div>
+    <div hidden data-validation-errors="{{ json_encode($errors->getMessages(), JSON_UNESCAPED_UNICODE) }}" data-error-form="{{ old('_form') }}"></div>
 @endif

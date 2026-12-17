@@ -15,6 +15,12 @@ class RejectMenuRequest extends FormRequest
     {
         return [
             'rejection_reason' => ['required', 'string', 'max:2000'],
+            'version' => ['nullable', 'string', 'max:40'],
         ];
+    }
+
+    public function messages(): array
+    {
+        return ['rejection_reason.required' => 'Vui lòng nhập lý do từ chối.'];
     }
 }
