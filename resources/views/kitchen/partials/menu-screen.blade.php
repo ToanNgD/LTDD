@@ -111,11 +111,11 @@
                         <div class="col-md-6">
                             @if ($canChangeDate)
                                 <label for="menu_date" class="form-label">Ngày áp dụng</label>
-                                <input id="menu_date" class="form-control {{ $dayLocked && ! $errors->has('menu_date') ? 'is-invalid' : '' }}" type="date" name="menu_date" min="{{ $window['start']->toDateString() }}" max="{{ $window['end']->toDateString() }}" value="{{ old('menu_date', $editMenu->serve_date->toDateString()) }}" data-min-message="{{ MenuService::MSG_OUTSIDE_WEEK }}" data-max-message="{{ MenuService::MSG_OUTSIDE_WEEK }}" required>
+                                <input id="menu_date" class="form-control {{ $dayLocked && ! $errors->has('menu_date') ? 'is-invalid' : '' }}" type="date" name="menu_date" value="{{ old('menu_date', $editMenu->serve_date->toDateString()) }}" data-week-start="{{ $window['start']->toDateString() }}" data-week-end="{{ $window['end']->toDateString() }}" data-outside-message="{{ MenuService::MSG_OUTSIDE_WEEK }}" required>
                                 @if ($dayLocked && ! $errors->has('menu_date'))
                                     <div class="invalid-feedback d-block" data-day-locked-message>{{ MenuService::MSG_DAY_LOCKED }}</div>
                                 @endif
-                                <div class="form-text">Bản nháp chưa từng gửi duyệt được đổi sang ngày phục vụ khác của tuần {{ $window['start']->format('d/m') }} – {{ $window['end']->format('d/m') }} nếu ngày đó chưa có thực đơn.</div>
+                                <div class="form-text">Giữ nguyên ngày thì luôn lưu nháp được. Đổi ngày thì chỉ chọn ngày phục vụ chưa có thực đơn trong tuần {{ $window['start']->format('d/m') }} – {{ $window['end']->format('d/m') }}.</div>
                             @else
                                 <span class="form-label d-block">Ngày áp dụng</span>
                                 <div class="readonly-value">{{ \App\Support\VnDate::weekday($editMenu->serve_date).', '.$editMenu->serve_date->format('d/m/Y') }}</div>

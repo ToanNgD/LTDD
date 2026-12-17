@@ -646,3 +646,294 @@ body.sidebar-collapsed .app-sidebar-mode-switch {
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 }
+
+/* Phân trang ở góc phải bên dưới bảng */
+.table-pagination,
+.admin-user-pagination,
+.kitchen-menu-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .75rem 1rem;
+}
+
+.table-pagination nav,
+.admin-user-pagination nav,
+.kitchen-menu-pagination nav {
+    margin-left: auto;
+}
+
+.table-pagination .pagination,
+.admin-user-pagination .pagination,
+.kitchen-menu-pagination .pagination {
+    margin-bottom: 0;
+}
+
+/* Thanh chọn ngày ở Thực đơn & đăng ký: kéo dài hết chiều rộng, ngày đã đăng ký làm mờ nhưng vẫn chọn được. */
+.menu-day-tabs {
+    display: flex;
+    width: 100%;
+}
+
+.menu-day-tab {
+    flex: 1 1 0;
+    min-width: 72px;
+    gap: .1rem;
+}
+
+.menu-day-tab.is-registered:not(.active) {
+    opacity: .55;
+}
+
+.menu-day-tab.is-registered:not(.active):hover {
+    opacity: .85;
+}
+
+.menu-day-tab-flag {
+    font-size: .66rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* Lịch suất ăn theo tuần ở Tổng quan nhân viên. */
+.employee-week-strip-heading .employee-week-nav {
+    display: flex;
+    gap: .4rem;
+    margin-left: auto;
+}
+
+a.employee-week-day,
+button.employee-week-day {
+    cursor: pointer;
+    text-decoration: none;
+    font: inherit;
+}
+
+a.employee-week-day:hover,
+button.employee-week-day:hover {
+    transform: translateY(-2px);
+    border-color: #93b7ee;
+    box-shadow: 0 6px 14px rgba(29, 78, 216, .08);
+}
+
+/* Dòng bảng bấm được để xem chi tiết. */
+.is-clickable-row {
+    cursor: pointer;
+}
+
+.is-clickable-row:hover > td {
+    background: #f3f8ff;
+}
+
+.is-clickable-row:focus-visible {
+    outline: 2px solid #3b82f6;
+    outline-offset: -2px;
+}
+
+/* Hộp thoại Chi tiết suất ăn và Mã QR nhận suất. */
+.meal-detail-list {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: .45rem 1rem;
+    margin-bottom: 1rem;
+}
+
+.meal-detail-list dt {
+    color: #64748b;
+    font-weight: 600;
+}
+
+.meal-detail-list dd {
+    margin: 0;
+    color: #162f55;
+}
+
+.meal-detail-heading {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin: 1rem 0 .5rem;
+    font-size: .95rem;
+    font-weight: 700;
+    color: #162f55;
+}
+
+.meal-detail-menu {
+    padding: .65rem .85rem;
+    border: 1px solid #e2eaf5;
+    border-radius: 10px;
+    background: #f8fbff;
+}
+
+.meal-detail-timeline {
+    margin: 0;
+    padding-left: 1.1rem;
+}
+
+.meal-detail-timeline li {
+    margin-bottom: .45rem;
+}
+
+.meal-detail-timeline time {
+    display: inline-block;
+    min-width: 7.5rem;
+    color: #64748b;
+    font-size: .82rem;
+}
+
+.meal-detail-timeline strong {
+    margin-right: .35rem;
+}
+
+.meal-detail-timeline span {
+    display: block;
+    color: #64748b;
+    font-size: .82rem;
+}
+
+.meal-qr-dialog .meal-qr-canvas {
+    max-width: 100%;
+    height: auto;
+}
+
+/* Số liệu trong ngày: 5 ô trên một dòng ở màn hình rộng, 3 + 2 ở màn hình vừa. */
+.day-stats-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+@media (max-width: 1199.98px) {
+    .day-stats-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 575.98px) {
+    .day-stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.day-stats-panel .portal-panel-heading {
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.day-stats-toggle .day-stats-toggle-closed,
+.day-stats-toggle.collapsed .day-stats-toggle-open {
+    display: none;
+}
+
+.day-stats-toggle.collapsed .day-stats-toggle-closed {
+    display: inline;
+}
+
+.day-stats-toggle .bi-chevron-down {
+    display: inline-block;
+    transition: transform .15s ease;
+    transform: rotate(180deg);
+}
+
+.day-stats-toggle.collapsed .bi-chevron-down {
+    transform: rotate(0);
+}
+
+/* Bảng điều khiển Admin: các thẻ số liệu nằm trên một dòng ở màn hình rộng. */
+@media (min-width: 1200px) {
+    .admin-kpi-grid--one-row {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: .6rem;
+    }
+
+    .admin-kpi-grid--one-row .admin-kpi-card {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: .45rem;
+        min-height: 0;
+        padding: .75rem .8rem;
+    }
+
+    .admin-kpi-grid--one-row .admin-kpi-icon {
+        flex-basis: 34px;
+        width: 34px;
+        height: 34px;
+        font-size: 1rem;
+    }
+
+    .admin-kpi-grid--one-row .admin-kpi-value {
+        font-size: 1.4rem;
+    }
+}
+
+/* Tổng quan Admin: khối Việc cần xử lý luôn có tiêu đề. */
+.admin-page .admin-panel-heading.admin-panel-heading--always {
+    display: flex;
+}
+
+.admin-action-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    padding: .75rem 1rem;
+    border-bottom: 1px solid #e2eaf5;
+    background: #fbfdff;
+}
+
+.admin-action-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .3rem .75rem;
+    border: 1px solid #f3d19c;
+    border-radius: 999px;
+    background: #fff8eb;
+    color: #92400e;
+    font-size: .82rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.admin-action-chip:hover {
+    background: #fdecc8;
+    color: #78350f;
+}
+
+/* 6.2: thông tin ngày, ca, thời điểm cập nhật của danh sách check-in / No-show. */
+.attendance-context {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem 1.25rem;
+    padding: .7rem 1rem;
+    border-bottom: 1px solid #e2eaf5;
+    background: #f8fbff;
+    font-size: .86rem;
+    color: #334155;
+}
+
+.app-pagination {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem .75rem;
+}
+
+.app-pagination .pagination {
+    margin-left: auto;
+}
+
+.admin-pagination {
+    display: flex;
+    justify-content: flex-end;
+}
+
+/* Không chừa khoảng trống khi chỉ có một trang. */
+.table-pagination[hidden],
+.table-pagination:not(:has(*)),
+.admin-user-pagination:not(:has(*)),
+.admin-pagination:not(:has(*)) {
+    display: none !important;
+}

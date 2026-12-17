@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests;
 
-use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -13,7 +12,8 @@ class StoreMealTransferRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()?->hasRole(User::ROLE_EMPLOYEE) ?? false;
+        // Bếp và Admin cũng có quyền nghiệp vụ Nhân viên (TKH03), nên được nhượng suất và vào danh sách chờ.
+        return $this->user()?->canUseEmployeeFeatures() ?? false;
     }
 
     /**

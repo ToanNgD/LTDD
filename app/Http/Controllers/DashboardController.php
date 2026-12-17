@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Menu;
 use App\Models\MenuChangeRequest;
 use App\Services\DashboardService;
+use App\Services\MealDetailService;
 use App\Services\MenuService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,7 +29,27 @@ class DashboardController extends Controller
 
     public function employee(Request $request, DashboardService $service): View
     {
-        return view('dashboard.employee', $service->employee($request->user()) + ['screen' => 'overview']);
+        $filters = $request->validate(['week' => ['nullable', 'date_format:Y-m-d']]);
+
+        return $this->employeeView($service->employee($request->user(), null, null, $filters['week'] ?? null), 'overview');
+    }
+
+    /** Gắn dữ liệu hộp thoại "Chi tiết suất ăn" / "Mã QR nhận suất" cho các suất hiện trên màn hình. */
+    private function employeeView(array $data, string $screen): View
+    {
+        $modalMeals = collect();
+        if ($screen === 'menu') {
+            $modalMeals = $data['meals']->concat($data['menuDays']->pluck('meal'));
+        } elseif ($screen === 'overview') {
+            $modalMeals = $data['overviewDays']->pluck('meal');
+        }
+        $modalMeals = $modalMeals->filter()->unique('id')->values();
+
+        return view('dashboard.employee', $data + [
+            'screen' => $screen,
+            'modalMeals' => $modalMeals,
+            'mealDetails' => app(MealDetailService::class)->forMeals($modalMeals),
+        ]);
     }
 
     public function employeeScreen(Request $request, DashboardService $service, string $screen): View|RedirectResponse
@@ -51,7 +72,7 @@ class DashboardController extends Controller
         $selectedDate = $screen === 'menu' ? ($filters['date'] ?? null) : null;
         $selectedWeek = $screen === 'menu' ? ($filters['week'] ?? null) : null;
 
-        return view('dashboard.employee', $service->employee($request->user(), $selectedDate, $selectedWeek) + ['screen' => $screen]);
+        return $this->employeeView($service->employee($request->user(), $selectedDate, $selectedWeek), $screen);
     }
 
     public function kitchen(DashboardService $service): View
@@ -95,7 +116,7 @@ class DashboardController extends Controller
             if (! empty($filters['date_to'])) {
                 $query->whereDate('serve_date', '<=', $filters['date_to']);
             }
-            $data['menus'] = $query->with(['changeRequests' => fn ($q) => $q->latest()])->orderBy($column, $direction)->orderBy('id')->paginate(10)->withQueryString();
+            $data['menus'] = $query->with(['changeRequests' => fn ($q) => $q->latest()])->orderBy($column, $direction)->orderBy('id')->paginate(20)->withQueryString();
             $data['menuService'] = $menuService;
             $data['changeRequestStatusLabels'] = MenuChangeRequest::STATUS_LABELS;
             $data['creationWindow'] = $menuService->creationWindow();

@@ -83,6 +83,18 @@
     const form = modalElement.querySelector('[data-edit-menu-form]');
     const dateInput = form.querySelector('[name="menu_date"]');
     const submitButton = form.querySelector('[data-edit-submit]');
+    // Giữ nguyên ngày cũ thì luôn hợp lệ (kể cả ngày đã qua hạn chốt); chỉ ngày MỚI mới phải thuộc tuần được phép lập.
+    if (dateInput) {
+        const checkDate = () => {
+            const value = dateInput.value;
+            const outside = value && value !== form.dataset.originalDate
+                && (value < dateInput.dataset.weekStart || value > dateInput.dataset.weekEnd);
+            dateInput.setCustomValidity(outside ? dateInput.dataset.outsideMessage : '');
+        };
+        dateInput.addEventListener('input', checkDate);
+        dateInput.addEventListener('change', checkDate);
+        checkDate();
+    }
     if (dateInput && form.dataset.dayLocked === '1') {
         dateInput.addEventListener('change', () => {
             const changed = dateInput.value !== form.dataset.originalDate;

@@ -36,15 +36,15 @@ class MenuBatchTest extends TestCase
     public function test_menu_list_paginates_beyond_the_previous_fourteen_menu_limit(): void
     {
         $this->travelTo(Carbon::parse('2026-12-17 07:00:00'));
-        for ($day = 1; $day <= 15; $day++) {
+        for ($day = 1; $day <= 25; $day++) {
             Menu::create(['serve_date' => Carbon::parse('2027-01-01')->addDays($day - 1), 'shift' => 'lunch', 'dishes' => 'Món ngày '.$day, 'status' => 'draft']);
         }
 
         $response = $this->actingAs(User::factory()->create(['role' => 'kitchen_staff']))->get(route('kitchen.screens.show', [
-            'screen' => 'menu', 'date_to' => '2027-01-15', 'sort' => 'date_asc', 'page' => 2,
+            'screen' => 'menu', 'date_to' => '2027-01-25', 'sort' => 'date_asc', 'page' => 2,
         ]));
 
-        $response->assertOk()->assertViewHas('menus', fn ($menus): bool => $menus->total() === 15 && $menus->pluck('dishes')->all() === ['Món ngày 11', 'Món ngày 12', 'Món ngày 13', 'Món ngày 14', 'Món ngày 15']);
+        $response->assertOk()->assertViewHas('menus', fn ($menus): bool => $menus->total() === 25 && $menus->pluck('dishes')->all() === ['Món ngày 21', 'Món ngày 22', 'Món ngày 23', 'Món ngày 24', 'Món ngày 25']);
     }
 
     public function test_menu_list_rejects_invalid_sort_status_and_reversed_dates(): void

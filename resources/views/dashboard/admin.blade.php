@@ -20,12 +20,12 @@
             </div>
             <div class="admin-header-date">
                 <i class="bi bi-calendar3"></i>
-                <span>{{ now()->translatedFormat('l, d/m/Y') }}</span>
+                <span>{{ \App\Support\VnDate::label(now()) }}</span>
             </div>
         </header>
 
         @if ($isOverview)
-            <div class="admin-kpi-grid mb-4">
+            <div class="admin-kpi-grid admin-kpi-grid--one-row mb-4">
                 @foreach ([
                     ['label' => 'Tài khoản hoạt động', 'value' => $employeeCount, 'icon' => 'bi-people-fill', 'color' => 'blue'],
                     ['label' => 'Tài khoản chờ phân quyền', 'value' => $pendingUsers, 'icon' => 'bi-person-check-fill', 'color' => 'amber'],
@@ -47,40 +47,47 @@
 
             @include('reports.partials.day-stats', ['stats' => $todayStats, 'title' => 'Suất ăn hôm nay'])
 
-            <section class="card admin-panel-card">
-                <div class="card-header admin-panel-heading">
+            {{-- Chỉ hiện việc cần xử lý (chờ duyệt, chưa xử lý); thực đơn đã duyệt được ẩn khỏi tổng quan. --}}
+            <section class="card admin-panel-card admin-action-panel" data-list-filter>
+                <div class="card-header admin-panel-heading admin-panel-heading--always">
                     <div>
-                        <span class="admin-panel-icon"><i class="bi bi-calendar2-check"></i></span>
-                        <span><strong>Tóm tắt thực đơn gần đây</strong><small>Trạng thái thực đơn do bộ phận bếp gửi</small></span>
+                        <span class="admin-panel-icon"><i class="bi bi-list-check"></i></span>
+                        <span><strong>Việc cần xử lý</strong><small>Thực đơn và đề xuất điều chỉnh đang chờ duyệt, sắp xếp theo hạn xử lý</small></span>
                     </div>
-                    <span class="badge rounded-pill text-bg-primary">{{ $pendingMenus }} chờ duyệt</span>
+                    <a class="btn btn-sm btn-primary" href="{{ route('admin.menu-approvals') }}">Mở Duyệt thực đơn</a>
                 </div>
-                <div class="list-filter-bar">
-                    <div class="flex-grow-1">
-                        <label class="form-label" for="pending_menu_search">Tìm thực đơn</label>
-                        <input class="form-control" id="pending_menu_search" type="search" maxlength="100" placeholder="Món ăn hoặc người gửi" data-filter-control="search">
+                @if ($pendingUsers > 0 || $pendingComplaints > 0)
+                    <div class="admin-action-chips">
+                        @if ($pendingUsers > 0)
+                            <a class="admin-action-chip" href="{{ route('admin.users.index') }}"><i class="bi bi-person-check"></i>{{ $pendingUsers }} tài khoản chờ phân quyền</a>
+                        @endif
+                        @if ($pendingComplaints > 0)
+                            <a class="admin-action-chip" href="{{ route('admin.complaints.index') }}"><i class="bi bi-chat-square-dots"></i>{{ $pendingComplaints }} phản hồi chưa xử lý{{ $overdueComplaints > 0 ? ' ('.$overdueComplaints.' quá hạn)' : '' }}</a>
+                        @endif
                     </div>
-                    <div>
-                        <label class="form-label" for="pending_menu_date">Ngày thực đơn</label>
-                        <input class="form-control" id="pending_menu_date" type="date" data-filter-control="date">
-                    </div>
-                </div>
+                @endif
                 <div class="table-responsive">
                     <table class="table admin-table align-middle mb-0">
-                        <thead><tr><th>Ngày</th><th>Thực đơn</th><th>Trạng thái</th></tr></thead>
+                        <thead><tr><th>Loại việc</th><th>Ngày áp dụng</th><th>Nội dung</th><th>Người gửi</th><th>Hạn xử lý</th><th class="text-end">Thao tác</th></tr></thead>
                         <tbody>
-                            @forelse ($recentMenus as $menu)
-                                <tr data-filter-item data-filter-date="{{ $menu->serve_date->toDateString() }}">
-                                    <td class="text-nowrap fw-semibold">{{ $menu->serve_date->format('d/m/Y') }}</td>
-                                    <td>
-                                        <div class="admin-menu-preview">
-                                            <span><strong>Ca trưa:</strong> {{ $menu->dishes ?: 'Chưa cập nhật' }}</span>
-                                        </div>
+                            @forelse ($actionItems as $item)
+                                @php
+                                    $deadline = $item['deadline'];
+                                    $isOverdue = $deadline && now()->greaterThan($deadline);
+                                    $isDueSoon = $deadline && ! $isOverdue && now()->diffInHours($deadline) <= 24;
+                                @endphp
+                                <tr data-filter-item>
+                                    <td><span class="badge rounded-pill {{ $item['type'] === 'menu' ? 'text-bg-primary' : 'text-bg-warning' }}">{{ $item['type'] === 'menu' ? 'Thực đơn chờ duyệt' : 'Đề xuất điều chỉnh' }}</span></td>
+                                    <td class="text-nowrap fw-semibold">{{ \App\Support\VnDate::label($item['serve_date']) }}</td>
+                                    <td><div class="admin-menu-preview">{{ \Illuminate\Support\Str::limit(str_replace("\n", ' · ', $item['content']), 120) }}</div></td>
+                                    <td>{{ $item['requester'] ?? '—' }}</td>
+                                    <td class="text-nowrap">{{ $deadline?->format('H:i d/m/Y') ?? '—' }}
+                                        @if ($isOverdue)<span class="badge text-bg-danger d-block mt-1">Đã quá hạn</span>@elseif ($isDueSoon)<span class="badge text-bg-warning d-block mt-1">Sắp hết hạn</span>@endif
                                     </td>
-                                    <td><span class="badge {{ $menuStatusClasses[$menu->status] ?? 'text-bg-secondary' }}">{{ $menuStatusLabels[$menu->status] ?? $menu->status }}</span></td>
+                                    <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ route('admin.menu-approvals', ['type' => $item['type']]) }}">Xử lý</a></td>
                                 </tr>
                             @empty
-                                <tr><td colspan="3" class="admin-empty-cell"><i class="bi bi-calendar2-x"></i><span>Chưa có thực đơn gần đây.</span></td></tr>
+                                <tr><td colspan="6" class="admin-empty-cell"><i class="bi bi-check2-all"></i><span>Không có thực đơn hoặc đề xuất nào cần xử lý. Các thực đơn đã duyệt được ẩn khỏi tổng quan.</span></td></tr>
                             @endforelse
                         </tbody>
                     </table>

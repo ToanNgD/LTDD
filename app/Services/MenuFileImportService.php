@@ -48,13 +48,29 @@ class MenuFileImportService
                     }
                 }
                 $row = array_combine($headers, array_map(fn ($value) => trim((string) $value), $values));
-                $menus[] = ['menu_date' => $row['ngay'], 'dishes' => $row['mon_an'], 'kitchen_notes' => $row['ghi_chu']];
+                $menus[] = ['menu_date' => $this->normalizeDate($row['ngay']), 'dishes' => $row['mon_an'], 'kitchen_notes' => $row['ghi_chu']];
             }
 
             return $menus;
         } finally {
             fclose($handle);
         }
+    }
+
+    /**
+     * Excel tiếng Việt thường lưu lại ngày của tệp mẫu thành dd/mm/yyyy; đọc được cả hai cách viết.
+     * Giá trị không nhận ra được giữ nguyên để kiểm tra ngày báo lỗi theo từng dòng.
+     */
+    private function normalizeDate(string $value): string
+    {
+        foreach (['Y-m-d', 'd/m/Y', 'j/n/Y', 'd-m-Y', 'j-n-Y', 'Y/m/d'] as $format) {
+            $date = \DateTimeImmutable::createFromFormat('!'.$format, $value);
+            if ($date !== false && $date->format($format) === $value) {
+                return $date->format('Y-m-d');
+            }
+        }
+
+        return $value;
     }
 
     private function parseExcel(UploadedFile $file): array

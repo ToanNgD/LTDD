@@ -180,11 +180,11 @@ class FeedbackService
             });
         }
 
-        return $query->latest()->paginate(15)->withQueryString();
+        return $query->latest()->paginate(20)->withQueryString();
     }
 
     /** PH05: toàn bộ Phản hồi của tôi (phân trang). */
-    public function mine(User $user, int $perPage = 10): LengthAwarePaginator
+    public function mine(User $user, int $perPage = 20): LengthAwarePaginator
     {
         $this->timeSync->syncTimeBasedStatuses();
 

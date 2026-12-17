@@ -4,7 +4,7 @@
 
 @section('content')
     @php
-        $roleLabels = ['admin' => 'Quản trị viên', 'admin_limited' => 'Admin', 'employee' => 'Nhân viên', 'kitchen_staff' => 'Nhân viên bếp'];
+        $roleLabels = ['admin' => 'Quản trị viên (Admin + Nhân viên)', 'admin_limited' => 'Admin giới hạn (admin phụ)', 'employee' => 'Nhân viên', 'kitchen_staff' => 'Bếp + Nhân viên'];
         $moduleLabels = [
             'users' => 'Tài khoản',
             'meals' => 'Suất ăn',
@@ -35,7 +35,7 @@
 
         <div class="alert admin-info-banner mb-4">
             <i class="bi bi-info-circle-fill"></i>
-            <span>Admin phụ mặc định không có quyền. Chỉ quản trị viên thật mới được cấp hoặc thay đổi quyền cho vai trò này.</span>
+            <span>Mọi tài khoản vai trò Admin + Nhân viên, kể cả tài khoản Admin mới tạo, luôn có đầy đủ quyền như tài khoản quản trị ban đầu (đã tick sẵn, không chỉnh được). Admin giới hạn (admin phụ) mặc định không có quyền; chỉ quản trị viên được cấp hoặc thay đổi quyền cho vai trò này.</span>
         </div>
 
         <div class="d-flex justify-content-end mb-3">
@@ -48,13 +48,14 @@
                 @csrf
                 @method('PUT')
                 @foreach ($roles as $role)
+                    @php($isFullAccess = $role === \App\Services\PermissionService::FULL_ACCESS_ROLE)
                     <section class="card admin-panel-card admin-permission-panel mb-4">
                     <div class="card-header admin-panel-heading">
                         <div>
                             <span class="admin-panel-icon"><i class="bi bi-person-gear"></i></span>
-                            <span><strong>{{ $roleLabels[$role] ?? $role }}</strong><small>Quyền truy cập theo phân hệ</small></span>
+                            <span><strong>{{ $roleLabels[$role] ?? $role }}</strong><small>{{ $isFullAccess ? 'Toàn quyền trên mọi phân hệ, áp dụng cho mọi tài khoản Admin + Nhân viên' : 'Quyền truy cập theo phân hệ' }}</small></span>
                         </div>
-                        <span class="admin-role-badge">{{ strtoupper(str_replace('_', ' ', $role)) }}</span>
+                        <span class="admin-role-badge">{{ $isFullAccess ? 'TOÀN QUYỀN' : strtoupper(str_replace('_', ' ', $role)) }}</span>
                     </div>
                     <div class="table-responsive">
                         <table class="table admin-table admin-permission-table align-middle mb-0">
@@ -75,14 +76,20 @@
                                                 <span><i class="bi {{ $moduleIcons[$module] ?? 'bi-grid' }}"></i></span>
                                                 <span>{{ $moduleLabels[$module] ?? ucfirst($module) }}</span>
                                             </div>
-                                            <input type="hidden" name="permissions[{{ $role }}_{{ $module }}][role]" value="{{ $role }}">
-                                            <input type="hidden" name="permissions[{{ $role }}_{{ $module }}][module]" value="{{ $module }}">
+                                            @unless ($isFullAccess)
+                                                <input type="hidden" name="permissions[{{ $role }}_{{ $module }}][role]" value="{{ $role }}">
+                                                <input type="hidden" name="permissions[{{ $role }}_{{ $module }}][module]" value="{{ $module }}">
+                                            @endunless
                                         </th>
                                         @foreach ($actions as $field => $label)
                                             <td>
                                                 <div class="form-check admin-permission-check">
-                                                    <input type="hidden" name="permissions[{{ $role }}_{{ $module }}][{{ $field }}]" value="0">
-                                                    <input class="form-check-input" type="checkbox" name="permissions[{{ $role }}_{{ $module }}][{{ $field }}]" value="1" @checked($permission?->{$field} ?? false) aria-label="{{ $roleLabels[$role] ?? $role }} · {{ $moduleLabels[$module] ?? $module }} · {{ $label }}">
+                                                    @if ($isFullAccess)
+                                                        <input class="form-check-input" type="checkbox" checked disabled aria-label="{{ $roleLabels[$role] }} · {{ $moduleLabels[$module] ?? $module }} · {{ $label }} (toàn quyền)">
+                                                    @else
+                                                        <input type="hidden" name="permissions[{{ $role }}_{{ $module }}][{{ $field }}]" value="0">
+                                                        <input class="form-check-input" type="checkbox" name="permissions[{{ $role }}_{{ $module }}][{{ $field }}]" value="1" @checked($permission?->{$field} ?? false) aria-label="{{ $roleLabels[$role] ?? $role }} · {{ $moduleLabels[$module] ?? $module }} · {{ $label }}">
+                                                    @endif
                                                 </div>
                                             </td>
                                         @endforeach

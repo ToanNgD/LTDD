@@ -56,7 +56,7 @@ class UserManagementService
             $query->where('status', User::STATUS_LOCKED);
         }
 
-        return $query->orderByDesc('created_at')->paginate(15)->withQueryString();
+        return $query->orderByDesc('created_at')->paginate(20)->withQueryString();
     }
 
     /** Bước 1 (UC-2.5 bước 5–8): lưu tài khoản Chờ phân quyền. Trả về tài khoản vừa tạo. */

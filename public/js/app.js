@@ -6,12 +6,78 @@
             .toLocaleLowerCase('vi')
             .trim();
 
+        // Phân trang phía trình duyệt: tối đa 20 dòng mỗi trang (đổi bằng data-page-size), nút trang ở góc phải dưới bảng.
+        const createPager = (items, anchor, pageSize) => {
+            const pager = document.createElement('div');
+            pager.className = 'table-pagination';
+            pager.innerHTML = '<span class="text-muted small" data-pager-summary></span><nav aria-label="Phân trang"><ul class="pagination pagination-sm mb-0"></ul></nav>';
+            anchor.after(pager);
+            const summary = pager.querySelector('[data-pager-summary]');
+            const list = pager.querySelector('.pagination');
+            let page = 1;
+            let matched = items;
+            const button = (label, target, { disabled = false, active = false, aria = '' } = {}) => {
+                const li = document.createElement('li');
+                li.className = `page-item${disabled ? ' disabled' : ''}${active ? ' active' : ''}`;
+                const link = document.createElement('button');
+                link.type = 'button';
+                link.className = 'page-link';
+                link.textContent = label;
+                if (aria) link.setAttribute('aria-label', aria);
+                if (active) link.setAttribute('aria-current', 'page');
+                link.disabled = disabled;
+                link.addEventListener('click', () => { page = target; render(); });
+                li.append(link);
+                return li;
+            };
+            const render = () => {
+                const pages = Math.max(1, Math.ceil(matched.length / pageSize));
+                page = Math.min(Math.max(1, page), pages);
+                items.forEach((item) => { item.hidden = true; item.classList.add('d-none'); });
+                matched.slice((page - 1) * pageSize, page * pageSize).forEach((item) => { item.hidden = false; item.classList.remove('d-none'); });
+                const first = matched.length ? (page - 1) * pageSize + 1 : 0;
+                summary.textContent = `${first}–${Math.min(page * pageSize, matched.length)} / ${matched.length} dòng`;
+                list.replaceChildren();
+                list.append(button('‹', page - 1, { disabled: page === 1, aria: 'Trang trước' }));
+                for (let number = 1; number <= pages; number += 1) {
+                    if (pages > 7 && number !== 1 && number !== pages && Math.abs(number - page) > 1) {
+                        if (!list.lastElementChild?.classList.contains('page-gap')) {
+                            const gap = document.createElement('li');
+                            gap.className = 'page-item disabled page-gap';
+                            gap.innerHTML = '<span class="page-link">…</span>';
+                            list.append(gap);
+                        }
+                        continue;
+                    }
+                    list.append(button(String(number), number, { active: number === page }));
+                }
+                list.append(button('›', page + 1, { disabled: page === pages, aria: 'Trang sau' }));
+                pager.hidden = matched.length <= pageSize;
+            };
+            return {
+                update(nextMatched, resetPage = true) {
+                    matched = nextMatched;
+                    if (resetPage) page = 1;
+                    render();
+                },
+            };
+        };
+        window.AppPager = { create: createPager };
+        const pagerAnchor = (items, fallback) => items[0]?.closest('.table-responsive') || items[0]?.closest('table') || fallback;
+
         document.querySelectorAll('[data-list-filter]').forEach((list) => {
             const items = [...list.querySelectorAll('[data-filter-item]')]
                 .filter((item) => item.closest('[data-list-filter]') === list);
             const controls = [...list.querySelectorAll('[data-filter-control]')]
                 .filter((control) => control.closest('[data-list-filter]') === list);
-            if (!items.length || !controls.length) {
+            if (!items.length) {
+                return;
+            }
+            const pageSize = Number(list.dataset.pageSize || 20);
+            const anchor = pagerAnchor(items, items[items.length - 1]);
+            const pager = list.dataset.noPaginate === undefined ? createPager(items, anchor, pageSize) : null;
+            if (!controls.length) {
+                pager?.update(items);
                 return;
             }
 
@@ -20,7 +86,7 @@
                 emptyState = document.createElement('div');
                 emptyState.className = 'list-filter-empty';
                 emptyState.textContent = 'Không tìm thấy kết quả phù hợp.';
-                list.append(emptyState);
+                anchor.after(emptyState);
             }
 
             const applyFilters = () => {
@@ -28,7 +94,7 @@
                     control.dataset.filterControl,
                     normalizeText(control.value),
                 ]));
-                let visibleCount = 0;
+                const matched = [];
 
                 items.forEach((item) => {
                     const searchableText = normalizeText(item.dataset.search || item.textContent);
@@ -57,16 +123,24 @@
                     item.hidden = !matches;
                     item.classList.toggle('d-none', !matches);
                     if (matches) {
-                        visibleCount += 1;
+                        matched.push(item);
                     }
                 });
 
-                emptyState.style.display = visibleCount ? 'none' : 'block';
+                emptyState.style.display = matched.length ? 'none' : 'block';
+                pager?.update(matched);
             };
 
             controls.forEach((control) => control.addEventListener('input', applyFilters));
             controls.forEach((control) => control.addEventListener('change', applyFilters));
             applyFilters();
+        });
+
+        // Bảng không có bộ lọc nhưng có nhiều dòng: thêm data-paginate vào <table> để phân trang 20 dòng.
+        document.querySelectorAll('table[data-paginate]').forEach((table) => {
+            const rows = [...table.tBodies[0]?.rows ?? []].filter((row) => !row.querySelector('.portal-empty-state, .admin-empty-cell') && !row.classList.contains('admin-empty-cell'));
+            if (!rows.length) return;
+            createPager(rows, table.closest('.table-responsive') || table, Number(table.dataset.paginate || 20)).update(rows);
         });
     })();
 
@@ -126,5 +200,26 @@
                 // Bỏ qua khi không lưu được.
             }
         });
+    });
+})();
+
+// Bấm vào một dòng có data-row-modal để mở hộp thoại chi tiết (trừ khi bấm vào nút, liên kết hoặc ô nhập trong dòng).
+(() => {
+    const interactive = 'a, button, input, select, textarea, label, summary, details, form, [data-bs-toggle]';
+    const open = (row) => {
+        const modal = document.querySelector(row.dataset.rowModal);
+        if (modal && window.bootstrap?.Modal) bootstrap.Modal.getOrCreateInstance(modal).show();
+    };
+    document.addEventListener('click', (event) => {
+        const row = event.target.closest('[data-row-modal]');
+        if (!row || event.target.closest(interactive)) return;
+        open(row);
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        const row = event.target.closest?.('[data-row-modal]');
+        if (!row || event.target !== row) return;
+        event.preventDefault();
+        open(row);
     });
 })();

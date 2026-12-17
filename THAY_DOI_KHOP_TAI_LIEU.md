@@ -138,3 +138,40 @@ Nhóm có tiêu đề bấm để thu gọn/mở rộng, trình duyệt nhớ l�
 
 Bộ lọc ở Hộp thông báo, Nhật ký, Phản hồi, Bảng tin, Lịch sử suất ăn, Thực đơn, Duyệt thực đơn nằm trên một hàng (chỉ xuống hàng khi màn hình hẹp).
 
+
+## 8. Sửa theo danh sách lỗi lần 2 ([PHP] FIX LỖI, cả hai tab)
+
+### 8.1. Lỗi nghiệp vụ
+
+| Mục | Nguyên nhân | Cách sửa |
+| --- | --- | --- |
+| Nhượng suất báo 403 | Kiểm tra quyền của form nhượng suất và vào danh sách chờ chỉ cho vai trò Nhân viên. | Bếp và Admin cũng có quyền nghiệp vụ Nhân viên nên được nhượng suất công khai, nhượng đích danh và vào danh sách chờ. |
+| Lỗi 01 | Ô ngày trong form sửa bị giới hạn min/max của trình duyệt theo tuần được phép lập, nên Nháp ngày cũ không lưu được dù giữ nguyên ngày. | Giữ nguyên ngày thì luôn lưu Nháp được (sửa món, ghi chú, kể cả chưa có món). Chỉ khi đổi ngày mới kiểm tra ngày đích thuộc tuần được phép lập, có phục vụ và chưa có thực đơn. Vẫn chặn gửi duyệt ngày đã chốt. |
+| Lỗi 02 | Trình duyệt gửi danh sách món gốc với xuống dòng CRLF, còn cơ sở dữ liệu lưu LF, nên hệ thống tưởng thực đơn đã bị cập nhật. | So sánh danh sách món sau khi chuẩn hóa (bỏ dòng trống, khoảng trắng, không phân biệt hoa thường). Giữ nguyên món báo "Danh sách món ăn đề xuất chưa có thay đổi."; bản gốc đổi thật vẫn bị chặn. |
+| Lỗi 03 | Hạn gửi/hạn xét đề xuất chỉ bỏ Chủ nhật, không bỏ ngày nghỉ cấu hình. | Đếm ngày làm việc theo Lịch phục vụ (bỏ Chủ nhật và ngày nghỉ cấu hình), không tính ngày D. Đúng cả 4 trường hợp trong bảng của tài liệu lỗi. |
+| 6.1 | Số chốt cộng cả suất của ngày chưa chốt. | Số chốt chỉ tính các ngày đã qua giờ chốt; suất của ngày chưa chốt hiển thị riêng ở "Tạm tính (ngày chưa chốt)". Bảng theo nhân viên và tệp CSV có thêm cột Tạm tính. |
+| V02 | Thông báo duyệt thay món chỉ có câu tóm tắt. | Thông báo cho Bếp và nhân viên đã đăng ký có Ngày áp dụng, Món cũ, Món mới. Đề xuất quá hạn xét chuyển Hết hạn duyệt, giữ món chính thức, báo Bếp một lần dù đồng bộ chạy nhiều lần. |
+| S07 | Hộp thoại từ chối đề xuất chỉ có món đề xuất. | Thêm Món hiện tại và Lý do của Bếp vào hộp thoại duyệt/từ chối. Lý do từ chối bắt buộc, không nhận toàn khoảng trắng. |
+| S09 | Toast lỗi cũ còn hiện khi sang thao tác khác; câu "Bạn vẫn đăng ký suất bình thường" hiện cả khi đã hết hạn. | Đóng/mở hộp thoại hoặc gửi biểu mẫu khác thì xóa lỗi cũ. Câu hướng dẫn theo trạng thái: còn hạn, chưa mở, đã hết hạn hoặc đã đăng ký. |
+| S10 | Mở tệp mẫu bằng Excel tiếng Việt rồi lưu lại, ngày thành dd/mm/yyyy và không đọc được. | Nhập tệp đọc được cả yyyy-mm-dd và dd/mm/yyyy. Không đưa lại Chi phí dự kiến. |
+
+Ngày 28/12 tự chuyển No-show: nhật ký ghi "xử lý lúc 28/12/2026 16:19", tức là đồng hồ máy đã được chỉnh tới sau giờ phát suất rồi chỉnh lại. Đây là kết quả đúng của việc chỉnh giờ khi kiểm thử, không phải lỗi mã.
+
+### 8.2. Tài khoản và phân quyền
+
+- Vị trí công việc bắt buộc, chọn từ danh sách: Giám đốc, Phó giám đốc, Hành chính - Kế toán, Nhân sự, Kinh doanh, Kiểm nghiệm - Chất lượng, Nhân viên xưởng - kho, Nhân viên bếp, Bảo vệ, IT, Khác. Tài khoản cũ có vị trí ngoài danh sách vẫn giữ được giá trị cũ khi sửa.
+- Vai trò Admin + Nhân viên luôn toàn quyền. Màn Phân quyền hiển thị khối "Quản trị viên (Admin + Nhân viên)" đã tick sẵn tất cả và không chỉnh được; migration 2026_12_18_000002 đặt lại quyền của vai trò này thành đầy đủ. Khối admin phụ đổi tên thành "Admin giới hạn (admin phụ)".
+
+### 8.3. Giao diện
+
+- Nhân viên – Thực đơn & đăng ký: thanh chọn ngày dài hết màn hình, mặc định chọn hôm nay, ngày đã đăng ký làm mờ nhưng vẫn bấm xem được. Danh sách "Suất ăn sắp tới của bạn" có tiêu đề rõ ràng; bấm dòng để xem Chi tiết suất ăn (thực đơn ngày đó và diễn biến của suất); "Xem QR nhận suất" mở hộp thoại QR.
+- Nhân viên – Tổng quan: lịch suất ăn chuyển được tuần trước/tuần sau; bấm ngày đã có suất mở chi tiết suất, ngày chưa có suất mở thực đơn ngày đó.
+- Nhân viên – Lịch sử suất ăn: bộ lọc (Tháng, Trạng thái, Từ ngày ăn, Đến ngày ăn) nằm ngay dưới tiêu đề; bỏ bảng nhật ký thao tác, chỉ còn danh sách suất ăn; bấm dòng để xem chi tiết (diễn biến lấy từ nhật ký nằm trong chi tiết).
+- Admin – Tổng quan: các thẻ số liệu trên một dòng; số liệu suất ăn hôm nay trên một dòng; khối "Việc cần xử lý" chỉ hiện thực đơn và đề xuất đang chờ duyệt (sắp xếp theo hạn), ẩn bản đã duyệt.
+- Bếp – Tổng quan: khối Suất ăn hôm nay và Ngày mai thu gọn/mở rộng được (Ngày mai mặc định thu gọn); số liệu trên một dòng.
+- Bếp – Danh sách suất ăn (6.2): có ngày, ca và giờ phát suất, thời điểm cập nhật gần nhất, nút "Tải lại dữ liệu"; danh sách trống theo bộ lọc báo rõ, ví dụ "Không có suất No-show trong ngày.".
+- Mọi bảng danh sách tối đa 20 dòng mỗi trang, phân trang ở góc phải dưới bảng (chữ tiếng Việt). Báo cáo: bảng theo mốc thời gian 15 dòng mỗi trang, đổi theo bộ lọc.
+
+### 8.4. Kiểm thử
+
+Thêm tests/Feature/FixListRoundTwoTest.php (12 ca) cho các mục trên. Toàn bộ 111 ca kiểm thử chạy đạt.

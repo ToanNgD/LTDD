@@ -21,17 +21,8 @@
         $defaultRegDate = $isPastTodayCutoff ? today()->addDay()->toDateString() : today()->toDateString();
         $maxRegDate = today()->addDays($regDays)->toDateString();
 
-        $weekStart = today()->startOfWeek();
-        $weekDays = collect();
-        foreach (range(0, 6) as $offset) {
-            $date = $weekStart->copy()->addDays($offset);
-            $weekDays->push([
-                'date' => $date,
-                'weekday' => $date->dayOfWeekIso === 7 ? 'CN' : 'T'.($date->dayOfWeekIso + 1),
-                'meals' => $meals->filter(fn ($meal) => $meal->serve_date->isSameDay($date))
-                    ->merge($mealHistory->filter(fn ($meal) => $meal->serve_date->isSameDay($date))),
-            ]);
-        }
+        $weekStart = $overviewWeekStart;
+        $weekDays = $overviewDays;
 
         $mealTypeLabels = [
             'lunch' => 'Bữa trưa',
@@ -132,48 +123,47 @@
 
         <section class="employee-week-strip mb-4" aria-label="Tình trạng đăng ký trong tuần">
             <div class="employee-week-strip-heading">
-                <strong><i class="bi bi-calendar-week me-2 text-primary"></i>Lịch suất ăn tuần này</strong>
+                <strong><i class="bi bi-calendar-week me-2 text-primary"></i>Lịch suất ăn {{ $weekStart->isSameWeek(today()) ? 'tuần này' : 'tuần' }}</strong>
                 <span class="small text-muted">{{ $weekStart->format('d/m') }} – {{ $weekStart->copy()->addDays(6)->format('d/m/Y') }}</span>
+                <div class="employee-week-nav">
+                    <a class="btn btn-sm btn-outline-secondary" href="{{ route('employee.dashboard', ['week' => $weekStart->copy()->subWeek()->toDateString()]) }}" aria-label="Tuần trước" title="Tuần trước"><i class="bi bi-chevron-left"></i></a>
+                    <a class="btn btn-sm btn-outline-primary" href="{{ route('employee.dashboard') }}">Tuần này</a>
+                    <a class="btn btn-sm btn-outline-secondary" href="{{ route('employee.dashboard', ['week' => $weekStart->copy()->addWeek()->toDateString()]) }}" aria-label="Tuần sau" title="Tuần sau"><i class="bi bi-chevron-right"></i></a>
+                </div>
             </div>
             <div class="employee-week-days">
                 @foreach ($weekDays as $weekDay)
                     @php
                         $date = $weekDay['date'];
-                        $dayMeals = $weekDay['meals'];
-                        $activeMeal = $dayMeals->first(fn ($meal) => in_array($meal->status, ['registered', 'checked_in'], true));
-                        $hasCheckedIn = $dayMeals->contains(fn ($meal) => $meal->status === 'checked_in');
-                        $hasNoShow = $dayMeals->contains(fn ($meal) => $meal->status === 'no_show');
-                        $hasCancelledMeal = $dayMeals->contains(fn ($meal) => $meal->status === 'cancelled');
-
-                        if ($hasCheckedIn) {
-                            $dayStatus = 'Đã check-in';
-                            $statusBadgeClass = 'employee-week-status--checked';
-                        } elseif ($activeMeal) {
-                            $dayStatus = $mealTypeLabels[$activeMeal->meal_type] ?? 'Đã đăng ký';
-                            $statusBadgeClass = 'employee-week-status--active';
-                        } elseif ($hasNoShow) {
-                            $dayStatus = 'No-show';
-                            $statusBadgeClass = 'employee-week-status--noshow';
-                        } elseif ($hasCancelledMeal) {
-                            $dayStatus = 'Đã hủy';
-                            $statusBadgeClass = 'employee-week-status--cancelled';
-                        } elseif ($date->lt(today())) {
-                            $dayStatus = 'Đã qua';
-                            $statusBadgeClass = 'employee-week-status--idle';
-                        } else {
-                            $dayStatus = 'Chưa đặt';
-                            $statusBadgeClass = 'employee-week-status--idle';
-                        }
-
+                        $dayMeal = $weekDay['meal'];
+                        [$dayStatus, $statusBadgeClass] = match ($dayMeal?->status) {
+                            'checked_in' => ['Đã check-in', 'employee-week-status--checked'],
+                            'registered' => ['Bữa trưa', 'employee-week-status--active'],
+                            'no_show' => ['No-show', 'employee-week-status--noshow'],
+                            'transferred' => ['Đã nhượng', 'employee-week-status--cancelled'],
+                            'cancelled' => ['Đã hủy', 'employee-week-status--cancelled'],
+                            default => [$date->lt(today()) ? 'Đã qua' : 'Chưa đặt', 'employee-week-status--idle'],
+                        };
                     @endphp
-                    <div class="employee-week-day {{ $date->isToday() ? 'is-today' : '' }}">
-                        <span class="employee-week-label">{{ $weekDay['weekday'] }}</span>
+                    {{-- Bấm vào ngày: có suất thì mở chi tiết suất, chưa có thì mở thực đơn ngày đó để xem và đăng ký. --}}
+                    @if ($dayMeal)
+                        <button type="button" class="employee-week-day {{ $date->isToday() ? 'is-today' : '' }}" data-bs-toggle="modal" data-bs-target="#overview-detail-{{ $dayMeal->id }}" title="Xem suất ăn {{ \App\Support\VnDate::label($date) }}">
+                    @else
+                        <a class="employee-week-day {{ $date->isToday() ? 'is-today' : '' }}" href="{{ route('employee.screens.show', ['screen' => 'menu', 'date' => $date->toDateString()]) }}" title="Xem thực đơn {{ \App\Support\VnDate::label($date) }}">
+                    @endif
+                        <span class="employee-week-label">{{ \App\Support\VnDate::short($date) }}</span>
                         <strong class="employee-week-num">{{ $date->format('d') }}</strong>
                         <span class="employee-week-status {{ $statusBadgeClass }}">{{ $dayStatus }}</span>
-                    </div>
+                    @if ($dayMeal)
+                        </button>
+                    @else
+                        </a>
+                    @endif
                 @endforeach
             </div>
+            <p class="small text-muted mb-0 mt-2">Bấm vào một ngày để xem suất ăn đã đăng ký; ngày chưa đăng ký sẽ mở thực đơn của ngày đó.</p>
         </section>
+        @include('meals.partials.meal-modals', ['modalMeals' => $modalMeals, 'mealDetails' => $mealDetails, 'prefix' => 'overview'])
         @endif
 
         <div class="row g-4 align-items-start">
@@ -202,15 +192,24 @@
                                 <a class="btn btn-sm btn-outline-secondary" href="{{ route('employee.screens.show', ['screen' => 'menu', 'week' => $menuRangeStart->copy()->addWeek()->toDateString()]) }}">Tuần sau<i class="bi bi-chevron-right ms-1"></i></a>
                             </div>
                         </div>
+                        @php
+                            // Mặc định chọn hôm nay nếu nằm trong tuần đang xem; ngược lại chọn ngày đầu.
+                            $activeMenuDate = ($menuDays->first(fn ($day) => $day['date']->isToday()) ?? $menuDays->first())['date']->toDateString();
+                        @endphp
                         <div class="menu-day-tabs" role="tablist" aria-label="Chọn ngày xem thực đơn">
                             @foreach ($menuDays as $menuDay)
                                 @php
                                     $menuDate = $menuDay['date'];
-                                    $weekdayShort = $menuDate->dayOfWeekIso === 7 ? 'CN' : 'T'.($menuDate->dayOfWeekIso + 1);
+                                    $tabMeal = $menuDay['meal'];
+                                    $isRegisteredDay = $tabMeal && in_array($tabMeal->status, ['registered', 'checked_in'], true);
+                                    $isActiveTab = $menuDate->toDateString() === $activeMenuDate;
                                 @endphp
-                                <button type="button" class="menu-day-tab {{ $loop->first ? 'active' : '' }}" data-menu-tab="{{ $menuDate->toDateString() }}" role="tab" aria-selected="{{ $loop->first ? 'true' : 'false' }}">
-                                    <span>{{ $menuDate->isToday() ? 'Hôm nay' : $weekdayShort }}</span>
+                                <button type="button" class="menu-day-tab {{ $isActiveTab ? 'active' : '' }} {{ $isRegisteredDay ? 'is-registered' : '' }}" data-menu-tab="{{ $menuDate->toDateString() }}" role="tab" aria-selected="{{ $isActiveTab ? 'true' : 'false' }}" title="{{ \App\Support\VnDate::label($menuDate) }}{{ $isRegisteredDay ? ' · Đã đăng ký' : '' }}">
+                                    <span>{{ $menuDate->isToday() ? 'Hôm nay' : \App\Support\VnDate::short($menuDate) }}</span>
                                     <strong>{{ $menuDate->format('d/m') }}</strong>
+                                    @if ($isRegisteredDay)
+                                        <small class="menu-day-tab-flag"><i class="bi bi-check2-circle"></i> Đã đăng ký</small>
+                                    @endif
                                 </button>
                             @endforeach
                         </div>
@@ -219,17 +218,18 @@
                             @php
                                 $menuDate = $menuDay['date'];
                                 $dateStr = $menuDate->toDateString();
-                                $existingMeal = $meals->first(fn ($meal) => $meal->serve_date->toDateString() === $dateStr);
+                                $existingMeal = $menuDay['meal'] && in_array($menuDay['meal']->status, ['registered', 'checked_in', 'no_show'], true) ? $menuDay['meal'] : null;
                                 [$windowStart, $windowEnd] = $menuDay['window'];
+                                $registrationNotOpen = now()->lt($windowStart);
                             @endphp
-                            <div class="menu-day-panel {{ $loop->first ? '' : 'd-none' }}" data-menu-panel="{{ $dateStr }}">
+                            <div class="menu-day-panel {{ $dateStr === $activeMenuDate ? '' : 'd-none' }}" data-menu-panel="{{ $dateStr }}">
                                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                                     <div class="d-flex align-items-center gap-2">
-                                        <span class="fw-bold">{{ $menuDate->translatedFormat('l, d/m/Y') }}</span>
+                                        <span class="fw-bold">{{ \App\Support\VnDate::weekday($menuDate) }}, {{ $menuDate->format('d/m/Y') }}</span>
                                         <span class="badge {{ $menuDay['label_class'] }}">{{ $menuDay['label'] }}</span>
                                     </div>
                                     @if ($existingMeal)
-                                        <a class="btn btn-sm btn-outline-success" href="#upcoming-meals">{{ $existingMeal->status === 'checked_in' ? 'Đã check-in' : 'Đã đăng ký · Xem suất ăn' }}</a>
+                                        <button class="btn btn-sm btn-outline-success" type="button" data-bs-toggle="modal" data-bs-target="#meal-detail-{{ $existingMeal->id }}">{{ ['checked_in' => 'Đã check-in', 'no_show' => 'No-show'][$existingMeal->status] ?? 'Đã đăng ký' }} · Xem suất ăn</button>
                                     @elseif (! $menuDay['is_open'])
                                         <span class="text-muted small">Không phục vụ{{ $menuDay['closed_reason'] ? ' ('.$menuDay['closed_reason'].')' : '' }}</span>
                                     @elseif ($menuDay['can_register'])
@@ -240,7 +240,7 @@
                                             <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-calendar-plus me-1"></i>Đăng ký ngày này</button>
                                         </form>
                                     @else
-                                        <span class="text-muted small">{{ now()->lt($windowStart) ? 'Chưa mở đăng ký (mở từ '.$windowStart->format('d/m').')' : 'Đã hết hạn đăng ký' }}</span>
+                                        <span class="text-muted small">{{ $registrationNotOpen ? 'Chưa mở đăng ký (mở từ 00:00 ngày '.$windowStart->format('d/m').')' : 'Đã hết hạn đăng ký' }}</span>
                                     @endif
                                 </div>
 
@@ -254,7 +254,18 @@
                                             <div class="small text-muted mt-1">Thực đơn dự phòng lấy từ ngày {{ $menuDay['source_date']->format('d/m/Y') }}.</div>
                                         @endif
                                     @elseif ($menuDay['is_open'])
-                                        <div class="text-muted">Chưa có thực đơn. Bạn vẫn đăng ký suất bình thường; đăng ký không phụ thuộc thực đơn đã duyệt.</div>
+                                        {{-- S09: hướng dẫn theo trạng thái đăng ký của ngày, không mặc định "vẫn đăng ký được". --}}
+                                        <div class="text-muted">
+                                            @if ($existingMeal)
+                                                Chưa có thực đơn được công bố cho ngày này. Suất ăn bạn đã đăng ký vẫn giữ nguyên.
+                                            @elseif ($menuDay['can_register'])
+                                                Chưa có thực đơn được công bố. Bạn vẫn có thể đăng ký suất ăn cho ngày này vì đăng ký không phụ thuộc thực đơn.
+                                            @elseif ($registrationNotOpen)
+                                                Chưa có thực đơn. Ngày này chưa mở đăng ký; bạn có thể đăng ký từ 00:00 ngày {{ $windowStart->format('d/m/Y') }}.
+                                            @else
+                                                Chưa có thực đơn. Đã hết hạn đăng ký ngày này (hạn chót {{ $windowEnd->format('H:i') }} ngày {{ $windowEnd->format('d/m/Y') }}), hiện không thể đăng ký.
+                                            @endif
+                                        </div>
                                     @else
                                         <div class="text-muted">Bếp không phục vụ ngày này.</div>
                                     @endif
@@ -407,8 +418,8 @@
                         <div class="portal-panel-heading-title">
                             <span class="portal-panel-icon"><i class="bi bi-calendar2-check"></i></span>
                             <span>
-                                <strong>Suất ăn sắp tới</strong>
-                                <small>Xem QR, cấp lại mã khi mất/lộ, hủy trước 00:00 ngày ăn hoặc đổi ngày</small>
+                                <strong>Suất ăn sắp tới của bạn</strong>
+                                <small>Bấm vào một dòng để xem chi tiết; Xem QR nhận suất mở mã QR; hủy trước 00:00 ngày ăn hoặc đổi ngày</small>
                             </span>
                         </div>
                         <div class="d-flex gap-2 flex-wrap">
@@ -443,8 +454,8 @@
                             <thead><tr><th>Ngày ăn</th><th>Ca ăn</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
                             <tbody>
                                 @forelse ($meals as $meal)
-                                    <tr data-filter-item data-filter-date="{{ $meal->serve_date->toDateString() }}" data-filter-status="{{ $meal->status }}">
-                                        <td class="fw-semibold">{{ $meal->serve_date->format('d/m/Y') }}</td>
+                                    <tr class="is-clickable-row" data-filter-item data-filter-date="{{ $meal->serve_date->toDateString() }}" data-filter-status="{{ $meal->status }}" data-row-modal="#meal-detail-{{ $meal->id }}" tabindex="0" title="Bấm để xem chi tiết suất ăn">
+                                        <td class="fw-semibold text-nowrap">{{ \App\Support\VnDate::label($meal->serve_date) }}</td>
                                         <td>{{ $mealTypeLabels[$meal->shift] ?? $meal->shift }}</td>
                                         <td><span class="badge rounded-pill {{ $mealStatusClasses[$meal->status] ?? 'text-bg-secondary' }}">{{ $mealStatusLabels[$meal->status] ?? $meal->status }}</span></td>
                                         <td class="text-end">
@@ -458,6 +469,7 @@
                         </table>
                     </div>
                 </section>
+                @include('meals.partials.meal-modals', ['modalMeals' => $modalMeals, 'mealDetails' => $mealDetails, 'prefix' => 'meal'])
                 <div class="modal fade" id="meal-registration-modal" tabindex="-1" aria-labelledby="meal-registration-title" aria-hidden="true">
                     <div class="modal-dialog">
                         <div class="modal-content">
@@ -578,7 +590,7 @@
 </script>
 @endpush
 
-@if ($screen === 'menu')
+@if (in_array($screen, ['menu', 'overview'], true))
     @push('scripts')
         @vite('resources/js/qr.js')
     @endpush

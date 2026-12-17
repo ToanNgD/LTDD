@@ -153,6 +153,11 @@
                                             <div class="modal-header"><h2 class="modal-title fs-5" id="approve-title-{{ $key }}">Xác nhận phê duyệt</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
                                             <div class="modal-body">
                                                 <p class="mb-2">{{ $row['type'] === 'menu' ? 'Phê duyệt và công bố thực đơn ngày' : 'Phê duyệt đề xuất điều chỉnh thực đơn ngày' }} <strong>{{ $row['serve_date']->format('d/m/Y') }}</strong>?</p>
+                                                @if ($row['type'] === 'change')
+                                                    <div class="small text-muted mb-1">Món hiện tại</div>
+                                                    <div class="readonly-value small mb-2">{{ $row['original'] }}</div>
+                                                    <div class="small text-muted mb-1">Món đề xuất</div>
+                                                @endif
                                                 <div class="readonly-value small">{{ $row['content'] }}</div>
                                                 @if ($row['type'] === 'change')<p class="small text-muted mt-2 mb-0">Thực đơn sẽ đổi sang món đề xuất; nhân viên đã đăng ký ngày này được thông báo.</p>@endif
                                             </div>
@@ -170,7 +175,13 @@
                                             <div class="modal-body">
                                                 <dl class="row mb-2">
                                                     <dt class="col-4">Ngày áp dụng</dt><dd class="col-8">{{ \App\Support\VnDate::weekday($row['serve_date']).', '.$row['serve_date']->format('d/m/Y') }}</dd>
+                                                    @if ($row['type'] === 'change')
+                                                        <dt class="col-4">Món hiện tại</dt><dd class="col-8 pre-line">{{ $row['original'] }}</dd>
+                                                    @endif
                                                     <dt class="col-4">{{ $row['type'] === 'menu' ? 'Danh sách món ăn' : 'Món đề xuất' }}</dt><dd class="col-8 pre-line">{{ $row['content'] }}</dd>
+                                                    @if ($row['change_reason'])
+                                                        <dt class="col-4">Lý do của Bếp</dt><dd class="col-8 pre-line">{{ $row['change_reason'] }}</dd>
+                                                    @endif
                                                 </dl>
                                                 <label class="form-label" for="reason-{{ $key }}">Lý do từ chối</label>
                                                 <textarea class="form-control" id="reason-{{ $key }}" name="{{ $reasonField }}" rows="3" maxlength="2000" data-required-message="Vui lòng nhập lý do từ chối." required>{{ old('_form') === $rejectForm ? old($reasonField) : '' }}</textarea>

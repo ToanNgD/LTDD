@@ -30,7 +30,9 @@ class MenuApprovalScreenTest extends TestCase
             ->assertSeeInOrder(['Thời điểm gửi', 'Loại yêu cầu', 'Ngày áp dụng'])
             ->assertSee('Gửi duyệt thực đơn')->assertSee('Đề xuất điều chỉnh')->assertSee('Cơm gà')->assertSee('Bún riêu')
             ->assertSee('Xem chi tiết')->assertSee('Lý do từ chối')->assertSee('Xác nhận từ chối')
-            ->assertDontSee('Bún chả</div>', false);
+            // Thực đơn đã duyệt không nằm trong danh sách chờ; "Bún chả" chỉ xuất hiện là Món hiện tại của đề xuất.
+            ->assertDontSee('id="detail-menu-'.$approved->id.'"', false)
+            ->assertSee('Món hiện tại');
 
         // Lọc trạng thái Đã duyệt: thấy thực đơn đã duyệt và thời gian phê duyệt thực tế trong chi tiết.
         $this->get(route('admin.menu-approvals', ['status' => 'approved', 'type' => 'menu']))->assertOk()

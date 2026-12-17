@@ -53,7 +53,7 @@ class QLBAWorkflowTest extends TestCase
         $department = Department::create(['name' => 'Hành chính', 'code' => 'DEPT-HC']);
         $this->get('/register')->assertNotFound();
 
-        $this->actingAs($admin)->post(route('admin.users.store'), ['full_name' => 'Nhân viên mới', 'department_id' => $department->id, 'personal_email' => 'nv.moi@gmail.test', 'phone' => '0912345678'])->assertSessionHasNoErrors();
+        $this->actingAs($admin)->post(route('admin.users.store'), ['full_name' => 'Nhân viên mới', 'department_id' => $department->id, 'personal_email' => 'nv.moi@gmail.test', 'phone' => '0912345678', 'job_title' => 'IT'])->assertSessionHasNoErrors();
 
         $user = User::where('employee_code', 'HC000001')->firstOrFail();
         $this->assertSame('pending', $user->status);
@@ -70,7 +70,7 @@ class QLBAWorkflowTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['entity_id' => $user->id, 'action' => 'create_user']);
         $this->assertDatabaseHas('audit_logs', ['entity_id' => $user->id, 'action' => 'activate_user']);
 
-        $this->post(route('admin.users.store'), ['full_name' => 'Nhân viên mới 2', 'department_id' => $department->id, 'personal_email' => 'nv.moi2@gmail.test', 'phone' => '0912345679'])->assertSessionHasNoErrors();
+        $this->post(route('admin.users.store'), ['full_name' => 'Nhân viên mới 2', 'department_id' => $department->id, 'personal_email' => 'nv.moi2@gmail.test', 'phone' => '0912345679', 'job_title' => 'Bảo vệ'])->assertSessionHasNoErrors();
         $this->assertDatabaseHas('users', ['employee_code' => 'HC000002', 'status' => 'pending']);
     }
 
@@ -113,7 +113,11 @@ class QLBAWorkflowTest extends TestCase
 
         $response = $this->actingAs($user)->get(route('employee.meals.history'));
 
-        $response->assertOk()->assertViewHas('history', fn ($history) => $history->contains('action', 'register_meal'));
+        // Lịch sử hiển thị từng suất; diễn biến lấy từ nhật ký nằm trong hộp thoại Chi tiết suất ăn.
+        $response->assertOk()
+            ->assertViewHas('meals', fn ($meals) => $meals->total() === 1)
+            ->assertViewHas('mealDetails', fn (array $details) => collect($details)->first()['logs']->contains('label', 'Đăng ký'))
+            ->assertSee('Chi tiết suất ăn')->assertDontSee('Chi tiết thay đổi suất ăn');
     }
 
     public function test_registration_rejects_dates_outside_the_seven_day_window(): void
