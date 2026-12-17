@@ -67,8 +67,10 @@ Các trang cùng một đối tượng nghiệp vụ được gộp thành một
 Menu sau khi gộp:
 
 - Nhân viên: Tổng quan, Suất ăn của tôi, Thông báo bảng tin, Phản hồi của tôi, Tài khoản của tôi.
-- Bếp: Tổng quan, Check-in & danh sách, Thực đơn, Phản hồi nhân viên, Báo cáo & thống kê; nhóm Nghiệp vụ nhân viên (Suất ăn của tôi, Phản hồi của tôi); Tài khoản của tôi.
-- Admin: Tổng quan; nhóm Vận hành (Tài khoản & quyền, Duyệt thực đơn, Báo cáo suất ăn, Phản hồi); nhóm Thiết lập hệ thống (Lịch & tham số phục vụ, Thông báo bảng tin, Nhật ký hệ thống); nhóm Nghiệp vụ nhân viên (Suất ăn của tôi, Phản hồi của tôi); Tài khoản của tôi.
+- Bếp: Tổng quan, Check-in & danh sách, Thực đơn, Phản hồi nhân viên, Báo cáo & thống kê; nhóm Nghiệp vụ nhân viên (Tổng quan cá nhân, Suất ăn của tôi, Thông báo bảng tin, Phản hồi của tôi); Tài khoản của tôi.
+- Admin: Tổng quan; nhóm Vận hành (Tài khoản & quyền, Duyệt thực đơn, Báo cáo suất ăn, Phản hồi); nhóm Thiết lập hệ thống (Lịch & tham số phục vụ, Quản lý bảng tin, Nhật ký hệ thống); nhóm Nghiệp vụ nhân viên (Tổng quan cá nhân, Suất ăn của tôi, Thông báo bảng tin, Phản hồi của tôi); Tài khoản của tôi.
+
+Tổng quan của Bếp và Admin chỉ chứa phần quản lý của vai trò đó. Phần nhân viên của chính họ (thống kê suất ăn tháng, lịch suất ăn tuần này, bảng tin phía nhân viên) nằm ở nhóm Nghiệp vụ nhân viên: mục Tổng quan cá nhân mở trang tổng quan nhân viên (tiêu đề "Tổng quan cá nhân"), mục Thông báo bảng tin mở bảng tin như nhân viên đọc. Mục quản lý bảng tin của Admin đổi tên thành "Quản lý bảng tin" để không trùng tên.
 
 Các mục giữ riêng vì là đối tượng khác nhau: Duyệt thực đơn, Báo cáo, Phản hồi (xử lý phản hồi khác thống kê), Thông báo bảng tin (khác hộp thông báo cá nhân), Nhật ký hệ thống (toàn hệ thống, khác nhật ký cá nhân).
 

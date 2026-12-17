@@ -14,7 +14,14 @@
     $myFeedback = $link('Phản hồi của tôi', 'bi-chat-left-dots', route('employee.screens.show', 'complaints'), request()->routeIs('employee.screens.show') && $screen === 'complaints');
     // Tài khoản của tôi = Hồ sơ + Đổi mật khẩu + Nhật ký hoạt động + Hộp thông báo.
     $myAccount = $link('Tài khoản của tôi', 'bi-person-circle', route('profile.edit'), request()->routeIs('profile.*', 'password.change.*', 'account.activity', 'notifications.*'));
-    $employeeGroup = ['key' => 'employee', 'label' => 'Nghiệp vụ nhân viên', 'open' => false, 'items' => [$myMeals, $myFeedback]];
+    $myNotices = $link('Thông báo bảng tin', 'bi-megaphone', route('employee.screens.show', 'notices'), request()->routeIs('employee.screens.show') && $screen === 'notices');
+    // Bếp và Admin: nghiệp vụ nhân viên của chính mình (TKH03), gồm cả tổng quan cá nhân và bảng tin phía nhân viên.
+    $employeeGroup = ['key' => 'employee', 'label' => 'Nghiệp vụ nhân viên', 'open' => false, 'items' => [
+        $link('Tổng quan cá nhân', 'bi-person-badge', route('employee.dashboard'), request()->routeIs('employee.dashboard')),
+        $myMeals,
+        $myNotices,
+        $myFeedback,
+    ]];
 
     $navGroups = match ($sidebarRole) {
         'admin' => array_values(array_filter([
@@ -31,7 +38,7 @@
             $currentUser->hasRole('admin') ? ['key' => 'setup', 'label' => 'Thiết lập hệ thống', 'open' => true, 'items' => [
                 // Lịch & tham số phục vụ = Lịch phục vụ + Tham số hệ thống.
                 $link('Lịch & tham số phục vụ', 'bi-sliders', route('admin.service-calendar.index'), request()->routeIs('admin.service-calendar.*', 'admin.settings.*')),
-                $link('Thông báo bảng tin', 'bi-megaphone', route('admin.notices.index'), request()->routeIs('admin.notices.*')),
+                $link('Quản lý bảng tin', 'bi-megaphone', route('admin.notices.index'), request()->routeIs('admin.notices.*')),
                 $link('Nhật ký hệ thống', 'bi-journal-text', route('admin.audit-logs.index'), request()->routeIs('admin.audit-logs.*')),
             ]] : null,
             $employeeGroup,
@@ -54,7 +61,7 @@
             ['key' => 'main', 'label' => null, 'items' => [
                 $link('Tổng quan', 'bi-grid-1x2', route('employee.dashboard'), request()->routeIs('employee.dashboard')),
                 $myMeals,
-                $link('Thông báo bảng tin', 'bi-megaphone', route('employee.screens.show', 'notices'), request()->routeIs('employee.screens.show') && $screen === 'notices'),
+                $myNotices,
                 $myFeedback,
                 $myAccount,
             ]],

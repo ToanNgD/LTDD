@@ -10,7 +10,8 @@
         $cutoffTime = $registrationCutoff;
         $regDays = (int) $registrationOpenDays;
         $employeePageTitles = [
-            'overview' => 'Tổng quan',
+            // Bếp/Admin mở trang này từ nhóm "Nghiệp vụ nhân viên" nên ghi rõ là tổng quan cá nhân.
+            'overview' => auth()->user()->hasRole('kitchen_staff', 'admin', 'admin_limited') ? 'Tổng quan cá nhân' : 'Tổng quan',
             'menu' => 'Thực đơn & đăng ký suất ăn',
             'complaints' => 'Phản hồi của tôi',
             'notices' => 'Thông báo bảng tin',

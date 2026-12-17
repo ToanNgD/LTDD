@@ -447,6 +447,13 @@ class ReportAlignmentTest extends TestCase
             ->assertDontSee('Thực đơn gần đây');
         $this->get(route('kitchen.screens.show', 'menu'))->assertOk()->assertSee('Lập thực đơn');
 
+        // Bếp và Admin mở được tổng quan cá nhân và bảng tin phía nhân viên từ nhóm Nghiệp vụ nhân viên.
+        foreach ([$kitchen, $admin] as $dualRoleUser) {
+            $this->actingAs($dualRoleUser)->get(route('employee.dashboard'))->assertOk()
+                ->assertSee('Tổng quan cá nhân')->assertSee(route('employee.screens.show', 'notices'), false);
+            $this->get(route('employee.screens.show', 'notices'))->assertOk();
+        }
+
         $this->actingAs($admin)->get(route('admin.users.index'))->assertOk()
             ->assertSee(route('admin.departments.index'), false)->assertSee(route('admin.permissions.index'), false);
         $this->get(route('admin.settings.index'))->assertOk()->assertSee(route('admin.service-calendar.index'), false);
