@@ -154,6 +154,6 @@
                 </div>
             @endforelse
         </div>
-        <div class="admin-pagination mt-4">{{ $notices->links() }}</div>
+        <div class="admin-pagination mt-4">{{ $notices->links('pagination::bootstrap-5') }}</div>
     </div>
 @endsection

@@ -373,96 +373,58 @@
 
                 @endif
 
-                @if ($screen === 'recent-menus')
-                <section class="card portal-panel" id="recent-kitchen-menus">
-                    <div class="card-header portal-panel-heading">
-                        <div class="portal-panel-heading-title">
-                            <span class="portal-panel-icon"><i class="bi bi-journals"></i></span>
-                            <span>
-                                <strong>Thực đơn gần đây</strong>
-                                <small>Theo dõi trạng thái duyệt, lý do từ chối và gửi duyệt</small>
-                            </span>
-                        </div>
-                        <span class="badge rounded-pill text-bg-light border">{{ $menus->count() }} ngày</span>
-                    </div>
-                    <div class="list-group list-group-flush">
-                        <div class="list-filter-bar">
-                            <div class="flex-grow-1">
-                                <label class="form-label" for="kitchen_menu_search">Tìm thực đơn</label>
-                                <input class="form-control" id="kitchen_menu_search" type="search" maxlength="100" placeholder="Món ăn hoặc ghi chú" data-filter-control="search">
-                            </div>
-                            <div>
-                                <label class="form-label" for="kitchen_menu_status">Trạng thái</label>
-                                <select class="form-select" id="kitchen_menu_status" data-filter-control="status">
-                                    <option value="all">Tất cả trạng thái</option>
-                                    @foreach ($menuStatusLabels as $status => $label)
-                                        <option value="{{ $status }}">{{ $label }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                        </div>
-                        @forelse ($menus as $menu)
-                            <article class="list-group-item kitchen-menu-card-item" data-filter-item data-filter-status="{{ $menu->status }}">
-                                <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
-                                    <div class="fw-bold">
-                                        <i class="bi bi-calendar-event me-1 text-success"></i>{{ $menu->serve_date->format('d/m/Y') }}
-                                    </div>
-                                    <div class="d-flex align-items-center gap-1 flex-wrap">
-                                        @if ($menu->is_late_submit)<span class="badge text-bg-warning">Gửi trễ hạn</span>@endif
-                                        @if ($menu->is_late_approve)<span class="badge text-bg-warning">Duyệt trễ hạn</span>@endif
-                                        @if ($menu->status === 'pending' && $menu->approval_deadline?->isPast())<span class="badge text-bg-warning">Quá hạn duyệt mềm</span>@endif
-                                        @if ($menu->status === 'expired')
-                                            <span class="badge text-bg-danger">Quá hạn duyệt</span>
+                @if (in_array($screen, ['menu', 'recent-menus'], true))
+                <section class="card portal-panel kitchen-menu-list" aria-label="Danh sách thực đơn">
+                    <form method="GET" action="{{ route('kitchen.screens.show', $screen) }}" class="kitchen-menu-filters p-3 border-bottom">
+                        <div><label class="form-label" for="menu_date_from">Từ ngày</label><input class="form-control" id="menu_date_from" type="date" name="date_from" value="{{ request('date_from') }}" max="{{ request('date_to') }}"></div>
+                        <div><label class="form-label" for="menu_date_to">Đến ngày</label><input class="form-control" id="menu_date_to" type="date" name="date_to" value="{{ request('date_to') }}" min="{{ request('date_from') }}"></div>
+                        <div><label class="form-label" for="menu_status">Trạng thái</label><select class="form-select" id="menu_status" name="status"><option value="">Tất cả trạng thái</option>@foreach ($menuStatusLabels as $status => $label)<option value="{{ $status }}" @selected(request('status') === $status)>{{ $label }}</option>@endforeach</select></div>
+                        <div><label class="form-label" for="menu_sort">Sắp xếp</label><select class="form-select" id="menu_sort" name="sort">@foreach (['date_desc' => 'Ngày: mới đến cũ', 'date_asc' => 'Ngày: cũ đến mới', 'cost_asc' => 'Chi phí: thấp đến cao', 'cost_desc' => 'Chi phí: cao đến thấp'] as $value => $label)<option value="{{ $value }}" @selected(request('sort', 'date_desc') === $value)>{{ $label }}</option>@endforeach</select></div>
+                        <div class="d-flex gap-2"><button class="btn btn-primary" type="submit">Lọc</button><a class="btn btn-outline-secondary" href="{{ route('kitchen.screens.show', $screen) }}">Đặt lại</a></div>
+                    </form>
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0 kitchen-menu-table">
+                            <thead><tr><th scope="col">Ngày áp dụng</th><th scope="col">Món ăn / Ghi chú</th><th scope="col">Chi phí dự kiến</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
+                            <tbody>
+                            @forelse ($menus as $menu)
+                                <tr>
+                                    <td class="text-nowrap fw-semibold">{{ $menu->serve_date->format('d/m/Y') }}</td>
+                                    <td>
+                                        <div class="pre-line">{{ $menu->dishes ?: 'Chưa cập nhật món ăn' }}</div>
+                                        @if ($menu->note)<div class="text-muted mt-1 pre-line">{{ $menu->note }}</div>@endif
+                                        @if ($menu->reject_reason)<div class="text-danger mt-1 pre-line">Lý do không duyệt: {{ $menu->reject_reason }}</div>@endif
+                                    </td>
+                                    <td class="text-nowrap">{{ $menu->estimated_cost !== null ? number_format((float) $menu->estimated_cost, 0, ',', '.').' đ' : '—' }}</td>
+                                    <td>
+                                        <span class="badge rounded-pill {{ $menuStatusClasses[$menu->status] ?? 'text-bg-light' }}">{{ $menuStatusLabels[$menu->status] ?? $menu->status }}</span>
+                                        @if ($menu->is_late_submit)<div class="mt-1"><span class="badge text-bg-warning">Gửi trễ hạn</span></div>@endif
+                                        @if ($menu->is_late_approve)<div class="mt-1"><span class="badge text-bg-warning">Duyệt trễ hạn</span></div>@endif
+                                        @if ($menu->status === 'pending')
+                                            <div class="small mt-1 {{ $menu->approval_deadline?->isPast() ? 'text-danger' : 'text-muted' }}">Hạn duyệt: {{ $menu->approval_deadline?->format('d/m/Y H:i') ?: '—' }}</div>
                                         @endif
-                                        <span class="badge rounded-pill {{ $menuStatusClasses[$menu->status] ?? 'text-bg-light' }}">
-                                            {{ $menuStatusLabels[$menu->status] ?? $menu->status }}
-                                        </span>
-                                    </div>
-                                </div>
-
-                                <div class="small text-muted d-flex flex-column gap-1">
-                                    <div><strong class="text-dark">Ca trưa:</strong> {{ $menu->dishes ?: 'Chưa cập nhật' }}</div>
-                                    @if ($menu->note)
-                                        <div><strong class="text-dark">Ghi chú:</strong> {{ $menu->note }}</div>
-                                    @endif
-                                    @if ($menu->status === 'pending')
-                                        <div><strong class="text-dark">Hạn duyệt:</strong> {{ $menu->approval_deadline?->format('d/m/Y H:i') ?: '—' }}</div>
-                                    @endif
-                                </div>
-
-                                @if ($menu->reject_reason)
-                                    <div class="kitchen-menu-feedback kitchen-menu-feedback--rejected">
-                                        <strong><i class="bi bi-exclamation-triangle me-1"></i>Lý do không duyệt:</strong> {{ $menu->reject_reason }}
-                                    </div>
-                                @endif
-
-                                <div class="d-flex flex-wrap gap-2 mt-3">
-                                    @if (in_array($menu->status, ['draft', 'rejected'], true))
-                                        <a
-                                            class="btn btn-sm btn-outline-secondary"
-                                            href="{{ route('kitchen.screens.show', ['screen' => 'menu', 'edit_date' => $menu->serve_date->toDateString()]) }}"
-                                        >
-                                            <i class="bi bi-pencil-square me-1"></i>Nạp để sửa
-                                        </a>
-                                    @endif
-                                    @if (in_array($menu->status, ['draft', 'rejected'], true) && ! $menu->serve_date->isBefore(today()))
-                                        <form method="POST" action="{{ route('kitchen.menus.submit', $menu->serve_date->toDateString()) }}">
-                                            @csrf
-                                            <button class="btn btn-sm btn-outline-primary" type="submit"><i class="bi bi-send me-1"></i>Gửi duyệt</button>
-                                        </form>
-                                    @elseif (in_array($menu->status, ['draft', 'rejected'], true))
-                                        <span class="small text-danger fw-semibold">Ngày áp dụng đã qua.</span>
-                                    @endif
-                                </div>
-                            </article>
-                        @empty
-                            <div class="list-group-item">
-                                <div class="portal-empty-state py-3">
-                                    <i class="bi bi-journal-x"></i>
-                                    <span>Chưa có thực đơn nào.</span>
-                                </div>
-                            </div>
-                        @endforelse
+                                    </td>
+                                    <td>
+                                        <div class="d-flex gap-2 flex-wrap">
+                                        @if (in_array($menu->status, ['draft', 'rejected'], true) && ! $menu->serve_date->isBefore(today()))
+                                            <a class="btn btn-sm btn-outline-secondary" href="{{ route('kitchen.screens.show', ['screen' => 'menu', 'edit_date' => $menu->serve_date->toDateString()]) }}">Sửa</a>
+                                            <form method="POST" action="{{ route('kitchen.menus.submit', $menu->serve_date->toDateString()) }}">@csrf<button class="btn btn-sm btn-outline-primary" type="submit">Gửi duyệt</button></form>
+                                        @elseif (in_array($menu->status, ['draft', 'rejected'], true))
+                                            <span class="text-muted small">Đã qua ngày áp dụng</span>
+                                        @else
+                                            <span class="text-muted">—</span>
+                                        @endif
+                                        </div>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="5" class="text-center text-muted py-5">Không có thực đơn phù hợp.</td></tr>
+                            @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="kitchen-menu-pagination border-top p-3">
+                        <span class="text-muted">{{ $menus->total() }} thực đơn</span>
+                        {{ $menus->onEachSide(1)->links('pagination::bootstrap-5') }}
                     </div>
                 </section>
                 @endif

@@ -19,6 +19,43 @@ class ErdWorkflowTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_employee_can_register_from_menu_and_see_the_meal_on_the_same_page(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-17 07:00:00'));
+        $employee = User::factory()->create();
+        RolePermission::updateOrCreate(['role' => 'employee', 'module' => 'meals'], ['can_create' => true]);
+        Menu::create(['serve_date' => '2026-12-18', 'shift' => 'lunch', 'status' => 'approved', 'dishes' => 'Cơm gà']);
+        $menuUrl = route('employee.screens.show', ['screen' => 'menu', 'date' => '2026-12-18']);
+        $this->actingAs($employee);
+
+        $this->from($menuUrl)->post(route('employee.meals.store'), ['meal_date' => '2026-12-18', 'meal_type' => 'lunch'])
+            ->assertSessionHasNoErrors()->assertRedirect($menuUrl);
+
+        $this->assertDatabaseHas('meal_registrations', ['user_id' => $employee->id, 'status' => 'registered']);
+        $this->get($menuUrl)->assertOk()->assertSee('Đã đăng ký · Xem suất ăn')->assertSee('Xem QR nhận suất')->assertSee('Hủy suất')
+            ->assertDontSee(route('employee.screens.show', 'registration'));
+    }
+
+    public function test_old_registration_link_displays_the_combined_menu_and_preserves_selected_date(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-17 07:00:00'));
+        Menu::create(['serve_date' => '2026-12-18', 'shift' => 'lunch', 'status' => 'approved', 'dishes' => 'Cơm gà']);
+
+        $response = $this->actingAs(User::factory()->create())->get(route('employee.screens.show', ['screen' => 'registration', 'date' => '2026-12-18']));
+
+        $response->assertOk()->assertViewHas('screen', 'menu')->assertSee('Đăng ký ngày này')
+            ->assertViewHas('menuRangeStart', fn ($date): bool => $date->toDateString() === '2026-12-18');
+    }
+
+    public function test_past_menu_does_not_offer_registration(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-17 08:00:01'));
+        Menu::create(['serve_date' => '2026-12-17', 'shift' => 'lunch', 'status' => 'approved', 'dishes' => 'Cơm gà']);
+
+        $this->actingAs(User::factory()->create())->get(route('employee.screens.show', ['screen' => 'menu', 'date' => '2026-12-17']))
+            ->assertOk()->assertSee('Đã hết hạn đăng ký')->assertDontSee('Đăng ký ngày này');
+    }
+
     public function test_all_role_screens_render_with_canonical_user_fields(): void
     {
         foreach ([

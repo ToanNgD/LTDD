@@ -2,8 +2,8 @@
     .app-shell--sidebar {
         align-items: stretch;
         padding-left: var(--app-sidebar-width);
-        min-height: calc(100vh - var(--app-navbar-height));
-        min-height: calc(100dvh - var(--app-navbar-height));
+        min-height: calc(100vh - var(--app-navbar-height) - var(--app-footer-min-height));
+        min-height: calc(100dvh - var(--app-navbar-height) - var(--app-footer-min-height));
     }
 
     .app-sidebar,

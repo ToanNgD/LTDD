@@ -26,9 +26,9 @@
         <header class="admin-page-header">
             <div>
                 <span class="admin-eyebrow"><i class="bi bi-shield-check me-1"></i>Trung tâm quản trị</span>
-                <h1 class="admin-page-title">{{ $isOverview ? 'Bảng điều khiển' : ($isMenuApprovalScreen ? 'Duyệt thực đơn' : 'Điều chỉnh suất ăn') }}</h1>
+        <h1 class="admin-page-title">{{ $isOverview ? 'Bảng điều khiển' : 'Duyệt thực đơn' }}</h1>
                 <p class="admin-page-subtitle">
-                    {{ $isOverview ? 'Báo cáo tóm tắt nhân sự, suất ăn và các công việc cần xử lý.' : ($isMenuApprovalScreen ? 'Kiểm tra nội dung bếp gửi và phản hồi.' : 'Điều chỉnh suất ăn ngoài thời hạn đăng ký.') }}
+                    {{ $isOverview ? 'Báo cáo tóm tắt nhân sự, suất ăn và các công việc cần xử lý.' : 'Kiểm tra nội dung bếp gửi và phản hồi.' }}
                 </p>
             </div>
             <div class="admin-header-date">
@@ -195,50 +195,6 @@
                     </table>
                 </div>
             </section>
-        @else
-            <section class="card admin-panel-card">
-                <div class="card-header admin-panel-heading">
-                    <div><span class="admin-panel-icon admin-panel-icon-amber"><i class="bi bi-sliders"></i></span><span><strong>Điều chỉnh suất ăn</strong><small>Mở biểu mẫu để bật / tắt suất ngoài hạn</small></span></div>
-                    <button class="btn btn-outline-primary" type="button" data-bs-toggle="modal" data-bs-target="#meal-override-modal">
-                        <i class="bi bi-arrow-repeat me-1"></i>Điều chỉnh suất
-                    </button>
-                </div>
-            </section>
-
-            <div class="modal fade" id="meal-override-modal" tabindex="-1" aria-labelledby="meal-override-title" aria-hidden="true">
-                <div class="modal-dialog">
-                    <div class="modal-content">
-                        <form method="POST" action="{{ route('admin.meals.override') }}">
-                            @csrf
-                            <div class="modal-header">
-                                <h2 class="modal-title fs-5" id="meal-override-title">Điều chỉnh suất ăn</h2>
-                                <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Đóng"></button>
-                            </div>
-                            <div class="modal-body">
-                                <div class="mb-3">
-                                    <label for="override_student_id" class="form-label">Mã nhân viên</label>
-                                    <input id="override_student_id" class="form-control" name="student_id" value="{{ old('student_id') }}" required>
-                                </div>
-                                <div class="mb-3">
-                                    <label for="override_date" class="form-label">Ngày áp dụng <span class="text-muted fw-normal">(mặc định ngày mai)</span></label>
-                                    <input id="override_date" class="form-control" type="date" name="date" value="{{ old('date') }}">
-                                </div>
-                                <div>
-                                    <label for="override_action" class="form-label">Thao tác</label>
-                                    <select id="override_action" class="form-select" name="action" required>
-                                        <option value="on" @selected(old('action', 'on') === 'on')>Bật suất</option>
-                                        <option value="off" @selected(old('action') === 'off')>Tắt suất</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <div class="modal-footer">
-                                <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Hủy</button>
-                                <button class="btn btn-primary" type="submit">Áp dụng điều chỉnh</button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            </div>
         @endif
     </div>
 @endsection

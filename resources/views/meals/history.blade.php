@@ -145,7 +145,7 @@
         </section>
 
         @if ($history->hasPages())
-            <div class="admin-pagination mt-3">{{ $history->links() }}</div>
+            <div class="admin-pagination mt-3">{{ $history->links('pagination::bootstrap-5') }}</div>
         @endif
     </div>
 @endsection

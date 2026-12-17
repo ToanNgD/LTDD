@@ -12,7 +12,7 @@ class PermissionService
         'users', 'meals', 'menu', 'reports', 'notices',
     ];
 
-    public const ROLES = ['employee', 'kitchen_staff', 'admin'];
+    public const ROLES = ['employee', 'kitchen_staff', 'admin_limited', 'admin'];
 
     public function matrix()
     {

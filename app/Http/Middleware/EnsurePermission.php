@@ -19,7 +19,11 @@ class EnsurePermission
             return $next($request);
         }
 
-        $role = $user->hasRole('kitchen_staff') ? 'kitchen_staff' : 'employee';
+        $role = match ($user->role) {
+            'admin_limited' => 'admin_limited',
+            'kitchen_staff' => 'kitchen_staff',
+            default => 'employee',
+        };
         $allowed = RolePermission::where('role', $role)
             ->where('module', $module)
             ->value('can_'.$action);

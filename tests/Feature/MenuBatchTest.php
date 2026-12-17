@@ -16,6 +16,42 @@ class MenuBatchTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_creation_screen_filters_menus_by_date_and_status_and_sorts_by_cost(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-17 07:00:00'));
+        Menu::create(['serve_date' => '2026-12-21', 'shift' => 'lunch', 'dishes' => 'Cơm gà', 'status' => 'draft', 'estimated_cost' => 35000]);
+        Menu::create(['serve_date' => '2026-12-22', 'shift' => 'lunch', 'dishes' => 'Cá kho', 'status' => 'draft', 'estimated_cost' => 25000]);
+        Menu::create(['serve_date' => '2026-12-23', 'shift' => 'lunch', 'dishes' => 'Thịt kho', 'status' => 'approved']);
+        Menu::create(['serve_date' => '2026-12-24', 'shift' => 'lunch', 'dishes' => 'Bún bò', 'status' => 'draft']);
+
+        $response = $this->actingAs(User::factory()->create(['role' => 'kitchen_staff']))->get(route('kitchen.screens.show', [
+            'screen' => 'menu', 'status' => 'draft', 'date_from' => '2026-12-21', 'date_to' => '2026-12-23', 'sort' => 'cost_asc',
+        ]));
+
+        $response->assertOk()->assertViewHas('menus', fn ($menus): bool => $menus->pluck('dishes')->all() === ['Cá kho', 'Cơm gà']);
+    }
+
+    public function test_menu_list_paginates_beyond_the_previous_fourteen_menu_limit(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-17 07:00:00'));
+        for ($day = 1; $day <= 15; $day++) {
+            Menu::create(['serve_date' => Carbon::parse('2027-01-01')->addDays($day - 1), 'shift' => 'lunch', 'dishes' => 'Món ngày '.$day, 'status' => 'draft']);
+        }
+
+        $response = $this->actingAs(User::factory()->create(['role' => 'kitchen_staff']))->get(route('kitchen.screens.show', [
+            'screen' => 'menu', 'date_to' => '2027-01-15', 'sort' => 'date_asc', 'page' => 2,
+        ]));
+
+        $response->assertOk()->assertViewHas('menus', fn ($menus): bool => $menus->total() === 15 && $menus->pluck('dishes')->all() === ['Món ngày 11', 'Món ngày 12', 'Món ngày 13', 'Món ngày 14', 'Món ngày 15']);
+    }
+
+    public function test_menu_list_rejects_invalid_sort_status_and_reversed_dates(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'kitchen_staff']))
+            ->get(route('kitchen.screens.show', ['screen' => 'menu', 'sort' => 'invalid', 'status' => 'invalid', 'date_from' => '2026-12-23', 'date_to' => '2026-12-21']))
+            ->assertSessionHasErrors(['sort', 'status', 'date_to']);
+    }
+
     public function test_multiple_days_are_saved_and_submitted_as_independent_menus(): void
     {
         $this->travelTo(Carbon::parse('2026-12-17 16:59:00'));

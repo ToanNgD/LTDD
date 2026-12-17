@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\AdminMealOverrideController;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CheckinController;
@@ -77,30 +76,28 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function () {
         Route::post('/feedbacks/{complaint}', [ComplaintController::class, 'update'])->name('feedbacks.update');
     });
 
-    Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
+    Route::middleware('role:admin,admin_limited')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'admin'])->name('dashboard');
         Route::get('/menu-approvals', [DashboardController::class, 'adminScreen'])
+            ->middleware('permission:menu,view')
             ->defaults('screen', 'menu-approvals')
             ->name('menu-approvals');
-        Route::get('/meals/override', [DashboardController::class, 'adminScreen'])
-            ->defaults('screen', 'meal-overrides')
-            ->name('meals.override.form');
         Route::get('/users', [AdminUserController::class, 'index'])->middleware('permission:users,view')->name('users.index');
         Route::post('/users', [AdminUserController::class, 'store'])->middleware('permission:users,create')->name('users.store');
+        Route::post('/departments', [AdminUserController::class, 'storeDepartment'])->middleware('role:admin')->name('departments.store');
         Route::post('/users/{user}/approve', [AdminUserController::class, 'approve'])->middleware('permission:users,edit')->name('users.approve');
         Route::post('/users/{user}/toggle-block', [AdminUserController::class, 'toggleBlock'])->middleware('permission:users,edit')->name('users.toggle-block');
-        Route::post('/meals/override', [AdminMealOverrideController::class, 'store'])->name('meals.override');
         Route::post('/menus/{date}/approve', [MenuController::class, 'approve'])->middleware('permission:menu,edit')->name('menus.approve');
         Route::post('/menus/{date}/reject', [MenuController::class, 'reject'])->middleware('permission:menu,edit')->name('menus.reject');
-        Route::post('/complaints/{complaint}', [ComplaintController::class, 'update'])->name('complaints.update');
-        Route::get('/complaints', [ComplaintController::class, 'index'])->name('complaints.index');
-        Route::post('/notices', [NoticeController::class, 'store'])->name('notices.store');
-        Route::get('/notices', [NoticeController::class, 'index'])->name('notices.index');
-        Route::put('/notices/{notice}', [NoticeController::class, 'update'])->name('notices.update');
-        Route::delete('/notices/{notice}', [NoticeController::class, 'destroy'])->name('notices.destroy');
+        Route::post('/complaints/{complaint}', [ComplaintController::class, 'update'])->middleware('role:admin')->name('complaints.update');
+        Route::get('/complaints', [ComplaintController::class, 'index'])->middleware('role:admin')->name('complaints.index');
+        Route::post('/notices', [NoticeController::class, 'store'])->middleware('role:admin')->name('notices.store');
+        Route::get('/notices', [NoticeController::class, 'index'])->middleware('role:admin')->name('notices.index');
+        Route::put('/notices/{notice}', [NoticeController::class, 'update'])->middleware('role:admin')->name('notices.update');
+        Route::delete('/notices/{notice}', [NoticeController::class, 'destroy'])->middleware('role:admin')->name('notices.destroy');
         Route::get('/reports', [ReportController::class, 'index'])->middleware('permission:reports,view')->name('reports.index');
         Route::get('/reports/export', [ReportController::class, 'export'])->middleware('permission:reports,export')->name('reports.export');
-        Route::get('/permissions', [PermissionController::class, 'index'])->name('permissions.index');
-        Route::put('/permissions', [PermissionController::class, 'update'])->name('permissions.update');
+        Route::get('/permissions', [PermissionController::class, 'index'])->middleware('role:admin')->name('permissions.index');
+        Route::put('/permissions', [PermissionController::class, 'update'])->middleware('role:admin')->name('permissions.update');
     });
 });

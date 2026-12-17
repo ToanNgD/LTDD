@@ -4,7 +4,7 @@
 
 @section('content')
     @php
-        $roleLabels = ['admin' => 'Quản trị viên', 'employee' => 'Nhân viên', 'kitchen_staff' => 'Nhân viên bếp'];
+        $roleLabels = ['admin' => 'Quản trị viên', 'admin_limited' => 'Admin', 'employee' => 'Nhân viên', 'kitchen_staff' => 'Nhân viên bếp'];
         $moduleLabels = [
             'users' => 'Tài khoản',
             'meals' => 'Suất ăn',
@@ -34,7 +34,7 @@
 
         <div class="alert admin-info-banner mb-4">
             <i class="bi bi-info-circle-fill"></i>
-            <span>Quyền của quản trị viên luôn được giữ đầy đủ để đảm bảo khả năng quản lý hệ thống.</span>
+            <span>Admin phụ mặc định không có quyền. Chỉ quản trị viên thật mới được cấp hoặc thay đổi quyền cho vai trò này.</span>
         </div>
 
         <div class="d-flex justify-content-end mb-3">

@@ -14,7 +14,7 @@ class DashboardController extends Controller
     {
         $user = $request->user();
 
-        if ($user->hasRole('admin')) {
+        if ($user->hasRole('admin', 'admin_limited')) {
             return redirect()->route('admin.dashboard');
         }
         if ($user->hasRole('kitchen_staff')) {
@@ -32,7 +32,11 @@ class DashboardController extends Controller
     public function employeeScreen(Request $request, DashboardService $service, string $screen): View|RedirectResponse
     {
         if ($screen === 'upcoming') {
-            return redirect()->route('employee.screens.show', 'registration');
+            return redirect()->route('employee.screens.show', ['screen' => 'menu', ...$request->only(['date', 'week'])]);
+        }
+
+        if ($screen === 'registration') {
+            $screen = 'menu';
         }
 
         if ($screen === 'transfers') {
@@ -62,6 +66,33 @@ class DashboardController extends Controller
             $request->validate(['status' => ['nullable', 'in:all,registered,checked_in,no_show']]);
         }
         $data = $service->kitchen() + ['screen' => $screen];
+
+        if (in_array($screen, ['menu', 'recent-menus'], true)) {
+            $filters = $request->validate([
+                'status' => ['nullable', 'in:draft,pending,approved,rejected,expired'],
+                'date_from' => ['nullable', 'date_format:Y-m-d'],
+                'date_to' => ['nullable', 'date_format:Y-m-d', $request->filled('date_from') ? 'after_or_equal:date_from' : 'nullable'],
+                'sort' => ['nullable', 'in:date_desc,date_asc,cost_asc,cost_desc'],
+                'page' => ['nullable', 'integer', 'min:1'],
+            ]);
+            [$column, $direction] = match ($filters['sort'] ?? 'date_desc') {
+                'date_asc' => ['serve_date', 'asc'],
+                'cost_asc' => ['estimated_cost', 'asc'],
+                'cost_desc' => ['estimated_cost', 'desc'],
+                default => ['serve_date', 'desc'],
+            };
+            $query = Menu::query();
+            if (! empty($filters['status'])) {
+                $query->where('status', $filters['status']);
+            }
+            if (! empty($filters['date_from'])) {
+                $query->whereDate('serve_date', '>=', $filters['date_from']);
+            }
+            if (! empty($filters['date_to'])) {
+                $query->whereDate('serve_date', '<=', $filters['date_to']);
+            }
+            $data['menus'] = $query->orderBy($column, $direction)->orderBy('id')->paginate(10)->withQueryString();
+        }
 
         if ($screen === 'menu' && $request->filled('edit_date')) {
             $request->validate(['edit_date' => ['required', 'date_format:Y-m-d']]);

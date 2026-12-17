@@ -4,7 +4,7 @@
 
 @section('content')
     @php
-        $roleLabels = ['admin' => 'Quản trị viên', 'employee' => 'Nhân viên', 'kitchen_staff' => 'Nhân viên bếp'];
+        $roleLabels = ['admin' => 'Quản trị viên', 'admin_limited' => 'Admin', 'employee' => 'Nhân viên', 'kitchen_staff' => 'Nhân viên bếp'];
     @endphp
 
     <div class="admin-page" data-list-filter>
@@ -19,10 +19,23 @@
 
         <section class="card admin-panel-card admin-form-panel mb-4">
             <div class="card-header admin-panel-heading">
-                <div><span class="admin-panel-icon"><i class="bi bi-person-plus"></i></span><span><strong>Tạo tài khoản mới</strong><small>Mở biểu mẫu khi cần tạo tài khoản</small></span></div>
+                <div><span class="admin-panel-icon"><i class="bi bi-person-plus"></i></span><span><strong>Tạo tài khoản mới</strong></span></div>
                 <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#create-user-modal">
                     <i class="bi bi-person-add me-1"></i>Tạo tài khoản
                 </button>
+            </div>
+        </section>
+
+        <section class="card admin-panel-card mb-4">
+            <div class="card-body">
+                <form method="POST" action="{{ route('admin.departments.store') }}" class="row g-2 align-items-end">
+                    @csrf
+                    <div class="col-md-8">
+                        <label for="department_name" class="form-label">Thêm phòng ban</label>
+                        <input id="department_name" class="form-control" name="department_name" maxlength="120" placeholder="Nhập tên phòng ban" required>
+                    </div>
+                    <div class="col-md-4"><button class="btn btn-outline-primary" type="submit">Thêm phòng ban</button></div>
+                </form>
             </div>
         </section>
 
@@ -45,14 +58,11 @@
                                 <input id="email" class="form-control" type="email" name="email" value="{{ old('email') }}" autocomplete="email" required>
                             </div>
                             <div class="col-md-6">
-                                <label for="employee_id" class="form-label">Mã nhân viên</label>
-                                <input id="employee_id" class="form-control" name="employee_id" value="{{ old('employee_id') }}" required>
-                            </div>
-                            <div class="col-md-6">
                                 <label for="user_role" class="form-label">Vai trò</label>
                                 <select id="user_role" class="form-select" name="role" required>
                                     <option value="employee" @selected(old('role', 'employee') === 'employee')>Nhân viên</option>
                                     <option value="kitchen_staff" @selected(old('role') === 'kitchen_staff')>Nhân viên bếp</option>
+                                    <option value="admin_limited" @selected(old('role') === 'admin_limited')>Admin</option>
                                 </select>
                             </div>
                             <div class="col-md-6">
@@ -61,9 +71,14 @@
                             </div>
                             <div class="col-md-6">
                                 <label for="department" class="form-label">Phòng ban</label>
-                                <input id="department" class="form-control" name="department" value="{{ old('department') }}">
+                                <select id="department" class="form-select" name="department_id" required>
+                                    <option value="">Chọn phòng ban</option>
+                                    @foreach ($departments as $department)
+                                        <option value="{{ $department->id }}" @selected((string) old('department_id') === (string) $department->id)>{{ $department->name }}</option>
+                                    @endforeach
+                                </select>
                             </div>
-                            <div class="col-12">
+                            <div class="col-md-6">
                                 <label for="phone" class="form-label">Số điện thoại</label>
                                 <input id="phone" class="form-control" name="phone" value="{{ old('phone') }}" autocomplete="tel">
                             </div>
@@ -93,6 +108,7 @@
                             <option value="all" @selected(($filters['role'] ?? 'all') === 'all')>Tất cả vai trò</option>
                             <option value="employee" @selected(($filters['role'] ?? '') === 'employee')>Nhân viên</option>
                             <option value="kitchen_staff" @selected(($filters['role'] ?? '') === 'kitchen_staff')>Nhân viên bếp</option>
+                            <option value="admin_limited" @selected(($filters['role'] ?? '') === 'admin_limited')>Admin</option>
                             <option value="admin" @selected(($filters['role'] ?? '') === 'admin')>Quản trị viên</option>
                         </select>
                     </div>
@@ -158,7 +174,7 @@
                     </tbody>
                 </table>
             </div>
-            <div class="admin-user-pagination">{{ $users->links() }}</div>
+            <div class="admin-user-pagination">{{ $users->links('pagination::bootstrap-5') }}</div>
         </section>
     </div>
 @endsection

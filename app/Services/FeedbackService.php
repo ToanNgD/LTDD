@@ -153,6 +153,6 @@ class FeedbackService
             });
         }
 
-        return $query->latest()->paginate(20)->withQueryString();
+        return $query->latest()->paginate(15)->withQueryString();
     }
 }

@@ -1,203 +1,257 @@
 # QLBA CPC1 — Hệ thống quản lý bếp ăn
 
-Ứng dụng quản lý suất ăn nội bộ được xây dựng bằng **Laravel 13** theo mô hình MVC, sử dụng PHP, Blade, Eloquent và MySQL/MariaDB. Dự án phục vụ ba nhóm người dùng: nhân viên, nhân viên bếp và quản trị viên. Giao diện sử dụng thương hiệu CPC1; nghiệp vụ được xử lý trong các controller, service và model của Laravel.
+Ứng dụng quản lý suất ăn nội bộ, xây dựng bằng Laravel, PHP, Blade và MySQL/MariaDB. Hệ thống có ba giao diện chính: **Nhân viên**, **Bếp** và **Quản trị viên**; hỗ trợ thêm vai trò quản trị có giới hạn quyền (`admin_limited`).
 
-## Chức năng
+## 1. Chức năng chính
 
-### Nhân viên
+| Vai trò | Chức năng |
+| --- | --- |
+| Nhân viên | Xem thực đơn và đăng ký suất ăn trên cùng một trang; xem QR, hủy suất, xem nhật ký; nhượng đích danh/công khai, đăng ký danh sách chờ; gửi góp ý/khiếu nại; xem thông báo và quản lý hồ sơ. |
+| Bếp | Lập thực đơn nhiều ngày theo bảng; nhập CSV/XLSX và xem trước; lưu nháp, gửi duyệt, sửa thực đơn bị từ chối; xem danh sách suất ăn; quét QR/check-in; xử lý phản hồi. |
+| Quản trị viên | Quản lý tài khoản và phân quyền; duyệt/từ chối thực đơn; quản lý thông báo, xử lý khiếu nại; xem và xuất báo cáo suất ăn. |
 
-- Đăng ký hoặc hủy suất ăn theo ngày và ca.
-- Đặt suất ăn cho khách và xem lịch sử đăng ký.
-- Xem thực đơn, thông báo và cập nhật hồ sơ.
-- Gửi góp ý/khiếu nại, đính kèm ảnh và xem phản hồi.
+Hệ thống hiện phục vụ **một ca trưa**. Các thao tác vẫn được kiểm tra quyền, thời hạn và trạng thái ở phía máy chủ.
 
-### Nhân viên bếp
+## 2. Yêu cầu môi trường
 
-- Check-in thủ công bằng mã nhân viên; hỗ trợ xác nhận suất phát sinh và hoàn tác check-in.
-- Theo dõi số liệu, danh sách suất ăn và đánh dấu no-show.
-- Tạo, gửi duyệt thực đơn và quản lý mẫu thực đơn.
+- **PHP 8.3 trở lên**, tương thích với các gói trong `composer.lock`; **Composer 2**.
+- **MySQL hoặc MariaDB**; có thể dùng MySQL của XAMPP.
+- **Node.js 20.19+ hoặc 22.12+** và npm để chạy Vite 8.
+- Các extension PHP: `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `curl`, `dom`, `libxml`, `xml`, `xmlreader`, `zip`. Kiểm thử cần thêm `pdo_sqlite`.
+- Trình duyệt hỗ trợ camera để quét QR. Camera cần được cấp quyền và chạy trên **localhost hoặc HTTPS**.
 
-### Quản trị viên
-
-- Xem tổng quan, quản lý tài khoản và phân quyền.
-- Duyệt/từ chối thực đơn; quản lý thông báo và khiếu nại.
-- Xem, xuất báo cáo suất ăn và điều chỉnh đăng ký ngoài hạn.
-
-Nhận diện khuôn mặt, quản lý nguyên liệu, nhà cung cấp, mua hàng và thanh toán không thuộc phạm vi ứng dụng Laravel hiện tại.
-
-## Công nghệ và yêu cầu
-
-- PHP **8.3 trở lên** và Composer 2.
-- MySQL hoặc MariaDB. Có thể dùng MySQL đi kèm XAMPP.
-- Các extension PHP cần cho Laravel và kết nối cơ sở dữ liệu, đặc biệt `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `curl` và `xml`.
-- Nếu chạy bộ kiểm thử, bật thêm extension `pdo_sqlite`.
-- Node.js/npm chỉ cần khi làm việc với tài nguyên Vite trong `resources/`.
-
-Kiểm tra PHP mà terminal đang sử dụng:
+Kiểm tra trong terminal:
 
 ```powershell
 php -v
+php -m
 composer --version
+node -v
+npm -v
 ```
 
-Nếu dùng XAMPP, đảm bảo PHP CLI đang trỏ tới phiên bản PHP 8.3 trở lên. Nếu lệnh `php` không được nhận diện, thêm thư mục PHP của XAMPP (ví dụ `C:\xampp\php`) vào `PATH`, hoặc gọi trực tiếp `C:\xampp\php\php.exe`.
+Dự án dùng Laravel 13, Bootstrap 5, Vite, OpenSpout để đọc Excel, `qrcode` để tạo QR và `html5-qrcode` để quét QR. Phiên bản cụ thể được khóa trong `composer.lock` và `package-lock.json`.
 
-## Cài đặt và chạy trên Windows/XAMPP
+## 3. Cài đặt lần đầu trên Windows
 
-Mở PowerShell tại thư mục dự án — thư mục chứa file `artisan`.
+Chạy các lệnh bên dưới bằng **PowerShell**, tại thư mục chứa file `artisan`. Nếu dùng XAMPP, bật MySQL trước; Apache chỉ cần khi truy cập phpMyAdmin hoặc chạy ứng dụng qua Apache.
 
-### 1. Cài dependencies và tạo cấu hình local
+### Bước 1 — Cài các thư viện
+
+```powershell
+composer install
+npm ci
+```
+
+Dùng các file lock sẵn có để cài đúng phiên bản. Không cần chạy `composer update` khi chỉ muốn khởi động dự án.
+
+### Bước 2 — Tạo cấu hình môi trường
 
 ```powershell
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-composer install
 php artisan key:generate
 ```
 
-Lệnh kiểm tra trước khi sao chép giúp không ghi đè `.env` đã có. Không đưa `.env` lên GitHub vì file này chứa cấu hình và thông tin kết nối riêng của máy chủ.
+Chỉ tạo `APP_KEY` khi cài mới. Giữ nguyên khóa và file `.env` nếu dự án đã được cấu hình.
 
-### 2. Tạo database MySQL bằng XAMPP
-
-1. Mở XAMPP Control Panel và khởi động **MySQL**.
-2. Mở phpMyAdmin tại `http://localhost/phpmyadmin`.
-3. Tạo một database, ví dụ `meal_db`, với collation `utf8mb4_unicode_ci`.
-4. Mở `.env` và cấu hình thông tin MySQL tương ứng:
+Tạo database `meal_db` trong MySQL/phpMyAdmin, chọn bộ ký tự `utf8mb4`, rồi sửa `.env`:
 
 ```dotenv
+APP_NAME="QLBA CPC1"
+APP_ENV=local
+APP_DEBUG=false
+APP_URL=http://localhost:8000
+APP_TIMEZONE=Asia/Ho_Chi_Minh
+
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_DATABASE=meal_db
 DB_USERNAME=root
 DB_PASSWORD=
+
+MEAL_REGISTRATION_DAYS=7
+MEAL_REGISTRATION_CUTOFF=08:00
 ```
 
-`DB_PASSWORD` để trống chỉ phù hợp với cấu hình XAMPP local mặc định. Hãy dùng tài khoản và mật khẩu riêng khi triển khai lên máy chủ.
+Thay thông tin database theo máy của bạn. Mật khẩu trống chỉ phù hợp khi MySQL local của bạn được cấu hình như vậy.
 
-### 3. Tạo bảng và liên kết lưu trữ
+**Khung đăng ký:** phần xử lý nghiệp vụ hiện giới hạn D−7 đến giờ chốt ngày ăn, nên đặt `MEAL_REGISTRATION_DAYS=7` để giao diện khớp với nghiệp vụ, thay cho giá trị 14 đang có trong `.env.example`. Giờ chốt nghiệp vụ đọc từ bảng `system_settings` với khóa `cutoff_time` (mặc định `08:00`); biến môi trường không thay thế giá trị đã lưu trong bảng này.
+
+### Bước 3 — Tạo các bảng và thư mục lưu trữ
 
 ```powershell
+php artisan config:clear
 php artisan migrate
 php artisan storage:link
 ```
 
-Các bảng được khai báo trong `database/migrations/` và được tạo trong database đã cấu hình; không cần import một file SQL riêng để cài mới. Migration cũng hỗ trợ một số trường hợp database QLBA cũ, vì vậy hãy sao lưu và thử trên bản sao trước khi kết nối database đang có dữ liệu.
+Migration tạo/cập nhật bảng trong database đã cấu hình, gồm cả thông báo, phiên đăng nhập và hàng đợi. Không cần import SQL riêng khi cài mới. Với database có dữ liệu, sao lưu trước khi chạy migration; xem thêm [MIGRATION.md](MIGRATION.md).
 
-### 4. Tạo tài khoản quản trị đầu tiên
+### Bước 4 — Tạo tài khoản quản trị đầu tiên
 
-Migration không tạo tài khoản đăng nhập admin mặc định. Nếu database đã có tài khoản phù hợp thì dùng tài khoản đó; nếu là database mới, chạy:
+Nếu đã có tài khoản quản trị, bỏ qua bước này. Database mới không được tự động cấp admin bởi `DatabaseSeeder`.
+
+Mở Tinker:
 
 ```powershell
 php artisan tinker
 ```
 
-Trong Tinker, tạo admin với mật khẩu mạnh của riêng bạn:
+Nhập đoạn PHP sau và **thay email, mã nhân viên, mật khẩu** trước khi chạy:
 
 ```php
 \App\Models\User::create([
+    'employee_code' => 'ADMIN001',
+    'full_name' => 'Quản trị hệ thống',
     'role' => 'admin',
+    'status' => 'active',
     'email' => 'admin@example.com',
-    'password' => \Illuminate\Support\Facades\Hash::make('ThayBangMatKhauManh'),
-    'name' => 'Quản trị hệ thống',
-    'is_approved' => true,
-    'is_blocked' => false,
+    'password' => \Illuminate\Support\Facades\Hash::make('ThayBangMatKhauRieng'),
 ]);
 ```
 
-Thoát Tinker bằng `exit`, sau đó đăng nhập bằng email và mật khẩu vừa tạo. Không dùng mật khẩu ví dụ này trong môi trường thật. `DatabaseSeeder` hiện tại chỉ tạo tài khoản thử nghiệm, không tạo admin; không dùng tài khoản thử nghiệm trong production.
+Gõ `exit` để thoát. Đăng nhập bằng tài khoản vừa tạo, sau đó dùng giao diện quản trị để tạo tài khoản Bếp/Nhân viên và cấu hình quyền tương ứng.
 
-### 5. Khởi chạy ứng dụng
+`php artisan db:seed` **không bắt buộc**: seeder hiện chỉ tạo nhân viên thử nghiệm `test@example.com` với mật khẩu `password`, không tạo dữ liệu nghiệp vụ đầy đủ. Không dùng tài khoản này trên môi trường công khai; chạy seeder lặp lại có thể trùng email.
 
-```powershell
-php artisan serve
-```
-
-Mở `http://127.0.0.1:8000`. Dừng server bằng `Ctrl+C`.
-
-Nếu triển khai qua Apache thay vì `artisan serve`, document root của VirtualHost phải trỏ tới thư mục `public/`, không trỏ tới thư mục gốc của dự án. Giao diện tải Bootstrap và Bootstrap Icons từ CDN nên cần kết nối Internet để hiển thị đầy đủ.
-
-## Cấu hình thường dùng
-
-Các giá trị mặc định nằm trong `.env.example`:
-
-```dotenv
-MEAL_COST=60000
-MEAL_REGISTRATION_DAYS=14
-MEAL_REGISTRATION_CUTOFF=08:00
-```
-
-Sau khi chỉnh biến môi trường, có thể làm mới cấu hình đã cache bằng:
+### Bước 5 — Build giao diện và chạy web
 
 ```powershell
+npm run build
+php artisan serve --host=127.0.0.1 --port=8000
+```
+
+Mở **[http://localhost:8000](http://localhost:8000)**. Giữ terminal chạy server; dừng bằng `Ctrl+C`.
+
+Bước build là cần thiết vì giao diện QR tải bundle qua Vite, còn `public/build/` không được đưa lên Git. Các file CSS và JavaScript chính trong `public/` được phục vụ trực tiếp. Bootstrap và Bootstrap Icons tải từ CDN nên cần Internet để hiển thị đầy đủ.
+
+## 4. Chạy trong các lần tiếp theo
+
+Bật MySQL, mở terminal tại thư mục dự án:
+
+```powershell
+php artisan serve --port=8000
+```
+
+Khi chỉnh các tài nguyên trong `resources/css/` hoặc `resources/js/`, mở thêm terminal:
+
+```powershell
+npm run dev
+```
+
+Giữ cả hai terminal hoạt động. Nếu chỉ muốn chạy bản build, dùng `npm run build` rồi chạy PHP server. Sau khi dừng Vite, nếu ứng dụng vẫn trỏ tới máy chủ Vite đã tắt, xóa file `public/hot` còn sót và build lại.
+
+Sau khi lấy code mới:
+
+```powershell
+composer install
+npm ci
+php artisan migrate
+npm run build
 php artisan config:clear
+php artisan view:clear
 ```
 
-Đặt lại mật khẩu qua email cần cấu hình SMTP (`MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`). Mặc định `MAIL_MAILER=log` ghi email vào log thay vì gửi tới hộp thư.
+### Tác vụ theo thời gian
 
-Các tác vụ no-show và hết hạn duyệt thực đơn cần Laravel Scheduler. Khi chạy local, mở terminal thứ hai:
+Mở terminal riêng nếu muốn tác vụ đánh dấu no-show chạy định kỳ cả khi không có người mở trang:
 
 ```powershell
 php artisan schedule:work
 ```
 
-Trên server, cấu hình hệ thống gọi `php artisan schedule:run` mỗi phút.
+Lịch hiện tại trong `routes/console.php` chạy `qlba:mark-no-shows` mỗi phút. Hệ thống cũng đồng bộ các trạng thái theo thời gian khi truy cập các trang nghiệp vụ liên quan. Trên máy chủ, dùng lịch hệ điều hành gọi `php artisan schedule:run` mỗi phút.
 
-## Kiểm thử và tài nguyên frontend
+### Email và chuyển tài khoản thử nghiệm
 
-Chạy bộ kiểm thử:
+- Mặc định `MAIL_MAILER=log`: nội dung email được ghi vào `storage/logs/laravel.log`, không gửi tới hộp thư. Cấu hình SMTP trong `.env` nếu cần gửi email khôi phục mật khẩu thật.
+- Khi `APP_ENV=local`, header hỗ trợ chuyển nhanh giữa các tài khoản đang hoạt động có sẵn. Chức năng này không tự tạo tài khoản. Dùng `APP_ENV=production` khi công khai ứng dụng để tắt chức năng chuyển tài khoản local.
 
-```powershell
-php artisan test
-```
-
-Kiểm tra định dạng PHP bằng Pint:
-
-```powershell
-vendor\bin\pint --test
-```
-
-Tài nguyên giao diện Laravel trong `resources/css/` và `resources/js/` được quản lý bằng Vite. Nếu cần build chúng:
-
-```powershell
-npm install
-npm run dev
-```
-
-Hoặc tạo bản build:
-
-```powershell
-npm run build
-```
-
-Các stylesheet của giao diện chính hiện nằm trong `public/css/` và được Laravel phục vụ trực tiếp.
-
-## Cấu trúc dự án
+## 5. Cấu trúc thư mục
 
 ```text
-app/
-├── Http/Controllers/   # Nhận request và trả response/view
-├── Http/Requests/      # Xác thực dữ liệu đầu vào
-├── Http/Middleware/    # Xác thực vai trò và quyền
-├── Models/             # Eloquent models
-└── Services/           # Nghiệp vụ và truy vấn
-database/
-├── migrations/         # Định nghĩa/cập nhật cấu trúc bảng
-├── factories/
-└── seeders/
-resources/views/         # Giao diện Blade
-public/css/              # Theme và CSS ứng dụng
-public/images/           # Logo và hình ảnh tĩnh
-routes/web.php           # Các route theo vai trò
-tests/                   # Unit và feature tests
-legacy/                  # Mã nguồn cũ để tham khảo
+BTL_PHP_CPC1/
+├── app/
+│   ├── Console/Commands/       # Lệnh Artisan: no-show, đồng bộ hạn duyệt...
+│   ├── Http/
+│   │   ├── Controllers/        # Nhận request, gọi service, trả view/redirect
+│   │   ├── Middleware/         # Kiểm tra đăng nhập, vai trò và quyền
+│   │   └── Requests/           # Validate dữ liệu biểu mẫu
+│   ├── Mail/                   # Email của hệ thống
+│   ├── Models/                 # Eloquent models và quan hệ dữ liệu
+│   ├── Providers/              # Khởi tạo dịch vụ, cấu hình dùng chung
+│   └── Services/               # Nghiệp vụ thực đơn, suất ăn, QR, nhượng suất...
+├── bootstrap/                 # Khởi tạo Laravel và cấu hình middleware
+├── config/                    # Cấu hình ứng dụng, database, mail, qlba...
+├── database/
+│   ├── factories/             # Dữ liệu mẫu cho kiểm thử
+│   ├── migrations/            # Lịch sử tạo/cập nhật cấu trúc database
+│   └── seeders/               # Khởi tạo dữ liệu thử nghiệm
+├── public/                    # Document root khi chạy web
+│   ├── build/                 # Bundle Vite sinh ra sau npm run build
+│   ├── css/                   # CSS chung, admin, portal, responsive...
+│   ├── images/                # Logo và ảnh tĩnh
+│   └── js/                    # JS sidebar, toast, bộ lọc, nhập thực đơn...
+├── resources/
+│   ├── css/                   # CSS nguồn do Vite xử lý
+│   ├── js/                    # JS nguồn, gồm qr.js tạo/quét QR
+│   └── views/                 # Các giao diện Blade
+│       ├── layouts/           # Khung trang, header, sidebar, footer, toast
+│       ├── dashboard/         # Giao diện tổng quan và màn hình theo vai trò
+│       ├── auth/              # Đăng nhập, khôi phục mật khẩu
+│       ├── admin/             # Tài khoản, phân quyền, thông báo, khiếu nại
+│       ├── meals/             # Nhượng suất, danh sách chờ, nhật ký suất ăn
+│       ├── menus/             # Form lập thực đơn và xem trước nhập tệp
+│       ├── notifications/     # Danh sách thông báo
+│       ├── profile/           # Hồ sơ tài khoản
+│       └── reports/           # Báo cáo
+├── routes/
+│   ├── web.php                # Route web và phân quyền theo vai trò
+│   └── console.php            # Lệnh console và lịch tác vụ
+├── storage/                   # Log, cache, session và file tải lên
+├── tests/                     # Kiểm thử Feature/Unit
+├── vendor/                    # Thư viện PHP do Composer cài
+├── node_modules/              # Thư viện JavaScript do npm cài
+├── .env.example               # Mẫu cấu hình, không chứa bí mật thật
+├── artisan                    # CLI Laravel
+├── composer.json / .lock      # Thư viện PHP và phiên bản đã khóa
+├── package.json               # Thư viện JS và lệnh frontend
+├── package-lock.json          # Phiên bản JS đã khóa
+├── phpunit.xml                # Cấu hình kiểm thử
+└── vite.config.js             # Cấu hình build frontend
 ```
 
-## Lưu ý database và triển khai
+Luồng xử lý chính: **Route → Middleware → Controller/Form Request → Service → Model → Blade/Response**. Các màn Nhân viên và Bếp hiện được điều phối bởi `DashboardController`; nghiệp vụ được đặt trong các service tương ứng để tái sử dụng.
 
-- Sao lưu database trước khi chạy migration trên dữ liệu QLBA hiện có; xem thêm [MIGRATION.md](MIGRATION.md) về phạm vi tương thích.
-- **Không chạy `php artisan migrate:fresh` hoặc `php artisan db:wipe` trên database có dữ liệu cần giữ**; các lệnh này xóa bảng/dữ liệu.
-- Dùng `php artisan migrate:status` để xem trạng thái migration.
-- Không commit `.env`, thông tin đăng nhập, log, file upload hoặc database local.
-- Khi triển khai production, đặt `APP_DEBUG=false`, dùng HTTPS, mật khẩu mạnh và cấu hình SMTP phù hợp.
+## 6. Kiểm thử và định dạng code
 
-Thư mục `legacy/` chỉ là tài liệu/mã nguồn tham khảo; ứng dụng chạy từ project Laravel hiện tại. Các API cũ không được đảm bảo tương thích với route Laravel.
+```powershell
+# Chạy toàn bộ kiểm thử
+php artisan test --compact
+
+# Chỉ chạy các luồng thực đơn và nghiệp vụ liên quan
+php artisan test --compact tests/Feature/MenuBatchTest.php tests/Feature/ErdWorkflowTest.php
+
+# Định dạng các file PHP đang thay đổi
+vendor/bin/pint --dirty --format agent
+```
+
+`phpunit.xml` cấu hình SQLite trong bộ nhớ (`:memory:`), không dùng database MySQL đang chạy ứng dụng. Bật extension `pdo_sqlite` trước khi chạy kiểm thử.
+
+## 7. Lỗi thường gặp
+
+| Hiện tượng | Cách kiểm tra/xử lý |
+| --- | --- |
+| Terminal không nhận `php` hoặc `composer` | Kiểm tra PATH; với XAMPP, trỏ tới thư mục PHP đúng phiên bản. |
+| Không kết nối được database | Bật MySQL, kiểm tra `DB_HOST`, cổng, tên database và thông tin đăng nhập; chạy `php artisan config:clear`. |
+| Thiếu bảng như `notifications` hoặc `sessions` | Kiểm tra đang trỏ đúng database, chạy `php artisan migrate` và xem `php artisan migrate:status`. |
+| Thiếu `vendor/autoload.php` | Chạy `composer install`. |
+| Không tìm thấy Vite manifest hoặc QR không tải | Chạy `npm ci` rồi `npm run build`, hoặc giữ `npm run dev` hoạt động. |
+| Giao diện chưa cập nhật | Nhấn `Ctrl+F5`, chạy `php artisan view:clear`; nếu sửa tài nguyên Vite thì build lại. |
+| Không mở được camera | Dùng localhost hoặc HTTPS, cấp quyền camera và kiểm tra thiết bị có đang bị ứng dụng khác sử dụng. |
+| Không thấy email đặt lại mật khẩu | Với mailer `log`, xem `storage/logs/laravel.log`; muốn gửi email thật cần SMTP. |
+| HTTP 429 khi đăng nhập | Hệ thống giới hạn số lần thử; chờ hết thời gian giới hạn rồi thử lại, không gửi liên tiếp. |
+| Cổng 8000 đang được sử dụng | Chạy `php artisan serve --port=8001` và truy cập đúng cổng. |
+
+Khi chạy qua Apache/Nginx, document root phải trỏ tới **`public/`**. Giữ `.env`, file upload và log ngoài Git; không chạy `migrate:fresh`/`db:wipe` trên database có dữ liệu cần giữ. Khi công khai ứng dụng, dùng HTTPS, `APP_ENV=production`, `APP_DEBUG=false` và thông tin đăng nhập riêng.

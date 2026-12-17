@@ -120,6 +120,6 @@
                 <div class="admin-empty-state"><i class="bi bi-chat-square-heart"></i><strong>Chưa có khiếu nại</strong><span>Phản ánh mới của nhân viên sẽ xuất hiện tại đây.</span></div>
             @endforelse
         </div>
-        <div class="admin-pagination mt-4">{{ $complaints->links() }}</div>
+        <div class="admin-pagination mt-4">{{ $complaints->links('pagination::bootstrap-5') }}</div>
     </div>
 @endsection

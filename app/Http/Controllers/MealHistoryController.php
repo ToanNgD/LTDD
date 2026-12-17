@@ -68,7 +68,7 @@ class MealHistoryController extends Controller
             });
         }
 
-        $history = $query->orderByDesc('created_at')->paginate(30)->withQueryString();
+        $history = $query->orderByDesc('created_at')->paginate(15)->withQueryString();
         $mealIds = $history->getCollection()
             ->whereIn('entity_type', ['meal_registration', 'meal_checkin'])
             ->pluck('entity_id')

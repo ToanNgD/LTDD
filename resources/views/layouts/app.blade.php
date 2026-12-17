@@ -25,7 +25,7 @@
     <link href="{{ asset('css/admin-modules.css') }}?v={{ filemtime(public_path('css/admin-modules.css')) }}" rel="stylesheet">
     <link href="{{ asset('css/responsive.css') }}?v={{ filemtime(public_path('css/responsive.css')) }}" rel="stylesheet">
 </head>
-<body class="{{ $currentUser ? 'has-role-sidebar' : '' }} {{ $currentUser && ! $currentUser->hasRole('admin', 'kitchen_staff') ? 'employee-interface' : '' }}">
+<body class="{{ $currentUser ? 'has-role-sidebar' : '' }} {{ $currentUser && ! $currentUser->hasRole('admin', 'admin_limited', 'kitchen_staff') ? 'employee-interface' : '' }}">
 <nav class="navbar navbar-expand-lg navbar-light fixed-top app-navbar">
     <div class="container-fluid px-3 px-lg-4">
         <a class="navbar-brand app-brand fw-bold d-flex align-items-center" href="{{ auth()->check() ? route('dashboard') : route('home') }}">
@@ -114,7 +114,7 @@
 
 @php
     $hasSidebar = (bool) $currentUser;
-    $sidebarRole = $currentUser?->hasRole('admin')
+    $sidebarRole = $currentUser?->hasRole('admin', 'admin_limited')
         ? 'admin'
         : ($currentUser?->hasRole('kitchen_staff') ? 'kitchen' : 'employee');
     $sidebarTitle = match ($sidebarRole) {
@@ -160,7 +160,6 @@
                     <span class="app-sidebar-group-label">Vận hành</span>
                     <a class="nav-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}" href="{{ route('admin.users.index') }}" title="Quản lý tài khoản"><i class="bi bi-people"></i><span class="app-sidebar-label">Quản lý tài khoản</span></a>
                     <a class="nav-link {{ request()->routeIs('admin.menu-approvals') ? 'active' : '' }}" href="{{ route('admin.menu-approvals') }}" title="Duyệt thực đơn"><i class="bi bi-calendar2-check"></i><span class="app-sidebar-label">Duyệt thực đơn</span></a>
-                    <a class="nav-link {{ request()->routeIs('admin.meals.override.form') ? 'active' : '' }}" href="{{ route('admin.meals.override.form') }}" title="Điều chỉnh suất ăn"><i class="bi bi-sliders"></i><span class="app-sidebar-label">Điều chỉnh suất ăn</span></a>
                     <a class="nav-link {{ request()->routeIs('admin.reports.*') ? 'active' : '' }}" href="{{ route('admin.reports.index') }}" title="Báo cáo suất ăn"><i class="bi bi-bar-chart"></i><span class="app-sidebar-label">Báo cáo suất ăn</span></a>
                     <a class="nav-link {{ request()->routeIs('admin.complaints.*') ? 'active' : '' }}" href="{{ route('admin.complaints.index') }}" title="Khiếu nại"><i class="bi bi-chat-square-text"></i><span class="app-sidebar-label">Khiếu nại</span></a>
                     <span class="app-sidebar-group-label">Thiết lập</span>
@@ -182,8 +181,7 @@
                     <a class="nav-link {{ request()->routeIs('employee.dashboard') ? 'active' : '' }}" href="{{ route('employee.dashboard') }}" title="Tổng quan"><i class="bi bi-grid-1x2"></i><span class="app-sidebar-label">Tổng quan</span></a>
                     <a class="nav-link {{ request()->routeIs('profile.*') ? 'active' : '' }}" href="{{ route('profile.edit') }}" title="Hồ sơ của tôi"><i class="bi bi-person-vcard"></i><span class="app-sidebar-label">Hồ sơ của tôi</span></a>
                     <span class="app-sidebar-group-label">Suất ăn</span>
-                    <a class="nav-link {{ request()->route('screen') === 'menu' ? 'active' : '' }}" href="{{ route('employee.screens.show', 'menu') }}" title="Thực đơn"><i class="bi bi-journal-richtext"></i><span class="app-sidebar-label">Thực đơn</span></a>
-                    <a class="nav-link {{ request()->route('screen') === 'registration' ? 'active' : '' }}" href="{{ route('employee.screens.show', 'registration') }}" title="Đăng ký suất ăn"><i class="bi bi-calendar-plus"></i><span class="app-sidebar-label">Đăng ký suất ăn</span></a>
+                    <a class="nav-link {{ in_array(request()->route('screen'), ['menu', 'registration'], true) ? 'active' : '' }}" href="{{ route('employee.screens.show', 'menu') }}" title="Thực đơn và đăng ký suất ăn"><i class="bi bi-journal-richtext"></i><span class="app-sidebar-label">Thực đơn</span></a>
                     <a class="nav-link {{ request()->routeIs('employee.transfers.*') || request()->routeIs('employee.waitlist.*') || request()->route('screen') === 'transfers' ? 'active' : '' }}" href="{{ route('employee.transfers.index') }}" title="Nhượng suất ăn"><i class="bi bi-arrow-left-right"></i><span class="app-sidebar-label">Nhượng suất & chờ</span></a>
                     <a class="nav-link {{ request()->routeIs('employee.meals.history') ? 'active' : '' }}" href="{{ route('employee.meals.history') }}" title="Nhật ký suất ăn"><i class="bi bi-clock-history"></i><span class="app-sidebar-label">Nhật ký suất ăn</span></a>
                     <span class="app-sidebar-group-label">Thông tin & hỗ trợ</span>

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Mail\PasswordResetCodeMail;
+use App\Models\Department;
 use App\Models\Menu;
 use App\Models\Notice;
 use App\Models\PasswordResetCode;
@@ -43,12 +44,16 @@ class QLBAWorkflowTest extends TestCase
     public function test_accounts_are_created_by_admin_and_self_registration_is_unavailable(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
+        $department = Department::create(['name' => 'Hành chính', 'code' => 'DEPT-HC']);
         $this->get('/register')->assertNotFound();
 
-        $this->actingAs($admin)->post(route('admin.users.store'), ['role' => 'employee', 'employee_id' => 'NV-NEW-001', 'full_name' => 'Nhân viên mới', 'email' => 'new@example.test', 'department' => 'Hành chính', 'password' => 'password-123'])->assertSessionHasNoErrors();
+        $this->actingAs($admin)->post(route('admin.users.store'), ['role' => 'employee', 'full_name' => 'Nhân viên mới', 'email' => 'new@example.test', 'department_id' => $department->id, 'password' => 'password-123'])->assertSessionHasNoErrors();
 
-        $this->assertDatabaseHas('users', ['employee_code' => 'NV-NEW-001', 'full_name' => 'Nhân viên mới', 'status' => 'active']);
-        $this->assertDatabaseHas('departments', ['name' => 'Hành chính']);
+        $this->assertDatabaseHas('users', ['employee_code' => 'HC000001', 'full_name' => 'Nhân viên mới', 'status' => 'active', 'department_id' => $department->id]);
+
+        $this->post(route('admin.users.store'), ['role' => 'employee', 'full_name' => 'Nhân viên mới 2', 'email' => 'new2@example.test', 'department_id' => $department->id, 'password' => 'password-123'])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('users', ['employee_code' => 'HC000002', 'full_name' => 'Nhân viên mới 2', 'department_id' => $department->id]);
     }
 
     public function test_employee_cannot_open_admin_dashboard(): void

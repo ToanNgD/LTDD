@@ -43,11 +43,13 @@ class DashboardService
                 'noShow' => (int) ($monthlyCounts['no_show'] ?? 0),
                 'cancelled' => (int) ($monthlyCounts['cancelled'] ?? 0),
             ],
-            'menus' => Menu::whereBetween('serve_date', [$menuStart->toDateString(), $menuEnd->toDateString()])
+            'menus' => Menu::whereDate('serve_date', '>=', $menuStart->toDateString())
+                ->whereDate('serve_date', '<=', $menuEnd->toDateString())
                 ->where('status', Menu::STATUS_APPROVED)
                 ->orderBy('serve_date')->get(),
             'menuRangeStart' => $menuStart,
             'menuRangeEnd' => $menuEnd,
+            'registrationCutoff' => SystemSetting::getValue('cutoff_time', '08:00'),
             'meals' => MealRegistration::where('user_id', $user->id)
                 ->whereDate('serve_date', '>=', $today)
                 ->whereIn('status', [MealRegistration::STATUS_REGISTERED, MealRegistration::STATUS_CHECKED_IN])

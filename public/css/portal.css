@@ -762,3 +762,26 @@ button.employee-week-day:hover {
     font-size: .74rem;
     font-weight: 700;
 }
+
+/* Transfer workspace */
+.meal-transfer-page .transfer-layout { align-items: stretch; }
+.meal-transfer-page .portal-panel { overflow: hidden; }
+.meal-transfer-page .portal-panel-heading { padding: 14px 18px; }
+.meal-transfer-page .card-body { padding: 16px 18px; }
+.meal-transfer-page .transfer-count { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; padding: 2px 6px; margin-left: 5px; border-radius: 6px; background: #edf3ff; color: #315cc5; font-size: .7rem; }
+.meal-transfer-page .transfer-meal-row { padding: 12px; margin-bottom: 10px; border: 1px solid #e2e9f3; border-radius: 10px; background: #fafcff; }
+.meal-transfer-page .transfer-meal-row:last-child { margin-bottom: 0; }
+.meal-transfer-page .form-label { margin-bottom: 5px; font-size: .75rem; color: #53657c; }
+.meal-transfer-page .form-control,.meal-transfer-page .form-select { min-height: 34px; padding: 6px 10px; font-size: .8rem; }
+.meal-transfer-page .btn { padding: 6px 10px; font-size: .78rem; white-space: nowrap; }
+.meal-transfer-page .transfer-join-form { padding: 12px; border-radius: 10px; background: #f3f7ff; }
+.meal-transfer-page .portal-empty-state { min-height: 100px; font-size: .82rem; }
+.meal-transfer-page .portal-panel-heading small { font-size: .72rem; }
+@media (max-width: 767px) { .meal-transfer-page .transfer-meal-row .btn { margin-top: 4px; } }
+.transfer-flow-guide { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.transfer-flow-guide > div { padding:14px 18px; border:1px solid #dce6f5; border-radius:12px; background:#f4f8ff; }
+.transfer-flow-step { display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; margin-right:8px; border-radius:50%; background:#2563eb; color:white; font-size:.75rem; }
+.transfer-flow-guide strong { font-size:.85rem; }
+.transfer-flow-guide p { margin:6px 0 0 32px; color:#5d6e85; font-size:.78rem; }
+.meal-transfer-page .transfer-rule { padding:10px 12px; border-left:3px solid #89a9e9; background:#f7f9fd; color:#5d6e85; font-size:.76rem; line-height:1.6; }
+@media(max-width:767px) { .transfer-flow-guide { grid-template-columns:1fr; } }

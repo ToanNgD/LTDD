@@ -20,6 +20,8 @@ class User extends Authenticatable
 
     public const ROLE_ADMIN = 'admin';
 
+    public const ROLE_ADMIN_LIMITED = 'admin_limited';
+
     public const STATUS_ACTIVE = 'active';
 
     public const STATUS_LOCKED = 'locked';

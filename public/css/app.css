@@ -11,6 +11,15 @@
 
 .menu-create-actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
 .menu-create-actions .btn { padding: .7rem 1.1rem; }
+.kitchen-menu-filters { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; }
+.kitchen-menu-filters > div { flex: 1 1 160px; min-width: 0; }
+.kitchen-menu-filters > div:last-child { flex: 0 0 auto; }
+.kitchen-menu-table { min-width: 850px; }
+.kitchen-menu-table th, .kitchen-menu-table td { padding: 1rem; }
+.kitchen-menu-table td:nth-child(2) { min-width: 260px; max-width: 500px; overflow-wrap: anywhere; }
+.kitchen-menu-pagination { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+.kitchen-menu-pagination nav { margin-left: auto; }
+.kitchen-menu-pagination .pagination { margin-bottom: 0; }
 .menu-batch-modal .modal-dialog { max-width: 1240px; }
 .menu-batch-modal .modal-body { padding: 0; }
 .menu-batch-toolbar { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; justify-content: space-between; padding: 1.25rem; }

@@ -7,12 +7,11 @@
         $user = auth()->user();
         $displayName = $user->full_name ?: $user->email;
         $employeeCode = $user->employee_code ?: 'Chưa cập nhật mã NV';
-        $cutoffTime = config('qlba.meal_registration_cutoff', '08:00');
+        $cutoffTime = $registrationCutoff;
         $regDays = (int) config('qlba.meal_registration_days', 7);
         $employeePageTitles = [
             'overview' => 'Tổng quan',
-            'menu' => 'Thực đơn',
-            'registration' => 'Đăng ký suất ăn',
+            'menu' => 'Thực đơn & đăng ký suất ăn',
             'complaints' => 'Góp ý / khiếu nại',
             'notices' => 'Thông báo bảng tin',
             'transfers' => 'Nhượng suất & chờ',
@@ -224,6 +223,8 @@
                                 @php
                                     $menuDate = $menu->serve_date;
                                     $dateStr = $menuDate->toDateString();
+                                    $existingMeal = $meals->first(fn ($meal) => $meal->serve_date->toDateString() === $dateStr);
+                                    $canRegister = $dateStr <= $maxRegDate && now()->lte($menuDate->copy()->setTimeFromTimeString($cutoffTime));
                                 @endphp
                                 <div class="menu-day-panel {{ $loop->first ? '' : 'd-none' }}" data-menu-panel="{{ $dateStr }}">
                                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -233,10 +234,17 @@
                                                 {{ $menuStatusLabels[$menu->status] ?? $menu->status }}
                                             </span>
                                         </div>
-                                        @if ($menuDate->lte(today()->addDays($regDays)))
-                                            <a class="btn btn-sm btn-outline-primary" href="{{ route('employee.screens.show', ['screen' => 'registration', 'date' => $dateStr]) }}">
-                                                <i class="bi bi-calendar-plus me-1"></i>Đăng ký ngày này
-                                            </a>
+                                        @if ($existingMeal)
+                                            <a class="btn btn-sm btn-outline-success" href="#upcoming-meals">{{ $existingMeal->status === 'checked_in' ? 'Đã check-in' : 'Đã đăng ký · Xem suất ăn' }}</a>
+                                        @elseif ($canRegister)
+                                            <form method="POST" action="{{ route('employee.meals.store') }}">
+                                                @csrf
+                                                <input type="hidden" name="meal_date" value="{{ $dateStr }}">
+                                                <input type="hidden" name="meal_type" value="lunch">
+                                                <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-calendar-plus me-1"></i>Đăng ký ngày này</button>
+                                            </form>
+                                        @else
+                                            <span class="text-muted small">{{ $dateStr > $maxRegDate ? 'Chưa mở đăng ký' : 'Đã hết hạn đăng ký' }}</span>
                                         @endif
                                     </div>
 
@@ -385,7 +393,7 @@
             </div>
 
             <aside class="col-12 d-flex flex-column gap-4">
-                @if ($screen === 'registration')
+                @if ($screen === 'menu')
                 <section class="card portal-panel mb-4" id="upcoming-meals" data-list-filter>
                     <div class="card-header portal-panel-heading">
                         <div class="portal-panel-heading-title">
@@ -472,7 +480,7 @@
                                 <div class="modal-body row g-3">
                                     <div class="col-sm-6">
                                         <label for="meal_date" class="form-label">Ngày ăn</label>
-                                        <input id="meal_date" type="date" name="meal_date" class="form-control" min="{{ today()->toDateString() }}" max="{{ $maxRegDate }}" value="{{ old('meal_date', request()->query('date', $defaultRegDate)) }}" required>
+                                        <input id="meal_date" type="date" name="meal_date" class="form-control" min="{{ $defaultRegDate }}" max="{{ $maxRegDate }}" value="{{ old('meal_date', $defaultRegDate) }}" required>
                                     </div>
                                     <div class="col-sm-6">
                                         <label for="meal_type" class="form-label">Ca ăn</label>
@@ -568,7 +576,7 @@
 </script>
 @endpush
 
-@if ($screen === 'registration')
+@if ($screen === 'menu')
     @push('scripts')
         @vite('resources/js/qr.js')
     @endpush

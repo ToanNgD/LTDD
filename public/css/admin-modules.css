@@ -26,8 +26,11 @@
 }
 
 .admin-user-pagination {
+    display: flex;
+    justify-content: flex-end;
     padding: .9rem 1.1rem;
     border-top: 1px solid #e8eef7;
+    background: #fbfdff;
 }
 
 .admin-user-pagination .pagination { justify-content: flex-end; margin-bottom: 0; }
@@ -167,9 +170,25 @@
 }
 
 .admin-notice-form .form-text { font-size: .7rem; }
-.admin-pagination .pagination { justify-content: center; }
-.admin-pagination .page-link { border-color: #d9e3f1; color: #1d4ed8; }
-.admin-pagination .active > .page-link { border-color: #1d4ed8; background: #1d4ed8; color: #fff; }
+.admin-pagination {
+    display: flex;
+    justify-content: flex-end;
+    padding: .9rem 1.1rem;
+    border-top: 1px solid #e8eef7;
+    background: #fbfdff;
+}
+.admin-pagination .pagination,
+.admin-user-pagination .pagination { justify-content: flex-end; margin-bottom: 0; }
+.admin-pagination .page-link,
+.admin-user-pagination .page-link {
+    border-color: #d9e3f1;
+    color: #1d4ed8;
+    font-weight: 600;
+}
+.admin-pagination .page-link:hover,
+.admin-user-pagination .page-link:hover { background: #edf4ff; }
+.admin-pagination .active > .page-link,
+.admin-user-pagination .active > .page-link { border-color: #1d4ed8; background: #1d4ed8; color: #fff; }
 
 .admin-complaint-list {
     display: flex;
@@ -261,6 +280,81 @@
 .admin-report-success { color: #15803d; }
 .admin-report-danger { color: #b91c1c; }
 
+.report-share-track {
+    display: flex;
+    height: 18px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #edf2f8;
+}
+
+.report-share-registered { background: #2563eb; }
+.report-share-cancelled { background: #ef4444; }
+.report-share-transferred { background: #8b5cf6; }
+
+.report-share-legend,
+.report-chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .65rem 1rem;
+    margin-top: 1rem;
+    color: #52657e;
+    font-size: .76rem;
+}
+
+.report-legend-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: .35rem;
+    border-radius: 50%;
+}
+
+.report-timeline-chart {
+    display: flex;
+    min-height: 190px;
+    gap: .45rem;
+    overflow-x: auto;
+    padding: .5rem .1rem 0;
+}
+
+.report-timeline-column {
+    display: flex;
+    flex: 1 0 30px;
+    min-width: 30px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .35rem;
+}
+
+.report-timeline-bars {
+    display: flex;
+    width: 100%;
+    height: 150px;
+    align-items: flex-end;
+    gap: 2px;
+    border-bottom: 1px solid #d9e3f1;
+}
+
+.report-bar {
+    flex: 1 1 0;
+    min-width: 3px;
+    min-height: 3px;
+    border-radius: 3px 3px 0 0;
+}
+
+.report-bar-registered { background: #2563eb; }
+.report-bar-checkin { background: #16a34a; }
+.report-bar-noshow { background: #f59e0b; }
+.report-bar-cancelled { background: #94a3b8; }
+
+.report-timeline-label {
+    color: #60758f;
+    font-size: .65rem;
+    white-space: nowrap;
+}
+
 .admin-report-footnote {
     padding: .7rem 1rem;
     border-top: 1px solid #e8eef7;
@@ -268,3 +362,24 @@
     font-size: .72rem;
 }
 
+.report-filter-grid { display:flex; flex-wrap:wrap; gap:12px; align-items:end; }
+.report-filter-field { flex:1 1 150px; min-width:0; }
+.report-filter-actions { display:flex; gap:6px; margin-left:auto; }
+.admin-report-filter .form-label { font-size:.75rem; margin-bottom:4px; }
+.admin-report-filter .form-control,.admin-report-filter .form-select { font-size:.8rem; min-height:34px; padding:6px 10px; }
+.admin-report-filter .btn,.admin-user-filters .btn,.list-filter-bar .btn { width:auto!important; min-height:32px; padding:5px 10px; font-size:.78rem; flex-grow:0!important; }
+.admin-user-filters .d-flex:has(.btn),.list-filter-bar > :has(> .btn) { margin-left:auto; justify-content:flex-end; }
+.admin-report-kpis { grid-template-columns:repeat(6,minmax(0,1fr)); gap:10px; }
+.admin-report-kpis .admin-kpi-card { padding:12px; min-height:80px; gap:10px; }
+.admin-report-kpis .admin-kpi-icon { width:36px; height:36px; flex:0 0 36px; font-size:18px; }
+.admin-report-kpis .admin-kpi-label { font-size:.72rem; }
+.admin-report-kpis .admin-kpi-value { font-size:1.45rem; }
+.report-pie { width:160px; height:160px; border-radius:50%; margin:0 auto; }
+.report-share-legend { justify-content:center; }
+.report-timeline-chart { width:100%; max-width:100%; min-height:180px; }
+.report-timeline-column { min-width:0; flex:1 1 0; }
+.report-timeline-bars { justify-content:center; }
+.report-bar { min-width:0; max-width:18px; min-height:0; }
+.report-timeline-label { font-size:.55rem; writing-mode:vertical-rl; }
+@media (max-width:1100px) { .admin-report-kpis { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media (max-width:575px) { .admin-report-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } .report-filter-field { flex-basis:40%; } }

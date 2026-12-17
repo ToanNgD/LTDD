@@ -7,6 +7,7 @@
         $displayName = $user->full_name ?: $user->email;
         $roleLabels = [
             'admin' => 'Quản trị viên',
+            'admin_limited' => 'Admin',
             'kitchen_staff' => 'Nhân viên bếp',
             'employee' => 'Nhân viên',
             'student' => 'Nhân viên',
