@@ -10,7 +10,7 @@
         $actionLabels = [
             'registered' => 'Đăng ký',
             'cancelled' => 'Hủy suất',
-            'edited' => 'Hoàn tác check-in',
+            'edited' => 'Cấp lại mã QR',
             'checked_in' => 'Đã check-in',
             'no_show' => 'No-show',
             'transferred' => 'Nhận suất nhượng',
@@ -20,7 +20,7 @@
             'none' => 'Chưa có',
             'registered' => 'Đã đăng ký',
             'checked_in' => 'Đã check-in',
-            'no_show' => 'Vắng mặt',
+            'no_show' => 'No-show',
             'cancelled' => 'Đã hủy',
             'transferred' => 'Đã nhượng',
         ];
@@ -55,6 +55,46 @@
                 </a>
             </div>
         </header>
+
+        {{-- UC-4.3: lịch suất ăn theo tháng với trạng thái; xem QR hiện tại (không tự cấp lại), cấp lại khi mất/lộ, hủy hoặc đổi ngày. --}}
+        <section class="card portal-panel mb-4" aria-label="Lịch suất ăn của tôi">
+            <div class="card-header portal-panel-heading">
+                <div class="portal-panel-heading-title">
+                    <span class="portal-panel-icon"><i class="bi bi-calendar3"></i></span>
+                    <span><strong>Lịch suất ăn tháng {{ $month->format('m/Y') }}</strong><small>Đã đăng ký, Đã hủy, Đã nhượng, Đã check-in, No-show</small></span>
+                </div>
+                <div class="d-flex gap-2">
+                    <a class="btn btn-sm btn-outline-secondary" href="{{ route('employee.meals.history', ['month' => $month->copy()->subMonth()->format('Y-m')]) }}"><i class="bi bi-chevron-left"></i></a>
+                    <a class="btn btn-sm btn-outline-primary" href="{{ route('employee.meals.history') }}">Tháng này</a>
+                    <a class="btn btn-sm btn-outline-secondary" href="{{ route('employee.meals.history', ['month' => $month->copy()->addMonth()->format('Y-m')]) }}"><i class="bi bi-chevron-right"></i></a>
+                </div>
+            </div>
+            <div class="card-body">
+                @if ($calendarMeals->isEmpty())
+                    <div class="portal-empty-state py-3"><i class="bi bi-calendar-x"></i><span>Chưa có suất ăn trong tháng này.</span></div>
+                @else
+                    <div class="table-responsive">
+                        <table class="table portal-table align-middle mb-0">
+                            <thead><tr><th>Thứ, ngày</th><th>Trạng thái</th><th>Nguồn</th><th class="text-end">Thao tác</th></tr></thead>
+                            <tbody>
+                            @foreach ($calendarMeals as $date => $dayMeals)
+                                @foreach ($dayMeals as $meal)
+                                    <tr>
+                                        <td class="fw-semibold">{{ $meal->serve_date->translatedFormat('l, d/m/Y') }}</td>
+                                        <td><span class="badge rounded-pill {{ $statusClasses[$meal->status] ?? 'text-bg-secondary' }}">{{ $statusLabels[$meal->status] ?? $meal->status }}</span>
+                                            @if ($meal->checkin?->checked_at)<small class="d-block text-muted">Nhận lúc {{ $meal->checkin->checked_at->format('H:i') }}{{ $meal->checkin->is_override ? ' (ghi đè)' : '' }}</small>@endif
+                                        </td>
+                                        <td class="small">{{ $meal->source === 'transfer' ? 'Nhận từ nhượng suất' : 'Tự đăng ký' }}</td>
+                                        <td class="text-end">@include('meals.partials.meal-actions', ['meal' => $meal, 'prefix' => 'history'])</td>
+                                    </tr>
+                                @endforeach
+                            @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </div>
+        </section>
 
         <form class="list-filter-bar list-filter-bar--history card portal-panel mb-3" method="GET" action="{{ route('employee.meals.history') }}">
             <div class="flex-grow-1">
@@ -149,3 +189,7 @@
         @endif
     </div>
 @endsection
+
+@push('scripts')
+    @vite('resources/js/qr.js')
+@endpush

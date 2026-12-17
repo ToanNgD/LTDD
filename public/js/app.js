@@ -94,3 +94,37 @@
                 window.localStorage.setItem(storageKey, String(collapsed));
             });
         })();
+
+// Menu bên trái: mở/đóng từng nhóm và ghi nhớ lựa chọn trên trình duyệt này.
+(() => {
+    document.querySelectorAll('[data-sidebar-group]').forEach((group) => {
+        const toggle = group.querySelector('[data-sidebar-group-toggle]');
+        if (!toggle) return;
+        const storageKey = `qlba-sidebar-group-${group.dataset.sidebarGroup}`;
+        const setOpen = (open) => {
+            group.classList.toggle('is-open', open);
+            toggle.setAttribute('aria-expanded', String(open));
+        };
+
+        // Nhóm chứa trang đang mở luôn mở; nhóm khác theo lựa chọn đã lưu.
+        if (group.dataset.hasActive !== '1') {
+            try {
+                const saved = window.localStorage.getItem(storageKey);
+                if (saved !== null) setOpen(saved === '1');
+            } catch {
+                // Trình duyệt chặn bộ nhớ cục bộ: dùng trạng thái mặc định.
+            }
+        }
+
+        toggle.addEventListener('click', () => {
+            if (document.body.classList.contains('sidebar-collapsed')) return;
+            const open = !group.classList.contains('is-open');
+            setOpen(open);
+            try {
+                window.localStorage.setItem(storageKey, open ? '1' : '0');
+            } catch {
+                // Bỏ qua khi không lưu được.
+            }
+        });
+    });
+})();

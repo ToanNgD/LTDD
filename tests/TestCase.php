@@ -18,4 +18,11 @@ abstract class TestCase extends BaseTestCase
 
         return $app;
     }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // Kiểm thử không cần tài nguyên đã build bằng Vite (public/build/manifest.json).
+        $this->withoutVite();
+    }
 }

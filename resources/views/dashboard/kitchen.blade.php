@@ -7,7 +7,7 @@
         $mealStatusLabels = [
             'registered' => 'Chờ check-in',
             'checked_in' => 'Đã check-in',
-            'no_show' => 'Vắng mặt',
+            'no_show' => 'No-show',
             'cancelled' => 'Đã hủy',
         ];
         $mealStatusClasses = [
@@ -67,22 +67,8 @@
         </header>
 
         @if ($screen === 'overview')
-        <div class="portal-kpi-grid mb-3" aria-label="Thống kê suất ăn hôm nay">
-            @foreach ([
-                ['label' => 'Đăng ký hôm nay', 'value' => $mealStats['registered'], 'icon' => 'bi-people-fill', 'color' => 'teal'],
-                ['label' => 'Đã check-in', 'value' => $mealStats['checkedIn'], 'icon' => 'bi-person-check-fill', 'color' => 'green'],
-                ['label' => 'Chờ check-in', 'value' => $mealStats['pending'], 'icon' => 'bi-hourglass-split', 'color' => 'amber'],
-                ['label' => 'Vắng mặt (no-show)', 'value' => $mealStats['noShow'], 'icon' => 'bi-person-x-fill', 'color' => 'red'],
-            ] as $stat)
-                <article class="portal-kpi-card portal-kpi-{{ $stat['color'] }}">
-                    <span class="portal-kpi-icon"><i class="bi {{ $stat['icon'] }}"></i></span>
-                    <span class="portal-kpi-copy">
-                        <span class="portal-kpi-label">{{ $stat['label'] }}</span>
-                        <span class="portal-kpi-value">{{ number_format($stat['value']) }}</span>
-                    </span>
-                </article>
-            @endforeach
-        </div>
+        @include('reports.partials.day-stats', ['stats' => $todayStats, 'title' => 'Suất ăn hôm nay'])
+        @include('reports.partials.day-stats', ['stats' => $tomorrowStats, 'title' => 'Ngày mai', 'compact' => true])
 
         <div class="kitchen-progress-bar-wrap mb-4">
             <div class="d-flex justify-content-between align-items-center small mb-2">
@@ -114,72 +100,11 @@
         <div class="row g-4 align-items-start">
             <div class="col-12 d-flex flex-column gap-4">
                 @if ($screen === 'checkin')
-                <section class="card portal-panel" data-qr-scanner><div class="card-body">
-                    <h2 class="h5 mb-3">Check-in bằng mã QR</h2>
-                    <p class="text-muted small">Bật camera để quét QR nhân viên xuất trình. Chỉ phát suất sau khi hệ thống xác nhận thành công.</p>
-                    <div class="d-flex flex-wrap gap-2 mb-3">
-                        <button class="btn btn-primary" type="button" data-camera-start>Bật camera</button>
-                        <button class="btn btn-outline-secondary" type="button" data-camera-stop disabled>Tắt camera</button>
-                        <button class="btn btn-outline-primary" type="button" data-camera-next disabled>Quét tiếp</button>
-                    </div>
-                    <label class="form-label" for="qr-camera">Camera</label>
-                    <select id="qr-camera" class="form-select mb-3" data-camera-select disabled><option value="">Camera mặc định</option></select>
-                    <div id="meal-qr-reader" class="meal-qr-reader" aria-label="Khung quét mã QR"></div>
-                    <div class="scan-status mt-3" data-scan-result role="status" aria-live="polite">Camera chưa bật. Bạn cũng có thể nhập mã hoặc dùng máy quét ngoài.</div>
-                    <form method="POST" action="{{ route('kitchen.checkins.store') }}" class="row g-3 align-items-end" data-qr-checkin-form>
-                        @csrf
-                        <input type="hidden" name="method" value="qr">
-                        <div class="col-md-9"><label class="form-label" for="qr_token">Mã từ máy quét</label><input id="qr_token" name="qr_token" class="form-control" maxlength="100" required autocomplete="off" placeholder="Quét hoặc nhập mã suất ăn"></div>
-                        <div class="col-md-3"><button class="btn btn-primary w-100" type="submit">Xác nhận nhận suất</button></div>
-                    </form>
-                </div></section>
-                <section class="card portal-panel kitchen-checkin-card" id="manual-checkin">
-                    <div class="card-header portal-panel-heading">
-                        <div class="portal-panel-heading-title">
-                            <span class="portal-panel-icon"><i class="bi bi-upc-scan"></i></span>
-                            <span>
-                                <strong>Check-in thủ công</strong>
-                                <small>Check-in ca trưa trong khung giờ phát suất.</small>
-                            </span>
-                        </div>
-                        <button class="btn btn-success" type="button" data-bs-toggle="modal" data-bs-target="#manual-checkin-modal">
-                            <i class="bi bi-upc-scan me-1"></i>Check-in thủ công
-                        </button>
-                    </div>
-                    <div class="card-body">Mở biểu mẫu để ghi nhận check-in cho nhân viên.</div>
-                </section>
-                <div class="modal fade" id="manual-checkin-modal" tabindex="-1" aria-labelledby="manual-checkin-title" aria-hidden="true">
-                    <div class="modal-dialog">
-                        <div class="modal-content">
-                            <form method="POST" action="{{ route('kitchen.checkins.store') }}" class="row g-3 align-items-end">
-                            @csrf
-                                <input type="hidden" name="method" value="manual">
-                                <div class="modal-header">
-                                    <h2 class="modal-title fs-5" id="manual-checkin-title">Check-in thủ công</h2>
-                                    <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Đóng"></button>
-                                </div>
-                                <div class="modal-body">
-                                    <div class="mb-3">
-                                        <label for="employee_code" class="form-label">Mã nhân viên</label>
-                                        <input id="employee_code" class="form-control form-control-lg" name="employee_code" value="{{ old('employee_code', request()->query('employee_code')) }}" placeholder="VD: NV-001" autocomplete="off" required>
-                                    </div>
-                                    <div class="mb-3">
-                                        <label for="checkin_reason" class="form-label">Lý do check-in thủ công</label>
-                                        <textarea id="checkin_reason" class="form-control" name="reason" maxlength="1000" required placeholder="Ví dụ: thiết bị hết pin, lỗi máy quét">{{ old('reason') }}</textarea>
-                                    </div>
-                                </div>
-                                <div class="modal-footer">
-                                    <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Hủy</button>
-                                    <button class="btn btn-success" type="submit"><i class="bi bi-check2-circle me-1"></i>Ghi nhận check-in</button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-                </div>
+                @include('kitchen.partials.checkin')
                 @endif
 
                 @if ($screen === 'attendance')
-                <p class="small text-muted mb-0">No-show được hệ thống cập nhật tự động sau {{ $noShowCutoff->format('H:i') }} đối với suất chưa nhận. Không cần đánh dấu thủ công. Chỉ xác nhận nhận muộn khi đã đối chiếu việc giao suất thực tế.</p>
+                <p class="small text-muted mb-0">No-show được hệ thống cập nhật tự động sau {{ $noShowCutoff->format('H:i') }} đối với suất chưa nhận. Ghi đè No-show chỉ thực hiện trong ngày ăn khi đã giao khay nhưng thiếu ghi nhận, hoặc còn khay để giao ngay cho người đến muộn. Không có thao tác hoàn tác check-in.</p>
                 <section class="card portal-panel" id="today-attendance">
                     <div class="card-header portal-panel-heading">
                         <div class="portal-panel-heading-title">
@@ -197,7 +122,7 @@
                             <button type="button" class="kitchen-filter-pill active" data-attendance-filter="all">Tất cả</button>
                             <button type="button" class="kitchen-filter-pill" data-attendance-filter="status:registered">Chờ check-in</button>
                             <button type="button" class="kitchen-filter-pill" data-attendance-filter="status:checked_in">Đã check-in</button>
-                            <button type="button" class="kitchen-filter-pill" data-attendance-filter="status:no_show">Vắng mặt</button>
+                            <button type="button" class="kitchen-filter-pill" data-attendance-filter="status:no_show">No-show</button>
                             <button type="button" class="kitchen-filter-pill" data-attendance-filter="shift:lunch">Bữa trưa</button>
                         </div>
                         <div style="min-width: 210px; flex: 1 1 210px; max-width: 280px;">
@@ -245,26 +170,30 @@
                                         </td>
                                         <td class="text-end">
                                             @if ($meal->status === 'checked_in')
-                                                <form method="POST" action="{{ route('kitchen.checkins.undo', $meal) }}" onsubmit="return confirm('Hoàn tác check-in của nhân viên này?')">
-                                                    @csrf
-                                                    <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-arrow-counterclockwise me-1"></i>Hoàn tác</button>
-                                                </form>
+                                                <span class="small text-muted">{{ $meal->checkin?->is_override ? 'Đã ghi đè No-show' : ($meal->checkin?->method === 'manual' ? 'Thủ công' : 'QR') }}</span>
                                             @elseif ($meal->status === 'registered' && $empCode !== '')
                                                 <a class="btn btn-sm btn-outline-success" href="{{ route('kitchen.screens.show', ['screen' => 'checkin', 'employee_code' => $empCode]) }}">
-                                                    <i class="bi bi-box-arrow-in-up me-1"></i>Điền mã
+                                                    <i class="bi bi-box-arrow-in-up me-1"></i>Check-in thủ công
                                                 </a>
-                                            @elseif ($meal->status === 'no_show' && $meal->user?->status === 'active')
+                                            @elseif ($meal->status === 'no_show' && $meal->user?->status === 'active' && $meal->serve_date->isToday())
                                                 <details class="text-start no-show-reconciliation">
-                                                    <summary class="text-primary">Xác nhận nhận suất muộn</summary>
+                                                    <summary class="text-primary">Ghi đè No-show</summary>
                                                     <form method="POST" action="{{ route('kitchen.checkins.override-no-show', $meal) }}" class="mt-2">
                                                         @csrf
-                                                        <label for="late-reason-{{ $meal->id }}" class="form-label">Lý do xác nhận</label>
-                                                        <textarea id="late-reason-{{ $meal->id }}" class="form-control mb-2" name="reason" maxlength="1000" rows="2" required placeholder="Nêu lý do và căn cứ xác minh">{{ old('reason') }}</textarea>
+                                                        <label for="override-type-{{ $meal->id }}" class="form-label">Loại ghi đè</label>
+                                                        <select id="override-type-{{ $meal->id }}" class="form-select mb-2" name="override_type" required>
+                                                            <option value="">Chọn loại</option>
+                                                            @foreach ($overrideTypes as $value => $label)
+                                                                <option value="{{ $value }}">{{ $label }}</option>
+                                                            @endforeach
+                                                        </select>
+                                                        <label for="late-reason-{{ $meal->id }}" class="form-label">Lý do</label>
+                                                        <textarea id="late-reason-{{ $meal->id }}" class="form-control mb-2" name="reason" maxlength="1000" rows="2" required placeholder="Nêu căn cứ xác minh">{{ old('reason') }}</textarea>
                                                         <div class="form-check mb-2">
                                                             <input id="late-confirm-{{ $meal->id }}" type="checkbox" class="form-check-input" name="confirmed_received" value="1" required>
-                                                            <label for="late-confirm-{{ $meal->id }}" class="form-check-label small">Đã xác minh nhân viên thực sự nhận suất; không cấp thêm suất.</label>
+                                                            <label for="late-confirm-{{ $meal->id }}" class="form-check-label small">Đã đối chiếu đúng chủ suất, chưa có lần nhận hợp lệ; không cấp suất/QR mới và không phát thêm khay nếu đã nhận.</label>
                                                         </div>
-                                                        <button type="submit" class="btn btn-sm btn-outline-primary">Xác nhận và lưu lịch sử</button>
+                                                        <button type="submit" class="btn btn-sm btn-outline-primary" onclick="return confirm('Xác nhận ghi đè No-show cho suất này? Mỗi suất chỉ ghi đè một lần.')">Xác nhận ghi đè</button>
                                                     </form>
                                                 </details>
                                             @else
@@ -346,7 +275,9 @@
                                 <div class="modal-body row g-3">
                                     <div class="col-12">
                                         <label for="menu_date" class="form-label">Ngày áp dụng</label>
-                                        <input id="menu_date" class="form-control" type="date" name="menu_date" min="{{ today()->toDateString() }}" value="{{ old('menu_date', $editMenu?->serve_date->toDateString() ?? today()->addDay()->toDateString()) }}" {{ $editMenu ? 'readonly' : '' }} required>
+                                        @php($canChangeDate = $editMenu && $editMenu->first_submitted_at === null && $editMenu->submitted_at === null)
+                                        <input id="menu_date" class="form-control" type="date" name="menu_date" min="{{ today()->toDateString() }}" value="{{ old('menu_date', $editMenu?->serve_date->toDateString() ?? today()->addDay()->toDateString()) }}" {{ $editMenu && ! $canChangeDate ? 'readonly' : '' }} required>
+                                        <div class="form-text">{{ $canChangeDate ? 'Bản nháp chưa từng gửi duyệt được đổi sang ngày khác nếu ngày đó còn trước hạn chốt 17:00 thứ Bảy.' : 'Thực đơn đã từng gửi duyệt giữ nguyên ngày áp dụng và lịch sử gửi duyệt.' }}</div>
                                     </div>
                                     <div class="col-12">
                                         <label for="dishes" class="form-label">Thực đơn ca trưa</label>
@@ -357,7 +288,7 @@
                                         <textarea id="kitchen_notes" class="form-control" name="kitchen_notes" rows="2" placeholder="Ghi chú tùy chọn...">{{ old('kitchen_notes', $editMenu?->note) }}</textarea>
                                     </div>
                                     <div class="col-12">
-                                        <label for="estimated_cost" class="form-label">Chi phí dự kiến</label>
+                                        <label for="estimated_cost" class="form-label">Chi phí dự kiến <span class="text-muted fw-normal">(tham khảo nội bộ, tùy chọn)</span></label>
                                         <input id="estimated_cost" class="form-control" type="number" name="estimated_cost" min="0" step="0.01" value="{{ old('estimated_cost', $editMenu?->estimated_cost) }}">
                                     </div>
                                 </div>
@@ -392,23 +323,64 @@
                                     <td>
                                         <div class="pre-line">{{ $menu->dishes ?: 'Chưa cập nhật món ăn' }}</div>
                                         @if ($menu->note)<div class="text-muted mt-1 pre-line">{{ $menu->note }}</div>@endif
-                                        @if ($menu->reject_reason)<div class="text-danger mt-1 pre-line">Lý do không duyệt: {{ $menu->reject_reason }}</div>@endif
+                                        @if ($menu->reject_reason)<div class="text-danger mt-1 pre-line">Lý do không duyệt{{ $menu->status === 'draft' ? ' (lần trước)' : '' }}: {{ $menu->reject_reason }}</div>@endif
                                     </td>
                                     <td class="text-nowrap">{{ $menu->estimated_cost !== null ? number_format((float) $menu->estimated_cost, 0, ',', '.').' đ' : '—' }}</td>
                                     <td>
                                         <span class="badge rounded-pill {{ $menuStatusClasses[$menu->status] ?? 'text-bg-light' }}">{{ $menuStatusLabels[$menu->status] ?? $menu->status }}</span>
                                         @if ($menu->is_late_submit)<div class="mt-1"><span class="badge text-bg-warning">Gửi trễ hạn</span></div>@endif
                                         @if ($menu->is_late_approve)<div class="mt-1"><span class="badge text-bg-warning">Duyệt trễ hạn</span></div>@endif
-                                        @if ($menu->status === 'pending')
-                                            <div class="small mt-1 {{ $menu->approval_deadline?->isPast() ? 'text-danger' : 'text-muted' }}">Hạn duyệt: {{ $menu->approval_deadline?->format('d/m/Y H:i') ?: '—' }}</div>
+                                        @if (in_array($menu->status, ['draft', 'pending', 'rejected'], true))
+                                            <div class="small mt-1 text-muted">Hạn gửi: 17:00 {{ $menuService->submissionDeadline($menu->serve_date)->format('d/m') }} · Hạn chốt: 17:00 {{ $menuService->approvalDeadline($menu->serve_date)->format('d/m') }}</div>
                                         @endif
                                     </td>
                                     <td>
                                         <div class="d-flex gap-2 flex-wrap">
-                                        @if (in_array($menu->status, ['draft', 'rejected'], true) && ! $menu->serve_date->isBefore(today()))
+                                        @php($pastDeadline = $menuService->isPastHardDeadline($menu->serve_date))
+                                        @if ($menu->status === 'draft' && ! $menu->serve_date->isBefore(today()))
                                             <a class="btn btn-sm btn-outline-secondary" href="{{ route('kitchen.screens.show', ['screen' => 'menu', 'edit_date' => $menu->serve_date->toDateString()]) }}">Sửa</a>
-                                            <form method="POST" action="{{ route('kitchen.menus.submit', $menu->serve_date->toDateString()) }}">@csrf<button class="btn btn-sm btn-outline-primary" type="submit">Gửi duyệt</button></form>
-                                        @elseif (in_array($menu->status, ['draft', 'rejected'], true))
+                                            @unless ($pastDeadline)
+                                                <form method="POST" action="{{ route('kitchen.menus.submit', $menu->serve_date->toDateString()) }}">@csrf<button class="btn btn-sm btn-outline-primary" type="submit">Gửi duyệt</button></form>
+                                            @else
+                                                <span class="small text-danger">Đã qua hạn chốt, không thể gửi duyệt</span>
+                                            @endunless
+                                        @elseif ($menu->status === 'rejected' && ! $pastDeadline)
+                                            <a class="btn btn-sm btn-outline-secondary" href="{{ route('kitchen.screens.show', ['screen' => 'menu', 'edit_date' => $menu->serve_date->toDateString()]) }}">Sửa nội dung</a>
+                                            <form method="POST" action="{{ route('kitchen.menus.submit', $menu->serve_date->toDateString()) }}">@csrf<button class="btn btn-sm btn-outline-primary" type="submit">Gửi duyệt lại</button></form>
+                                        @elseif ($menu->status === 'rejected')
+                                            <span class="text-muted small">Đã qua hạn chốt, không sửa bản bị từ chối</span>
+                                        @elseif ($menu->status === 'approved')
+                                            @php($changeBlock = $menuService->canRequestChange($menu))
+                                            @php($pendingChange = $menu->changeRequests->firstWhere('status', 'pending'))
+                                            @if ($pendingChange)
+                                                <span class="small text-warning">Đề xuất điều chỉnh đang chờ duyệt (hạn xử lý {{ $pendingChange->expires_at?->format('H:i d/m') }})</span>
+                                            @elseif ($changeBlock === null)
+                                                <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="modal" data-bs-target="#change-request-{{ $menu->id }}">Đề xuất điều chỉnh</button>
+                                                <div class="modal fade" id="change-request-{{ $menu->id }}" tabindex="-1" aria-hidden="true">
+                                                    <div class="modal-dialog modal-lg"><div class="modal-content">
+                                                        <form method="POST" action="{{ route('kitchen.menus.change-requests.store', $menu) }}">
+                                                            @csrf
+                                                            <input type="hidden" name="original_dishes" value="{{ $menu->dishes }}">
+                                                            <div class="modal-header"><h2 class="modal-title fs-5">Đề xuất điều chỉnh thực đơn {{ $menu->serve_date->format('d/m/Y') }}</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
+                                                            <div class="modal-body row g-3">
+                                                                <div class="col-md-6"><label class="form-label">Ngày áp dụng</label><input class="form-control" value="{{ $menu->serve_date->format('d/m/Y') }}" readonly></div>
+                                                                <div class="col-md-6"><label class="form-label">Hạn gửi đề xuất</label><input class="form-control" value="{{ $menuService->changeRequestSubmitDeadline($menu->serve_date)->format('H:i d/m/Y') }}" readonly></div>
+                                                                <div class="col-12"><label class="form-label">Danh sách món ăn hiện tại</label><textarea class="form-control" rows="3" readonly>{{ $menu->dishes }}</textarea></div>
+                                                                <div class="col-12"><label class="form-label" for="proposed-{{ $menu->id }}">Danh sách món ăn đề xuất</label><textarea id="proposed-{{ $menu->id }}" class="form-control" name="proposed_dishes" rows="3" required>{{ $menu->dishes }}</textarea></div>
+                                                                <div class="col-12"><label class="form-label" for="reason-{{ $menu->id }}">Lý do điều chỉnh</label><textarea id="reason-{{ $menu->id }}" class="form-control" name="reason" rows="2" required></textarea></div>
+                                                                <div class="col-12"><label class="form-label" for="cr-note-{{ $menu->id }}">Ghi chú</label><textarea id="cr-note-{{ $menu->id }}" class="form-control" name="proposed_note" rows="2"></textarea></div>
+                                                            </div>
+                                                            <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Hủy</button><button class="btn btn-primary" type="submit">Gửi duyệt</button></div>
+                                                        </form>
+                                                    </div></div>
+                                                </div>
+                                            @else
+                                                <span class="small text-muted">{{ $changeBlock }}</span>
+                                            @endif
+                                            @foreach ($menu->changeRequests->where('status', '!=', 'pending')->take(1) as $lastChange)
+                                                <div class="small text-muted w-100">Đề xuất gần nhất: {{ $changeRequestStatusLabels[$lastChange->status] ?? $lastChange->status }}{{ $lastChange->review_note ? ' – '.$lastChange->review_note : '' }}</div>
+                                            @endforeach
+                                        @elseif (in_array($menu->status, ['draft'], true))
                                             <span class="text-muted small">Đã qua ngày áp dụng</span>
                                         @else
                                             <span class="text-muted">—</span>

@@ -62,6 +62,44 @@ if (root) {
         }
         controls();
     };
+    const identity = root.querySelector('[data-scan-identity]');
+    const previewUrl = root.dataset.previewUrl;
+    const storeUrl = root.dataset.storeUrl;
+    let pendingToken = null;
+    const hideIdentity = () => {
+        pendingToken = null;
+        identity?.classList.add('d-none');
+    };
+    const showIdentity = (meal) => {
+        if (!identity) return;
+        identity.querySelector('[data-identity-name]').textContent = meal.employee_name || '';
+        identity.querySelector('[data-identity-meta]').textContent = `${meal.employee_code || ''} · ${meal.department || 'Chưa phân công phòng ban'} · Ngày ${meal.serve_date}`;
+        const photo = identity.querySelector('[data-identity-photo]');
+        if (meal.photo_url) {
+            photo.src = meal.photo_url;
+            photo.classList.remove('d-none');
+        } else {
+            photo.removeAttribute('src');
+            photo.classList.add('d-none');
+        }
+        identity.classList.remove('d-none');
+    };
+    const post = async (url, fields) => {
+        const data = new FormData(form);
+        Object.entries(fields).forEach(([key, value]) => data.set(key, value));
+        const response = await fetch(url, {
+            method: 'POST', body: data, credentials: 'same-origin',
+            headers: { Accept: 'application/json' },
+        });
+        if (response.redirected || response.status === 401 || response.status === 419) {
+            return { expired: true };
+        }
+        if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('unknown');
+        return { ok: response.ok, payload: await response.json() };
+    };
+    const errorOf = (payload, fallback) => Object.values(payload.errors || {}).flat()[0] || payload.message || fallback;
+
+    // Bước 1: tra cứu mã, hiển thị danh tính để Bếp đối chiếu (chưa ghi nhận nhận khay).
     const submit = async (token) => {
         if (busy) return;
         token = token.trim();
@@ -69,6 +107,7 @@ if (root) {
             scanner.pause(true);
             paused = true;
         }
+        hideIdentity();
         if (!token || token.length > 100) {
             show('Mã QR không hợp lệ. Hãy quét mã suất ăn trong tài khoản nhân viên.', 'warning');
             controls();
@@ -77,36 +116,64 @@ if (root) {
         busy = true;
         controls();
         tokenInput.value = token;
-        show('Đang xác nhận với hệ thống…');
+        show('Đang kiểm tra mã với hệ thống…');
         try {
-            const data = new FormData(form);
-            data.set('qr_token', token);
-            const response = await fetch(form.action, {
-                method: 'POST', body: data, credentials: 'same-origin',
-                headers: { Accept: 'application/json' },
-            });
-            if (response.redirected || response.status === 401 || response.status === 419) {
+            const result = await post(previewUrl, { qr_token: token, method: 'qr' });
+            if (result.expired) {
                 show('Phiên đăng nhập đã hết hạn. Hãy tải lại trang và đăng nhập để tiếp tục.', 'warning');
                 await stopCamera();
                 return;
             }
-            if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('unknown');
-            const payload = await response.json();
-            if (!response.ok) {
-                show(Object.values(payload.errors || {}).flat()[0] || payload.message || 'Không thể xác nhận suất ăn.', 'danger');
+            if (!result.ok) {
+                show(errorOf(result.payload, 'Không thể kiểm tra mã.'), 'danger');
                 return;
             }
-            const meal = payload.meal;
-            if (!meal) throw new Error('unknown');
-            show(`Đã nhận suất: ${meal.employee_name || ''} · ${meal.employee_code || ''} · ${meal.department || 'Chưa phân công phòng ban'} · ${meal.serve_date} lúc ${meal.checked_at}.`, 'success');
-            tokenInput.value = '';
+            pendingToken = token;
+            showIdentity(result.payload.meal);
+            show('Đối chiếu danh tính rồi bấm "Xác nhận phát suất". Chưa phát khay ở bước này.');
         } catch {
-            show('Chưa xác định được kết quả do mất kết nối hoặc lỗi máy chủ. Kiểm tra danh sách đã check-in trước khi phát suất hoặc thử lại.', 'warning');
+            show('Mất kết nối hoặc lỗi máy chủ. Chưa ghi nhận nhận suất; không phát khay. Thử lại khi có kết nối.', 'warning');
         } finally {
             busy = false;
             controls();
         }
     };
+
+    // Bước 2: xác nhận phát suất; hệ thống kiểm tra lại điều kiện và lưu một lần nhận.
+    const confirmCheckin = async () => {
+        if (busy || !pendingToken) return;
+        busy = true;
+        controls();
+        show('Đang lưu kết quả nhận suất…');
+        try {
+            const result = await post(storeUrl, { qr_token: pendingToken, method: 'qr', confirmed: '1' });
+            if (result.expired) {
+                show('Phiên đăng nhập đã hết hạn. Hãy tải lại trang và đăng nhập để tiếp tục.', 'warning');
+                await stopCamera();
+                return;
+            }
+            if (!result.ok) {
+                show(errorOf(result.payload, 'Không thể xác nhận suất ăn.'), 'danger');
+                hideIdentity();
+                return;
+            }
+            const meal = result.payload.meal;
+            if (!meal) throw new Error('unknown');
+            show(`Đã lưu: ${meal.employee_name || ''} · ${meal.employee_code || ''} · ${meal.department || 'Chưa phân công phòng ban'} · ${meal.serve_date} lúc ${meal.checked_at}. Có thể phát khay.`, 'success');
+            hideIdentity();
+            tokenInput.value = '';
+        } catch {
+            show('Chưa xác định được kết quả do mất kết nối hoặc lỗi máy chủ. Không phát khay; kiểm tra lại mã khi kết nối để xem đã lưu chưa.', 'warning');
+        } finally {
+            busy = false;
+            controls();
+        }
+    };
+    identity?.querySelector('[data-identity-confirm]')?.addEventListener('click', () => void confirmCheckin());
+    identity?.querySelector('[data-identity-cancel]')?.addEventListener('click', () => {
+        hideIdentity();
+        show('Đã hủy. Không ghi nhận nhận suất cho mã này.', 'warning');
+    });
     start.addEventListener('click', async () => {
         if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
             show('Camera cần HTTPS hoặc localhost. Trên điện thoại, hãy mở đường dẫn HTTPS của website.', 'warning');

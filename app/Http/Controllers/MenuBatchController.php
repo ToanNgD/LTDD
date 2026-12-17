@@ -6,6 +6,7 @@ use App\Http\Requests\Menus\PreviewMenuImportRequest;
 use App\Http\Requests\Menus\StoreMenuBatchRequest;
 use App\Services\MenuFileImportService;
 use App\Services\MenuService;
+use App\Services\ServiceCalendarService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -42,14 +43,18 @@ class MenuBatchController extends Controller
     public function template(Request $request): StreamedResponse
     {
         $request->validate(['format' => ['nullable', 'in:csv,xlsx']]);
+        // Mẫu chỉ gồm các ngày phục vụ của tuần kế tiếp (mặc định Thứ Hai – Thứ Bảy).
+        $calendar = app(ServiceCalendarService::class);
+        $dates = collect(range(0, 6))->map(fn (int $offset) => now()->next('Monday')->addDays($offset))
+            ->filter(fn ($date) => $calendar->isOpen($date))->map(fn ($date) => $date->toDateString())->values()->all();
         if ($request->query('format') === 'xlsx') {
-            return response()->streamDownload(function (): void {
+            return response()->streamDownload(function () use ($dates): void {
                 $writer = new Writer;
                 $writer->openToFile('php://output');
                 try {
                     $writer->addRow(Row::fromValues(['ngay', 'mon_an', 'ghi_chu', 'chi_phi']));
-                    foreach (range(0, 6) as $offset) {
-                        $writer->addRow(Row::fromValues([now()->next('Monday')->addDays($offset)->toDateString(), 'Cơm; món mặn; rau; canh', '', 30000]));
+                    foreach ($dates as $date) {
+                        $writer->addRow(Row::fromValues([$date, 'Cơm; món mặn; rau; canh', '', 30000]));
                     }
                 } finally {
                     $writer->close();
@@ -57,12 +62,12 @@ class MenuBatchController extends Controller
             }, 'mau-thuc-don.xlsx', ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
         }
 
-        return response()->streamDownload(function (): void {
+        return response()->streamDownload(function () use ($dates): void {
             $handle = fopen('php://output', 'w');
             fwrite($handle, "\xEF\xBB\xBF");
             fputcsv($handle, ['ngay', 'mon_an', 'ghi_chu', 'chi_phi'], ',', '"', '');
-            foreach (range(0, 6) as $offset) {
-                fputcsv($handle, [now()->next('Monday')->addDays($offset)->toDateString(), 'Cơm; món mặn; rau; canh', '', '30000'], ',', '"', '');
+            foreach ($dates as $date) {
+                fputcsv($handle, [$date, 'Cơm; món mặn; rau; canh', '', '30000'], ',', '"', '');
             }
             fclose($handle);
         }, 'mau-thuc-don.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);

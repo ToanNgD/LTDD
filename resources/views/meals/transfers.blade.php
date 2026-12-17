@@ -12,6 +12,46 @@
         <div><span class="transfer-flow-step">1</span><strong>Có suất cần nhượng</strong><p>Chọn suất, gửi cho một nhân viên hoặc nhượng công khai.</p></div>
         <div><span class="transfer-flow-step">2</span><strong>Cần nhận suất</strong><p>Vào danh sách chờ để được ghép tự động, hoặc xác nhận lời mời đích danh.</p></div>
     </div>
+    @if ($publicStatus)
+    <section class="card portal-panel mb-3" aria-label="Tình trạng nhượng công khai">
+        <div class="card-header portal-panel-heading">
+            <div class="portal-panel-heading-title">
+                <span class="portal-panel-icon"><i class="bi bi-broadcast"></i></span>
+                <span><strong>Tình trạng nhượng công khai ngày {{ $publicStatus['date']->format('d/m/Y') }}</strong><small>Đã đồng bộ trạng thái lúc {{ now()->format('H:i:s') }}</small></span>
+            </div>
+            <form method="GET" action="{{ route('employee.transfers.index') }}" class="d-flex gap-2 align-items-center">
+                <label class="form-label small mb-0" for="status_date">Ngày</label>
+                <input class="form-control form-control-sm" id="status_date" type="date" name="status_date" value="{{ $publicStatus['date']->toDateString() }}">
+                <button class="btn btn-sm btn-outline-primary" type="submit">Xem</button>
+            </form>
+        </div>
+        <div class="card-body">
+            @if (! $publicStatus['is_open'])
+                <p class="mb-0 text-muted">Ngày này bếp không phục vụ.</p>
+            @else
+                <div class="row g-3 text-center">
+                    <div class="col-6 col-md-3"><div class="border rounded p-2"><div class="small text-muted">Suất đang chờ nhượng công khai</div><div class="fs-4 fw-bold">{{ $publicStatus['public_offers'] }}</div></div></div>
+                    <div class="col-6 col-md-3"><div class="border rounded p-2"><div class="small text-muted">Người đang trong danh sách chờ</div><div class="fs-4 fw-bold">{{ $publicStatus['waiting_count'] }}</div></div></div>
+                    <div class="col-6 col-md-3"><div class="border rounded p-2"><div class="small text-muted">Thời hạn nhận suất</div><div class="fw-bold">{{ $publicStatus['opens_at']->format('H:i') }} – trước {{ $publicStatus['deadline']->format('H:i') }}</div></div></div>
+                    <div class="col-6 col-md-3"><div class="border rounded p-2"><div class="small text-muted">Trạng thái chờ của bạn</div><div class="fw-bold">
+                        @if ($publicStatus['has_meal'])
+                            Đã có suất
+                        @elseif ($publicStatus['my_entry'])
+                            {{ ['waiting' => 'Đang chờ (vị trí '.$publicStatus['my_position'].')', 'matched' => 'Đã được ghép', 'cancelled' => 'Đã rút / đóng', 'expired' => 'Hết hạn'][$publicStatus['my_entry']->status] ?? $publicStatus['my_entry']->status }}
+                        @else
+                            Chưa tham gia
+                        @endif
+                    </div></div></div>
+                </div>
+                @if ($publicStatus['expired'])
+                    <p class="small text-danger mt-2 mb-0">Đã hết thời gian nhận nhượng suất của ngày này; không thể tham gia hoặc rút khỏi danh sách chờ.</p>
+                @elseif (! $publicStatus['window_open'])
+                    <p class="small text-muted mt-2 mb-0">Danh sách chờ mở sau {{ $publicStatus['opens_at']->format('H:i:s') }} của ngày ăn.</p>
+                @endif
+            @endif
+        </div>
+    </section>
+    @endif
     <div class="row g-3 transfer-layout">
         @if ($workflowTablesMissing ?? false)
             <div class="col-12"><div class="alert alert-warning mb-0"><strong>Chức năng chưa được khởi tạo trên cơ sở dữ liệu.</strong> Chạy <code>php artisan migrate</code> tại thư mục dự án để tạo bảng suất ăn, nhượng suất và danh sách chờ.</div></div>
@@ -19,7 +59,10 @@
         <div class="col-12 col-xl-6">
             <section class="card portal-panel h-100" data-list-filter><div class="card-header portal-panel-heading"><div class="portal-panel-heading-title"><span class="portal-panel-icon"><i class="bi bi-arrow-left-right"></i></span><span><strong>Nhượng suất ăn <span class="transfer-count">{{ $meals->count() }}</span></strong><small>Sau 08:00 đến trước giờ ăn 15 phút</small></span></div></div>
                 <div class="card-body">
-                    <div class="transfer-rule mb-3">Chỉ nhượng suất đã đăng ký, không phải suất nhận từ người khác và chưa có yêu cầu nhượng đang mở.</div>
+                    <div class="transfer-rule mb-3">Chỉ nhượng suất tự đăng ký ở trạng thái Đã đăng ký và chưa có yêu cầu nhượng đang mở. Suất nhận từ nhượng không được nhượng lại.</div>
+                    @foreach ($receivedMeals as $receivedMeal)
+                        <div class="small text-muted mb-2"><i class="bi bi-info-circle me-1"></i>Suất ngày {{ $receivedMeal->serve_date->format('d/m/Y') }} nhận từ nhượng suất – không thể nhượng lại.</div>
+                    @endforeach
                     <div class="mb-3"><label class="form-label small" for="transfer_meal_date">Lọc theo ngày</label><input class="form-control form-control-sm" id="transfer_meal_date" type="date" data-filter-control="date"></div>
                     @forelse($meals as $meal)
                     <form method="POST" action="{{ route('employee.transfers.store') }}" class="transfer-meal-row" data-filter-item data-filter-date="{{ $meal->serve_date->toDateString() }}">

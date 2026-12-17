@@ -32,7 +32,7 @@ class LoginRateLimitTest extends TestCase
             $this->postJson(route('login.store'), ['identity' => $email, 'password' => 'incorrect-password'])->assertUnprocessable();
         }
 
-        $this->post(route('password.email'), ['email' => $email])->assertRedirect()->assertSessionHasNoErrors();
+        $this->post(route('password.email'), ['corporate_email' => $email, 'personal_email' => 'personal@example.test'])->assertRedirect()->assertSessionHasNoErrors();
     }
 
     public function test_same_account_from_another_ip_has_a_separate_limit(): void

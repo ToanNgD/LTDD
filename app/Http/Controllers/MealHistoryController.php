@@ -13,9 +13,9 @@ use Illuminate\View\View;
 class MealHistoryController extends Controller
 {
     private const ACTIONS = [
-        'registered' => ['register_meal'],
-        'cancelled' => ['cancel_meal'],
-        'edited' => ['undo_checkin'],
+        'registered' => ['register_meal', 'change_meal_date'],
+        'cancelled' => ['cancel_meal', 'cancel_by_service_calendar', 'cancel_after_meal_count_close', 'cancel_before_meal_count_close'],
+        'edited' => ['reissue_qr', 'undo_checkin'],
         'checked_in' => ['qr_checkin', 'manual_checkin', 'override_no_show'],
         'no_show' => ['auto_no_show'],
         'transferred' => ['accept_transfer', 'public_transfer_fifo_matched', 'waitlist_fifo_matched', 'transfer_out', 'register_from_transfer', 'complete_transfer'],
@@ -30,6 +30,7 @@ class MealHistoryController extends Controller
             'action' => ['nullable', 'in:all,registered,cancelled,edited,checked_in,no_show,transferred,admin_override'],
             'date_from' => ['nullable', 'date_format:Y-m-d'],
             'date_to' => ['nullable', 'date_format:Y-m-d'],
+            'month' => ['nullable', 'date_format:Y-m'],
         ]);
         if (! empty($filters['date_from']) && ! empty($filters['date_to']) && $filters['date_to'] < $filters['date_from']) {
             throw ValidationException::withMessages([
@@ -76,7 +77,8 @@ class MealHistoryController extends Controller
             ->unique();
         $meals = MealRegistration::query()->whereIn('id', $mealIds)->get()->keyBy('id');
         $history->getCollection()->transform(function (AuditLog $log) use ($meals): AuditLog {
-            $data = $log->after_data ?? $log->before_data ?? [];
+            $data = array_merge($log->before_data ?? [], $log->after_data ?? []);
+            unset($data['_client']);
             $meal = $meals->get($log->entity_id);
             $date = $data['serve_date'] ?? $meal?->serve_date?->toDateString();
             $log->setAttribute('meal_date', $date ? Carbon::parse($date) : null);
@@ -90,7 +92,13 @@ class MealHistoryController extends Controller
             return $log;
         });
 
-        return view('meals.history', ['history' => $history, 'filters' => $filters]);
+        // UC-4.3: lịch suất ăn của chính mình theo tháng, kèm trạng thái và thao tác xem/cấp lại QR, hủy, đổi ngày.
+        $month = Carbon::parse(($filters['month'] ?? now()->format('Y-m')).'-01');
+        $calendarMeals = MealRegistration::query()->with('checkin')->where('user_id', $userId)
+            ->whereDate('serve_date', '>=', $month->copy()->startOfMonth()->toDateString())->whereDate('serve_date', '<=', $month->copy()->endOfMonth()->toDateString())
+            ->orderBy('serve_date')->orderBy('id')->get()->groupBy(fn (MealRegistration $meal) => $meal->serve_date->toDateString());
+
+        return view('meals.history', ['history' => $history, 'filters' => $filters, 'month' => $month, 'calendarMeals' => $calendarMeals]);
     }
 
     private function labelFor(string $action): string
@@ -98,7 +106,11 @@ class MealHistoryController extends Controller
         return match ($action) {
             'register_meal' => 'Đăng ký',
             'cancel_meal' => 'Hủy suất',
-            'undo_checkin' => 'Hoàn tác check-in',
+            'undo_checkin' => 'Hoàn tác check-in (dữ liệu cũ)',
+            'reissue_qr' => 'Cấp lại mã QR',
+            'change_meal_date' => 'Đổi ngày ăn',
+            'cancel_by_service_calendar' => 'Hủy do ngày không phục vụ',
+            'cancel_after_meal_count_close', 'cancel_before_meal_count_close' => 'Hủy do khóa tài khoản',
             'qr_checkin' => 'Check-in bằng QR',
             'manual_checkin' => 'Check-in thủ công',
             'override_no_show' => 'Ghi đè No-show',

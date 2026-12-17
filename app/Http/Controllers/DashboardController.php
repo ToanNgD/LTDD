@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Menu;
+use App\Models\MenuChangeRequest;
 use App\Services\DashboardService;
+use App\Services\MenuService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -57,7 +59,7 @@ class DashboardController extends Controller
         return view('dashboard.kitchen', $service->kitchen() + ['screen' => 'overview']);
     }
 
-    public function kitchenScreen(Request $request, DashboardService $service, string $screen): View|RedirectResponse
+    public function kitchenScreen(Request $request, DashboardService $service, MenuService $menuService, string $screen): View|RedirectResponse
     {
         if ($screen === 'no-shows') {
             return redirect()->route('kitchen.screens.show', ['screen' => 'attendance', 'status' => 'no_show']);
@@ -91,7 +93,9 @@ class DashboardController extends Controller
             if (! empty($filters['date_to'])) {
                 $query->whereDate('serve_date', '<=', $filters['date_to']);
             }
-            $data['menus'] = $query->orderBy($column, $direction)->orderBy('id')->paginate(10)->withQueryString();
+            $data['menus'] = $query->with(['changeRequests' => fn ($q) => $q->latest()])->orderBy($column, $direction)->orderBy('id')->paginate(10)->withQueryString();
+            $data['menuService'] = $menuService;
+            $data['changeRequestStatusLabels'] = MenuChangeRequest::STATUS_LABELS;
         }
 
         if ($screen === 'menu' && $request->filled('edit_date')) {

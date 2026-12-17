@@ -41,7 +41,7 @@
             ['Bước 1', 'Quản trị cấp tài khoản và phân quyền theo vai trò.'],
             ['Bước 2', 'Nhân viên đăng ký suất ăn và theo dõi lịch sử.'],
             ['Bước 3', 'Nhân viên bếp lập thực đơn và check-in bằng mã nhân viên.'],
-            ['Bước 4', 'Quản lý theo dõi báo cáo, khiếu nại và thông báo nội bộ.'],
+            ['Bước 4', 'Quản lý theo dõi báo cáo, phản hồi và thông báo nội bộ.'],
         ] as [$step, $description])
             <div class="col-sm-6 col-xl-3">
                 <h3 class="h6 fw-bold text-primary mb-2">{{ $step }}</h3>

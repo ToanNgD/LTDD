@@ -10,6 +10,7 @@ use App\Services\MenuService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class MenuBatchTest extends TestCase
@@ -112,7 +113,7 @@ class MenuBatchTest extends TestCase
         $template = $this->get(route('kitchen.menus.import.template', ['format' => 'xlsx']))->assertOk()->streamedContent();
 
         $this->post(route('kitchen.menus.import.preview'), ['file' => UploadedFile::fake()->createWithContent('menu.xlsx', $template)])
-            ->assertOk()->assertViewHas('batchRows', fn ($rows) => count($rows) === 7);
+            ->assertOk()->assertViewHas('batchRows', fn ($rows) => count($rows) === 6);
 
         $this->assertDatabaseCount('menus', 0);
     }
@@ -123,11 +124,17 @@ class MenuBatchTest extends TestCase
         $this->get(route('kitchen.menus.import.template'))->assertForbidden();
     }
 
-    public function test_weekly_deadlines_allow_late_submission_and_late_approval_with_flags(): void
+    public function test_late_submission_is_flagged_and_saturday_deadline_expires_pending_menus_with_fallback(): void
     {
-        $this->travelTo(Carbon::parse('2026-12-17 17:00:00'));
+        $this->travelTo(Carbon::parse('2026-12-10 09:00:00'));
         $kitchen = User::factory()->create(['role' => 'kitchen_staff']);
+        $admin = User::factory()->create(['role' => 'admin']);
         $service = app(MenuService::class);
+        $service->saveDraft($kitchen, ['menu_date' => '2026-12-15', 'dishes' => 'Bún chả']);
+        $service->submit('2026-12-15', $kitchen);
+        $service->approve('2026-12-15', $admin);
+
+        $this->travelTo(Carbon::parse('2026-12-17 17:00:00'));
         $first = $service->saveDraft($kitchen, ['menu_date' => '2026-12-21', 'dishes' => 'Cơm gà']);
         $service->submit('2026-12-21', $kitchen);
         $this->assertFalse($first->fresh()->is_late_submit);
@@ -137,10 +144,15 @@ class MenuBatchTest extends TestCase
         $this->assertTrue($second->fresh()->is_late_submit);
 
         $this->travelTo(Carbon::parse('2026-12-19 17:00:01'));
-        $service->approve('2026-12-22', User::factory()->create(['role' => 'admin']));
+        try {
+            $service->approve('2026-12-22', $admin);
+            $this->fail('Không được duyệt sau hạn chốt 17:00 thứ Bảy.');
+        } catch (ValidationException) {
+        }
 
-        $this->assertSame('approved', $second->fresh()->status);
-        $this->assertTrue($second->fresh()->is_late_approve);
+        $this->assertSame('expired', $second->fresh()->status);
+        $this->assertDatabaseHas('menu_publications', ['serve_date' => '2026-12-22 00:00:00', 'source_type' => 'fallback', 'dishes_snapshot' => 'Bún chả']);
+        $this->assertDatabaseMissing('menu_publications', ['serve_date' => '2026-12-27 00:00:00']);
     }
 
     public function test_incomplete_draft_can_be_saved_but_not_submitted(): void

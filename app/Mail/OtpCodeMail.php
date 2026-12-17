@@ -8,24 +8,19 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-class PasswordResetCodeMail extends Mailable
+class OtpCodeMail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public readonly string $code) {}
+    public function __construct(public readonly string $code, public readonly string $purposeLabel, public readonly int $ttlMinutes) {}
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Mã xác minh đặt lại mật khẩu QLBA');
+        return new Envelope(subject: 'Mã OTP '.$this->purposeLabel.' – QLBA CPC1');
     }
 
     public function content(): Content
     {
-        return new Content(view: 'emails.password-reset-code');
-    }
-
-    public function attachments(): array
-    {
-        return [];
+        return new Content(view: 'emails.otp-code');
     }
 }

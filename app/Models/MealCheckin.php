@@ -11,11 +11,18 @@ class MealCheckin extends Model
 
     public const METHOD_MANUAL = 'manual';
 
+    /** Loại ghi đè No-show hợp lệ (NS03). */
+    public const OVERRIDE_TYPES = [
+        'delivered_unrecorded' => 'Đã giao khay nhưng thiếu ghi nhận',
+        'late_arrival' => 'Còn khay, giao ngay cho người đến muộn',
+    ];
+
     protected $fillable = [
         'meal_registration_id',
         'method',
         'reason',
         'is_override',
+        'override_type',
         'checked_by',
         'checked_at',
     ];

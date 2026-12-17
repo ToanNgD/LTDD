@@ -2,11 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Mail\PasswordResetCodeMail;
+use App\Mail\AccountCreatedMail;
+use App\Mail\OtpCodeMail;
 use App\Models\Department;
 use App\Models\Menu;
 use App\Models\Notice;
-use App\Models\PasswordResetCode;
+use App\Models\OtpChallenge;
 use App\Models\RolePermission;
 use App\Models\User;
 use App\Services\CheckinService;
@@ -22,14 +23,17 @@ class QLBAWorkflowTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_employee_can_login_using_employee_code(): void
+    public function test_login_uses_the_corporate_email_and_not_the_employee_code(): void
     {
         $user = User::factory()->create(['password' => Hash::make('password-123')]);
 
-        $this->post(route('login.store'), ['identity' => $user->employee_code, 'password' => 'password-123'])->assertRedirect(route('dashboard'));
+        $this->post(route('login.store'), ['identity' => $user->employee_code, 'password' => 'password-123'])->assertSessionHasErrors('identity');
+        $this->assertGuest();
 
+        $this->post(route('login.store'), ['identity' => strtoupper($user->email), 'password' => 'password-123'])->assertRedirect(route('dashboard'));
         $this->assertAuthenticatedAs($user);
         $this->get(route('employee.dashboard'))->assertOk();
+        $this->assertDatabaseHas('audit_logs', ['entity_type' => 'user', 'entity_id' => $user->id, 'action' => 'login']);
     }
 
     public function test_locked_account_cannot_login(): void
@@ -43,17 +47,31 @@ class QLBAWorkflowTest extends TestCase
 
     public function test_accounts_are_created_by_admin_and_self_registration_is_unavailable(): void
     {
+        Mail::fake();
+        $this->travelTo(Carbon::parse('2026-12-17 09:00:00'));
         $admin = User::factory()->create(['role' => 'admin']);
         $department = Department::create(['name' => 'Hành chính', 'code' => 'DEPT-HC']);
         $this->get('/register')->assertNotFound();
 
-        $this->actingAs($admin)->post(route('admin.users.store'), ['role' => 'employee', 'full_name' => 'Nhân viên mới', 'email' => 'new@example.test', 'department_id' => $department->id, 'password' => 'password-123'])->assertSessionHasNoErrors();
+        $this->actingAs($admin)->post(route('admin.users.store'), ['full_name' => 'Nhân viên mới', 'department_id' => $department->id, 'personal_email' => 'nv.moi@gmail.test', 'phone' => '0912345678'])->assertSessionHasNoErrors();
 
-        $this->assertDatabaseHas('users', ['employee_code' => 'HC000001', 'full_name' => 'Nhân viên mới', 'status' => 'active', 'department_id' => $department->id]);
+        $user = User::where('employee_code', 'HC000001')->firstOrFail();
+        $this->assertSame('pending', $user->status);
+        $this->assertSame('hc000001@cpc1hn.com.vn', $user->email);
+        $this->assertSame('nv.moi@gmail.test', $user->personal_email);
 
-        $this->post(route('admin.users.store'), ['role' => 'employee', 'full_name' => 'Nhân viên mới 2', 'email' => 'new2@example.test', 'department_id' => $department->id, 'password' => 'password-123'])->assertSessionHasNoErrors();
+        $this->post(route('admin.users.activate', $user), ['role' => 'kitchen_staff'])->assertSessionHasNoErrors();
+        $user->refresh();
+        $this->assertSame('active', $user->status);
+        $this->assertSame('kitchen_staff', $user->role);
+        $this->assertTrue($user->must_change_password);
+        $this->assertSame('2026-12-18 09:00:00', $user->initial_password_expires_at->format('Y-m-d H:i:s'));
+        Mail::assertSent(AccountCreatedMail::class, fn ($mail) => $mail->hasTo('nv.moi@gmail.test') && strlen($mail->initialPassword) === 6 && Hash::check($mail->initialPassword, $user->password));
+        $this->assertDatabaseHas('audit_logs', ['entity_id' => $user->id, 'action' => 'create_user']);
+        $this->assertDatabaseHas('audit_logs', ['entity_id' => $user->id, 'action' => 'activate_user']);
 
-        $this->assertDatabaseHas('users', ['employee_code' => 'HC000002', 'full_name' => 'Nhân viên mới 2', 'department_id' => $department->id]);
+        $this->post(route('admin.users.store'), ['full_name' => 'Nhân viên mới 2', 'department_id' => $department->id, 'personal_email' => 'nv.moi2@gmail.test', 'phone' => '0912345679'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('users', ['employee_code' => 'HC000002', 'status' => 'pending']);
     }
 
     public function test_employee_cannot_open_admin_dashboard(): void
@@ -120,7 +138,7 @@ class QLBAWorkflowTest extends TestCase
         $this->assertSame('registered', $meal->fresh()->status);
     }
 
-    public function test_kitchen_can_undo_an_incorrect_checkin_within_the_distribution_window(): void
+    public function test_checkin_cannot_be_undone(): void
     {
         $this->travelTo(Carbon::parse('2026-12-17 07:00:00'));
         $user = User::factory()->create();
@@ -129,35 +147,47 @@ class QLBAWorkflowTest extends TestCase
         $this->travelTo(Carbon::parse('2026-12-17 11:35:00'));
         app(CheckinService::class)->checkinManual($meal->id, $kitchen, 'Thiết bị hết pin');
 
-        $this->actingAs($kitchen)->post(route('kitchen.checkins.undo', $meal))->assertSessionHasNoErrors();
+        $this->actingAs($kitchen)->post('/kitchen/checkins/'.$meal->id.'/undo')->assertNotFound();
 
-        $this->assertSame('registered', $meal->fresh()->status);
-        $this->assertNotNull($meal->fresh()->qr_token);
-        $this->assertDatabaseCount('meal_checkins', 0);
+        $this->assertSame('checked_in', $meal->fresh()->status);
+        $this->assertDatabaseCount('meal_checkins', 1);
     }
 
-    public function test_password_reset_consumes_a_valid_otp_and_revokes_it(): void
-    {
-        $this->travelTo(Carbon::parse('2026-12-17 09:00:00'));
-        $user = User::factory()->create();
-        $resetCode = PasswordResetCode::create(['user_id' => $user->id, 'email' => $user->email, 'reset_code' => Hash::make('123456'), 'failed_attempts' => 0, 'expires_at' => now()->addMinutes(30), 'used' => false, 'created_at' => now()]);
-
-        $this->post(route('password.update'), ['email' => $user->email, 'reset_code' => '123456', 'password' => 'new-password-123', 'password_confirmation' => 'new-password-123'])->assertRedirect(route('login'));
-
-        $this->assertTrue(Hash::check('new-password-123', $user->fresh()->password));
-        $this->assertTrue($resetCode->fresh()->used);
-    }
-
-    public function test_password_reset_email_uses_a_thirty_minute_code(): void
+    public function test_password_reset_requires_both_emails_and_grants_a_single_three_minute_reset(): void
     {
         Mail::fake();
         $this->travelTo(Carbon::parse('2026-12-17 09:00:00'));
-        $user = User::factory()->create();
+        $user = User::factory()->create(['personal_email' => 'ca.nhan@gmail.test']);
 
-        $this->post(route('password.email'), ['email' => $user->email])->assertSessionHasNoErrors();
+        $this->post(route('password.email'), ['corporate_email' => $user->email, 'personal_email' => 'ca.nhan@gmail.test'])->assertSessionHasNoErrors();
+        $code = null;
+        Mail::assertSent(OtpCodeMail::class, function ($mail) use (&$code) {
+            $code = $mail->code;
 
-        $this->assertSame('2026-12-17 09:30:00', PasswordResetCode::firstOrFail()->expires_at->format('Y-m-d H:i:s'));
-        Mail::assertSent(PasswordResetCodeMail::class, fn ($mail) => $mail->hasTo($user->email));
+            return $mail->hasTo('ca.nhan@gmail.test');
+        });
+        $this->assertSame('2026-12-17 09:02:00', OtpChallenge::firstOrFail()->expires_at->format('Y-m-d H:i:s'));
+
+        $this->post(route('password.verify'), ['otp' => $code])->assertSessionHasNoErrors();
+        $this->travel(2)->minutes();
+        $this->post(route('password.update'), ['password' => 'Moi@12345', 'password_confirmation' => 'Moi@12345'])->assertRedirect(route('login'));
+
+        $this->assertTrue(Hash::check('Moi@12345', $user->fresh()->password));
+        $this->assertNotNull(OtpChallenge::firstOrFail()->consumed_at);
+        $this->post(route('password.update'), ['password' => 'Khac@12345', 'password_confirmation' => 'Khac@12345']);
+        $this->assertTrue(Hash::check('Moi@12345', $user->fresh()->password));
+    }
+
+    public function test_password_reset_gives_a_generic_answer_and_sends_nothing_for_mismatched_emails(): void
+    {
+        Mail::fake();
+        $user = User::factory()->create(['personal_email' => 'dung@gmail.test']);
+
+        $this->post(route('password.email'), ['corporate_email' => $user->email, 'personal_email' => 'sai@gmail.test'])
+            ->assertSessionHasNoErrors()->assertSessionHas('success', 'Nếu thông tin phù hợp, hệ thống sẽ gửi mã đến email cá nhân đã đăng ký.');
+
+        Mail::assertNothingSent();
+        $this->assertDatabaseCount('otp_challenges', 0);
     }
 
     public function test_rejected_menu_can_be_edited_and_resubmitted(): void
@@ -166,28 +196,27 @@ class QLBAWorkflowTest extends TestCase
         $kitchen = User::factory()->create(['role' => 'kitchen_staff']);
         $admin = User::factory()->create(['role' => 'admin']);
         $service = app(MenuService::class);
-        $menu = $service->saveDraft($kitchen, ['menu_date' => '2026-12-19', 'dishes' => 'Cơm gà']);
-        $service->submit('2026-12-19', $kitchen);
-        $service->reject('2026-12-19', $admin, ['rejection_reason' => 'Thêm rau']);
+        $menu = $service->saveDraft($kitchen, ['menu_date' => '2026-12-23', 'dishes' => 'Cơm gà']);
+        $service->submit('2026-12-23', $kitchen);
+        $service->reject('2026-12-23', $admin, ['rejection_reason' => 'Thêm rau']);
 
-        $service->updateDraft('2026-12-19', $kitchen, ['dishes' => 'Cơm gà, rau xanh']);
-        $service->submit('2026-12-19', $kitchen);
+        $service->updateDraft('2026-12-23', $kitchen, ['dishes' => 'Cơm gà, rau xanh']);
+        $service->submit('2026-12-23', $kitchen);
 
         $this->assertSame('pending', $menu->fresh()->status);
         $this->assertSame('Cơm gà, rau xanh', $menu->fresh()->dishes);
         $this->assertDatabaseHas('audit_logs', ['entity_id' => $menu->id, 'action' => 'reject_menu']);
     }
 
-    public function test_menu_can_be_approved_after_weekly_soft_deadline_and_is_marked_late(): void
+    public function test_menu_cannot_be_approved_after_the_saturday_hard_deadline(): void
     {
-        $this->travelTo(Carbon::parse('2026-12-17 08:00:00'));
-        $menu = Menu::create(['serve_date' => '2026-12-18', 'shift' => 'lunch', 'dishes' => 'Cơm', 'status' => 'pending', 'approval_deadline' => '2026-12-17 08:00:00']);
+        $this->travelTo(Carbon::parse('2026-12-19 17:00:01'));
+        $menu = Menu::create(['serve_date' => '2026-12-22', 'shift' => 'lunch', 'dishes' => 'Cơm', 'status' => 'pending', 'approval_deadline' => '2026-12-19 17:00:00']);
 
-        $this->actingAs(User::factory()->create(['role' => 'admin']))->post(route('admin.menus.approve', '2026-12-18'))->assertSessionHasNoErrors();
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->post(route('admin.menus.approve', '2026-12-22'))->assertSessionHasErrors('status');
 
-        $this->assertSame('approved', $menu->fresh()->status);
-        $this->assertTrue($menu->fresh()->is_late_approve);
-        $this->assertDatabaseCount('menu_publications', 1);
+        $this->assertSame('expired', $menu->fresh()->status);
+        $this->assertDatabaseCount('menu_publications', 0);
     }
 
     public function test_role_permissions_are_enforced_for_meal_booking(): void

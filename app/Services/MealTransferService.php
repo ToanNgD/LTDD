@@ -4,8 +4,6 @@ namespace App\Services;
 
 use App\Models\MealRegistration;
 use App\Models\MealTransfer;
-use App\Models\ServiceCalendar;
-use App\Models\SystemSetting;
 use App\Models\User;
 use App\Models\Waitlist;
 use Carbon\Carbon;
@@ -18,7 +16,9 @@ class MealTransferService
     public function __construct(
         protected TimeSyncService $timeSync,
         protected NotificationService $notifications,
-        protected AuditLogService $auditLog
+        protected AuditLogService $auditLog,
+        protected SettingsService $settings,
+        protected ServiceCalendarService $calendar,
     ) {}
 
     protected function assertTransferWindow(MealRegistration $meal, User $fromUser, Carbon $now): Carbon
@@ -32,15 +32,18 @@ class MealTransferService
         if ($meal->status !== MealRegistration::STATUS_REGISTERED) {
             throw ValidationException::withMessages(['meal' => 'Chỉ có thể nhượng suất ở trạng thái Đã đăng ký.']);
         }
-        $cutoffTime = SystemSetting::getValue('cutoff_time', '08:00');
-        $afterCutoff = Carbon::parse($meal->serve_date->toDateString().' '.$cutoffTime);
-        $shiftStart = $this->timeSync->getShiftStartTime(Carbon::parse($meal->serve_date));
-        $closeMinutes = (int) SystemSetting::getValue('transfer_close_minutes', '15');
-        $transferClose = $shiftStart->copy()->subMinutes($closeMinutes);
+        // NH01: suất nhận từ nhượng không được nhượng lại.
+        if ($meal->source === MealRegistration::SOURCE_TRANSFER) {
+            throw ValidationException::withMessages(['meal' => 'Suất nhận từ nhượng suất không được nhượng lại.']);
+        }
+        $afterCutoff = $this->settings->cutoffAt($meal->serve_date);
+        $shiftStart = $this->settings->shiftStartAt($meal->serve_date);
+        $closeMinutes = (int) $this->settings->forServeDate('transfer_close_minutes', $meal->serve_date);
+        $transferClose = $this->settings->transferCloseAt($meal->serve_date);
 
         if ($now->lte($afterCutoff) || $now->gte($transferClose)) {
             throw ValidationException::withMessages([
-                'meal' => "Chỉ được nhượng suất sau {$cutoffTime} đến trước giờ ca {$closeMinutes} phút.",
+                'meal' => 'Chỉ được tạo yêu cầu nhượng sau '.$afterCutoff->format('H:i:s').' đến trước giờ bắt đầu ca '.$closeMinutes.' phút ('.$transferClose->format('H:i').').',
             ]);
         }
 
@@ -240,22 +243,24 @@ class MealTransferService
         $date = Carbon::parse($serveDate)->startOfDay();
 
         $now = now();
-        $shiftStart = $this->timeSync->getShiftStartTime($date);
-        if ($user->isLocked() || $user->status !== User::STATUS_ACTIVE || $now->lte(Carbon::parse($date->toDateString().' 08:00:00')) || $now->greaterThanOrEqualTo($shiftStart)) {
-            throw ValidationException::withMessages(['serve_date' => 'Bạn không thể vào danh sách chờ tại thời điểm này.']);
+        $this->timeSync->syncTimeBasedStatuses($now);
+        $shiftStart = $this->settings->shiftStartAt($date);
+        $cutoff = $this->settings->cutoffAt($date);
+        if ($user->isLocked() || $user->status !== User::STATUS_ACTIVE) {
+            throw ValidationException::withMessages(['serve_date' => 'Tài khoản không hoạt động.']);
         }
-        if (ServiceCalendar::whereDate('date', $date->toDateString())->where('is_open', false)->exists()) {
+        if ($now->lte($cutoff) || $now->greaterThanOrEqualTo($shiftStart)) {
+            throw ValidationException::withMessages(['serve_date' => 'Chỉ được vào danh sách chờ sau '.$cutoff->format('H:i:s').' và trước '.$shiftStart->format('H:i').' của ngày ăn.']);
+        }
+        if (! $this->calendar->isOpen($date)) {
             throw ValidationException::withMessages(['serve_date' => 'Ngày này không phục vụ suất ăn.']);
         }
         if (MealRegistration::where('user_id', $user->id)->whereDate('serve_date', $date->toDateString())->whereIn('status', [MealRegistration::STATUS_REGISTERED, MealRegistration::STATUS_CHECKED_IN])->exists()) {
             throw ValidationException::withMessages(['serve_date' => 'Bạn đã có suất ăn trong ngày này.']);
         }
-        $exists = Waitlist::where('user_id', $user->id)
-            ->whereDate('serve_date', $date->toDateString())
-            ->exists();
-
-        if ($exists) {
-            throw ValidationException::withMessages(['serve_date' => 'Bạn đã có trong danh sách chờ ngày này.']);
+        // NH04: chỉ chặn khi còn mục chờ đang mở; đã rút hoặc hết hạn thì được tham gia lại.
+        if ($this->hasOpenWaitlist($user->id, $date)) {
+            throw ValidationException::withMessages(['serve_date' => 'Bạn đang có mục chờ mở cho ngày này.']);
         }
 
         return DB::transaction(function () use ($user, $date) {
@@ -266,8 +271,8 @@ class MealTransferService
             if (MealRegistration::where('user_id', $user->id)->whereDate('serve_date', $date->toDateString())->whereIn('status', [MealRegistration::STATUS_REGISTERED, MealRegistration::STATUS_CHECKED_IN])->exists()) {
                 throw ValidationException::withMessages(['serve_date' => 'Bạn đã có suất ăn trong ngày này.']);
             }
-            if (Waitlist::where('user_id', $user->id)->whereDate('serve_date', $date->toDateString())->exists()) {
-                throw ValidationException::withMessages(['serve_date' => 'Bạn đã có mục danh sách chờ cho ngày này.']);
+            if ($this->hasOpenWaitlist($user->id, $date)) {
+                throw ValidationException::withMessages(['serve_date' => 'Bạn đang có mục chờ mở cho ngày này.']);
             }
             $openTransfer = MealTransfer::where('type', MealTransfer::TYPE_PUBLIC)->where('status', MealTransfer::STATUS_WAITING)
                 ->where('expires_at', '>', now())->whereHas('mealRegistration', fn ($query) => $query->whereDate('serve_date', $date->toDateString()))
@@ -282,17 +287,74 @@ class MealTransferService
                     $this->notifications->send($user->id, 'waitlist_matched', 'Đã nhận suất từ danh sách chờ', 'Bạn đã được ghép suất ăn ngày '.$date->format('d/m/Y').'.', 'waitlist_done_'.$openTransfer->id);
                     $this->auditLog->log('meal_transfer', $openTransfer->id, 'waitlist_fifo_matched', $user->id, 'Ghép suất FIFO khi vào danh sách chờ');
 
-                    return Waitlist::create(['user_id' => $user->id, 'serve_date' => $date->toDateString(), 'shift' => 'lunch', 'status' => Waitlist::STATUS_MATCHED, 'matched_transfer_id' => $openTransfer->id]);
+                    $entry = Waitlist::create(['user_id' => $user->id, 'serve_date' => $date->toDateString(), 'shift' => 'lunch', 'status' => Waitlist::STATUS_MATCHED, 'matched_transfer_id' => $openTransfer->id]);
+                    $this->auditLog->log('waitlist', $entry->id, 'join_waitlist', $user->id, 'Vào danh sách chờ và được ghép ngay suất công khai ngày '.$date->format('d/m/Y'));
+
+                    return $entry;
                 }
             }
 
-            return Waitlist::create([
+            $entry = Waitlist::create([
                 'user_id' => $user->id,
                 'serve_date' => $date->toDateString(),
                 'shift' => 'lunch',
                 'status' => Waitlist::STATUS_WAITING,
             ]);
+            $this->auditLog->log('waitlist', $entry->id, 'join_waitlist', $user->id, 'Vào danh sách chờ ngày '.$date->format('d/m/Y'));
+
+            return $entry;
         });
+    }
+
+    public function leaveWaitlist(Waitlist $waitlist, User $user): void
+    {
+        $this->timeSync->syncTimeBasedStatuses();
+        DB::transaction(function () use ($waitlist, $user): void {
+            $locked = Waitlist::whereKey($waitlist->id)->lockForUpdate()->firstOrFail();
+            abort_unless($locked->user_id === $user->id, 403);
+            if (now()->greaterThanOrEqualTo($this->settings->shiftStartAt($locked->serve_date->copy()))) {
+                throw ValidationException::withMessages(['waitlist' => 'Đã đến giờ bắt đầu ca, không thể rút khỏi danh sách chờ.']);
+            }
+            if ($locked->status !== Waitlist::STATUS_WAITING) {
+                throw ValidationException::withMessages(['waitlist' => 'Mục chờ đã được xử lý hoặc hết hạn.']);
+            }
+            $locked->update(['status' => Waitlist::STATUS_CANCELLED]);
+            $this->auditLog->log('waitlist', $locked->id, 'leave_waitlist', $user->id, 'Rút khỏi danh sách chờ ngày '.$locked->serve_date->format('d/m/Y'));
+        });
+    }
+
+    /** UC-5.6: tình trạng nhượng công khai và danh sách chờ trong ngày. */
+    public function publicStatus(Carbon $date, User $user, ?Carbon $now = null): array
+    {
+        $now ??= now();
+        $date = $date->copy()->startOfDay();
+        $cutoff = $this->settings->cutoffAt($date);
+        $shiftStart = $this->settings->shiftStartAt($date);
+        $myEntry = Waitlist::query()->where('user_id', $user->id)->whereDate('serve_date', $date->toDateString())->latest('id')->first();
+        $waitingIds = Waitlist::query()->whereDate('serve_date', $date->toDateString())->where('status', Waitlist::STATUS_WAITING)->orderBy('created_at')->orderBy('id')->pluck('id');
+        $hasMeal = MealRegistration::query()->where('user_id', $user->id)->whereDate('serve_date', $date->toDateString())
+            ->whereIn('status', [MealRegistration::STATUS_REGISTERED, MealRegistration::STATUS_CHECKED_IN])->exists();
+
+        return [
+            'date' => $date,
+            'is_open' => $this->calendar->isOpen($date),
+            'public_offers' => MealTransfer::query()->where('type', MealTransfer::TYPE_PUBLIC)->where('status', MealTransfer::STATUS_WAITING)
+                ->whereHas('mealRegistration', fn ($q) => $q->whereDate('serve_date', $date->toDateString()))->count(),
+            'waiting_count' => $waitingIds->count(),
+            'opens_at' => $cutoff,
+            'deadline' => $shiftStart,
+            'window_open' => $now->gt($cutoff) && $now->lt($shiftStart),
+            'expired' => $now->gte($shiftStart),
+            'has_meal' => $hasMeal,
+            'my_entry' => $myEntry,
+            'my_position' => $myEntry && $myEntry->status === Waitlist::STATUS_WAITING ? $waitingIds->search($myEntry->id) + 1 : null,
+        ];
+    }
+
+    protected function hasOpenWaitlist(int $userId, Carbon $date): bool
+    {
+        return Waitlist::where('user_id', $userId)->whereDate('serve_date', $date->toDateString())
+            ->where('status', Waitlist::STATUS_WAITING)->exists();
     }
 
     protected function completeTransfer(MealRegistration $oldMeal, int $receiverId, int $transferId): MealRegistration

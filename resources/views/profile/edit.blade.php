@@ -6,9 +6,9 @@
     @php
         $displayName = $user->full_name ?: $user->email;
         $roleLabels = [
-            'admin' => 'Quản trị viên',
-            'admin_limited' => 'Admin',
-            'kitchen_staff' => 'Nhân viên bếp',
+            'admin' => 'Admin + Nhân viên',
+            'admin_limited' => 'Admin (giới hạn) + Nhân viên',
+            'kitchen_staff' => 'Bếp + Nhân viên',
             'employee' => 'Nhân viên',
             'student' => 'Nhân viên',
         ];
@@ -52,36 +52,56 @@
                 <section class="card portal-panel">
                     <div class="card-header portal-panel-heading">
                         <div class="portal-panel-heading-title">
-                            <span class="portal-panel-icon"><i class="bi bi-pencil-square"></i></span>
+                            <span class="portal-panel-icon"><i class="bi bi-person-vcard"></i></span>
                             <span>
-                                <strong>Cập nhật thông tin liên hệ</strong>
-                                <small>Giữ số điện thoại và thông tin hồ sơ luôn chính xác</small>
+                                <strong>Thông tin chung</strong>
+                                <small>Bạn được sửa họ tên, số điện thoại và ảnh. Các trường còn lại do Admin quản lý.</small>
                             </span>
                         </div>
                         <button class="btn btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#profile-edit-form" aria-expanded="false" aria-controls="profile-edit-form">
-                            <i class="bi bi-pencil-square me-1"></i>Chỉnh sửa
+                            <i class="bi bi-pencil-square me-1"></i>Chỉnh sửa thông tin
                         </button>
                     </div>
                     <div class="card-body">
-                        <p class="mb-0">Số điện thoại: {{ $user->phone ?: 'Chưa cập nhật' }}</p>
+                        <dl class="row mb-0">
+                            <dt class="col-sm-4">Mã nhân viên</dt><dd class="col-sm-8">{{ $user->employee_code ?: '—' }}</dd>
+                            <dt class="col-sm-4">Họ tên</dt><dd class="col-sm-8">{{ $user->full_name ?: '—' }}</dd>
+                            <dt class="col-sm-4">Số điện thoại</dt><dd class="col-sm-8">{{ $user->phone ?: 'Chưa cập nhật' }}</dd>
+                            <dt class="col-sm-4">Email doanh nghiệp</dt><dd class="col-sm-8">{{ $user->email }}</dd>
+                            <dt class="col-sm-4">Email cá nhân</dt><dd class="col-sm-8">{{ $user->personal_email ?: 'Chưa có – liên hệ Admin' }}</dd>
+                            <dt class="col-sm-4">Vị trí công việc</dt><dd class="col-sm-8">{{ $user->job_title ?: '—' }}</dd>
+                            <dt class="col-sm-4">Phòng ban</dt><dd class="col-sm-8">{{ $user->department?->name ?: '—' }}</dd>
+                            <dt class="col-sm-4">Vai trò</dt><dd class="col-sm-8">{{ $user->roleLabel() }}</dd>
+                        </dl>
                         <div class="collapse mt-3" id="profile-edit-form">
                             <form method="post" action="{{ route('profile.update') }}" enctype="multipart/form-data" class="row g-3">
                                 @csrf
                                 @method('PUT')
-                                <div class="col-12">
-                                    <label class="form-label" for="phone">Số điện thoại</label>
-                                    <input class="form-control" id="phone" name="phone" value="{{ old('phone', $user->phone) }}" maxlength="30" placeholder="Nhập số điện thoại liên hệ">
+                                <div class="col-md-6">
+                                    <label class="form-label" for="full_name">Họ tên đầy đủ</label>
+                                    <input class="form-control" id="full_name" name="full_name" value="{{ old('full_name', $user->full_name) }}" maxlength="150" required>
                                 </div>
-                                    <div class="col-12">
-                                        <label class="form-label" for="photo">Ảnh hồ sơ <span class="text-muted fw-normal">(JPG, PNG, GIF · tối đa 4 MB)</span></label>
-                                        <input class="form-control" id="photo" type="file" name="photo" accept=".jpg,.jpeg,.png,.gif">
-                                    </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="phone">Số điện thoại</label>
+                                    <input class="form-control" id="phone" name="phone" value="{{ old('phone', $user->phone) }}" pattern="0[0-9]{9,10}" placeholder="10–11 chữ số, bắt đầu bằng 0">
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label" for="photo">Ảnh hồ sơ <span class="text-muted fw-normal">(JPG, PNG, GIF · tối đa 4 MB · dùng để Bếp đối chiếu khi nhận suất)</span></label>
+                                    <input class="form-control" id="photo" type="file" name="photo" accept=".jpg,.jpeg,.png,.gif">
+                                </div>
+                                <div class="col-12 small text-muted">Email cá nhân, mã nhân viên, email doanh nghiệp, vị trí công việc và phòng ban chỉ đọc. Nếu có sai sót, hãy liên hệ Admin.</div>
                                 <div class="col-12 d-flex flex-wrap gap-2 pt-2">
-                                    <button class="btn btn-primary" type="submit"><i class="bi bi-check2-circle me-1"></i>Lưu hồ sơ</button>
-                                    <a class="btn btn-outline-secondary" href="{{ route('dashboard') }}">Quay lại bảng điều khiển</a>
+                                    <button class="btn btn-primary" type="submit"><i class="bi bi-check2-circle me-1"></i>Lưu thay đổi</button>
+                                    <button class="btn btn-outline-secondary" type="reset" data-bs-toggle="collapse" data-bs-target="#profile-edit-form">Hủy</button>
                                 </div>
                             </form>
                         </div>
+                    </div>
+                </section>
+                <section class="card portal-panel mt-3">
+                    <div class="card-body d-flex flex-wrap gap-2">
+                        <a class="btn btn-outline-primary" href="{{ route('password.change.show') }}"><i class="bi bi-key me-1"></i>Đổi mật khẩu</a>
+                        <a class="btn btn-outline-secondary" href="{{ route('account.activity') }}"><i class="bi bi-activity me-1"></i>Nhật ký hoạt động</a>
                     </div>
                 </section>
             </div>

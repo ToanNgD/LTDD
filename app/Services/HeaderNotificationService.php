@@ -45,8 +45,12 @@ class HeaderNotificationService
 
     private function destinationFor(User $user, string $type): string
     {
-        if ($type === 'menu_submitted') {
-            return $user->hasRole('admin') ? route('admin.menu-approvals') : route('kitchen.screens.show', 'recent-menus');
+        if ($type === 'menu_changed') {
+            return route('employee.screens.show', 'menu');
+        }
+        if (in_array($type, ['menu_submitted', 'menu_change_requested', 'menu_fallback', 'menu_missing', 'menu_deadline_reminder', 'menu_late_warning'], true)
+            || str_starts_with($type, 'menu_change_')) {
+            return $user->hasRole('admin', 'admin_limited') ? route('admin.menu-approvals') : route('kitchen.screens.show', 'recent-menus');
         }
         if (in_array($type, ['menu_approved', 'menu_rejected', 'menu_expired'], true)) {
             return route('kitchen.screens.show', 'recent-menus');
@@ -60,10 +64,10 @@ class HeaderNotificationService
         if ($type === 'feedback_replied') {
             return route('employee.screens.show', 'complaints');
         }
-        if ($type === 'feedback_escalated') {
+        if (in_array($type, ['feedback_escalated', 'feedback_overdue'], true)) {
             return route('admin.complaints.index');
         }
-        if ($type === 'meal_no_show') {
+        if ($type === 'meal_no_show' || $type === 'meal_no_show_overridden' || str_starts_with($type, 'meal_cancelled')) {
             return route('employee.meals.history');
         }
 

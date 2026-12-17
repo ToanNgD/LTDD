@@ -220,3 +220,136 @@
     .admin-quick-link > span { width: 32px; height: 32px; }
     .admin-save-bar { align-items: stretch; flex-direction: column; }
 }
+
+/* ===== Menu bên trái theo nhóm (thu gọn/mở rộng từng nhóm) ===== */
+.app-sidebar-nav {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    min-height: 0;
+    margin-right: -6px;
+    padding-right: 6px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, .35) transparent;
+}
+
+.app-sidebar-nav::-webkit-scrollbar {
+    width: 6px;
+}
+
+.app-sidebar-nav::-webkit-scrollbar-thumb {
+    border-radius: 6px;
+    background: rgba(255, 255, 255, .35);
+}
+
+.app-sidebar-group {
+    margin-top: .35rem;
+}
+
+.app-sidebar-group-toggle {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: .5rem;
+    margin: .2rem 0 .1rem;
+    padding: .45rem .7rem;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: rgba(234, 242, 255, .72);
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-align: left;
+    text-transform: uppercase;
+    transition: background .18s ease, color .18s ease;
+}
+
+.app-sidebar-group-toggle:hover,
+.app-sidebar-group-toggle:focus-visible {
+    background: rgba(255, 255, 255, .1);
+    color: #fff;
+}
+
+.app-sidebar-group-text {
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.app-sidebar-group-count {
+    min-width: 1.35rem;
+    padding: .05rem .35rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .16);
+    font-size: .66rem;
+    letter-spacing: 0;
+    text-align: center;
+}
+
+.app-sidebar-group.is-open .app-sidebar-group-count {
+    display: none;
+}
+
+.app-sidebar-group-toggle .bi-chevron-down {
+    font-size: .8rem;
+    transition: transform .2s ease;
+}
+
+.app-sidebar-group.is-open .app-sidebar-group-toggle .bi-chevron-down {
+    transform: rotate(180deg);
+}
+
+.app-sidebar-group-items {
+    display: none;
+    flex-direction: column;
+}
+
+.app-sidebar-group.is-open .app-sidebar-group-items {
+    display: flex;
+}
+
+.app-sidebar .app-sidebar-nav .nav-link {
+    margin: .1rem 0;
+    padding: .5rem .65rem;
+}
+
+.app-sidebar .app-sidebar-nav .nav-link i {
+    flex-basis: 28px;
+    width: 28px;
+    height: 28px;
+}
+
+.app-sidebar-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (min-width: 992px) {
+    /* Khi thu gọn còn biểu tượng: hiện mọi mục, tiêu đề nhóm thành đường phân cách. */
+    body.sidebar-collapsed .app-sidebar-group-items {
+        display: flex !important;
+    }
+
+    body.sidebar-collapsed .app-sidebar-group-toggle {
+        height: 1px;
+        margin: .55rem .35rem;
+        padding: 0;
+        background: rgba(255, 255, 255, .28);
+        pointer-events: none;
+    }
+
+    body.sidebar-collapsed .app-sidebar-group-toggle > * {
+        display: none;
+    }
+
+    body.sidebar-collapsed .app-sidebar .app-sidebar-nav .nav-link {
+        justify-content: center;
+        padding: .45rem .25rem;
+    }
+}

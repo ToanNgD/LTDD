@@ -6,7 +6,6 @@ use App\Models\Feedback;
 use App\Models\MealRegistration;
 use App\Models\MealTransfer;
 use App\Models\ServiceCalendar;
-use App\Models\SystemSetting;
 use App\Models\User;
 use App\Models\Waitlist;
 use Carbon\Carbon;
@@ -16,82 +15,89 @@ class TimeSyncService
 {
     public function __construct(
         protected NotificationService $notifications,
-        protected AuditLogService $auditLog
+        protected AuditLogService $auditLog,
+        protected SettingsService $settings,
+        protected WorkingDayService $workingDays,
     ) {}
 
     /**
-     * Idempotent time-based state synchronization (N2).
-     * Safe to call on every relevant page/API access without cron.
+     * Đồng bộ các trạng thái phụ thuộc thời gian (HT04, NS01). Gọi lặp lại an toàn, không cần tác vụ nền.
+     * Thứ tự: đóng nhượng/chờ hết hạn → No-show → lưu số chốt → phản hồi → hạn thực đơn.
      */
     public function syncTimeBasedStatuses(?Carbon $now = null): void
     {
         $now = $now ?? now();
 
+        $this->expireTransfersAndWaitlists($now);
         $this->syncNoShowMeals($now);
         $this->snapshotMealCounts($now);
-        $this->expireTransfersAndWaitlists($now);
         $this->escalateOverdueFeedbacks($now);
+        app(MenuService::class)->syncDeadlines($now);
     }
 
     public function getShiftStartTime(Carbon $date): Carbon
     {
-        $shiftTime = SystemSetting::getValue('lunch_shift_start', '11:30');
+        return $this->settings->shiftStartAt($date);
+    }
 
-        return Carbon::parse($date->toDateString().' '.$shiftTime);
+    public function getDistributionEndTime(Carbon $date): Carbon
+    {
+        return $this->settings->distributionEndAt($date);
     }
 
     protected function syncNoShowMeals(Carbon $now): void
     {
-        $distributionMinutes = (int) SystemSetting::getValue('distribution_minutes', '60');
-
         $candidates = MealRegistration::where('status', MealRegistration::STATUS_REGISTERED)
             ->where('shift', 'lunch')
             ->whereDate('serve_date', '<=', $now->toDateString())
             ->get();
 
         foreach ($candidates as $meal) {
-            $shiftStart = $this->getShiftStartTime(Carbon::parse($meal->serve_date));
-            $noShowCutoff = $shiftStart->copy()->addMinutes($distributionMinutes);
-
-            if ($now->greaterThan($noShowCutoff)) {
-                DB::transaction(function () use ($meal) {
-                    $locked = MealRegistration::where('id', $meal->id)->lockForUpdate()->first();
-                    if (! $locked || $locked->status !== MealRegistration::STATUS_REGISTERED) {
-                        return;
-                    }
-
-                    $locked->update([
-                        'status' => MealRegistration::STATUS_NO_SHOW,
-                        'qr_token' => null,
-                        'qr_expires_at' => null,
-                        'is_subsidized' => false,
-                    ]);
-
-                    $this->notifications->send(
-                        $locked->user_id,
-                        'meal_no_show',
-                        'Suất ăn chuyển trạng thái No-show',
-                        'Suất ăn ngày '.$locked->serve_date->format('d/m/Y').' đã chuyển sang No-show do quá thời gian check-in.',
-                        'meal_'.$locked->id
-                    );
-
-                    $this->auditLog->log(
-                        'meal_registration',
-                        $locked->id,
-                        'auto_no_show',
-                        null,
-                        'Tự động chuyển No-show sau +60 phút',
-                        ['status' => MealRegistration::STATUS_REGISTERED, 'user_id' => $locked->user_id, 'serve_date' => $locked->serve_date->toDateString()],
-                        ['status' => MealRegistration::STATUS_NO_SHOW, 'user_id' => $locked->user_id, 'serve_date' => $locked->serve_date->toDateString(), 'shift' => $locked->shift],
-                    );
-                });
+            $noShowCutoff = $this->settings->distributionEndAt(Carbon::parse($meal->serve_date));
+            if (! $now->greaterThan($noShowCutoff)) {
+                continue;
             }
+
+            DB::transaction(function () use ($meal, $now): void {
+                $locked = MealRegistration::where('id', $meal->id)->lockForUpdate()->first();
+                if (! $locked || $locked->status !== MealRegistration::STATUS_REGISTERED) {
+                    return;
+                }
+
+                $locked->update([
+                    'status' => MealRegistration::STATUS_NO_SHOW,
+                    'qr_token' => null,
+                    'qr_expires_at' => null,
+                    'is_subsidized' => false,
+                ]);
+
+                $this->notifications->send(
+                    $locked->user_id,
+                    'meal_no_show',
+                    'Suất ăn chuyển trạng thái No-show',
+                    'Suất ăn ngày '.$locked->serve_date->format('d/m/Y').' đã chuyển sang No-show do quá thời gian nhận suất.',
+                    'meal_'.$locked->id
+                );
+
+                $this->auditLog->log(
+                    'meal_registration',
+                    $locked->id,
+                    'auto_no_show',
+                    null,
+                    'Tự động chuyển No-show sau giờ phát suất (xử lý lúc '.$now->format('d/m/Y H:i:s').').',
+                    ['status' => MealRegistration::STATUS_REGISTERED, 'user_id' => $locked->user_id, 'serve_date' => $locked->serve_date->toDateString()],
+                    ['status' => MealRegistration::STATUS_NO_SHOW, 'user_id' => $locked->user_id, 'serve_date' => $locked->serve_date->toDateString(), 'shift' => $locked->shift],
+                );
+            });
         }
     }
 
+    /**
+     * Sau hạn chốt ngày D lưu số suất chốt nấu (TKE05):
+     * số chốt = đang chờ nhận + đã nhận + No-show + hủy sau chốt.
+     */
     protected function snapshotMealCounts(Carbon $now): void
     {
-        $cutoffTime = SystemSetting::getValue('cutoff_time', '08:00');
         $dates = MealRegistration::query()
             ->where('shift', 'lunch')
             ->whereDate('serve_date', '<=', $now->toDateString())
@@ -99,34 +105,28 @@ class TimeSyncService
             ->pluck('serve_date');
 
         foreach ($dates as $date) {
-            $dateString = Carbon::parse($date)->toDateString();
-            $cutoff = Carbon::parse($dateString.' '.$cutoffTime);
+            $day = Carbon::parse($date)->startOfDay();
+            $cutoff = $this->settings->cutoffAt($day);
             if (! $now->greaterThan($cutoff)) {
                 continue;
             }
 
-            DB::transaction(function () use ($dateString): void {
+            DB::transaction(function () use ($day, $cutoff, $now): void {
+                $dateString = $day->toDateString();
                 $calendar = ServiceCalendar::query()->whereDate('date', $dateString)->first();
-                $calendar ??= ServiceCalendar::create(['date' => $dateString, 'is_open' => true]);
+                $calendar ??= ServiceCalendar::create([
+                    'date' => $dateString,
+                    'is_open' => app(ServiceCalendarService::class)->defaultOpen($day),
+                ]);
                 $calendar = ServiceCalendar::query()->whereKey($calendar->id)->lockForUpdate()->firstOrFail();
 
                 if ($calendar->meal_count_closed_at !== null) {
                     return;
                 }
 
-                $plannedMealCount = MealRegistration::query()
-                    ->whereDate('serve_date', $dateString)
-                    ->where('shift', 'lunch')
-                    ->whereIn('status', [
-                        MealRegistration::STATUS_REGISTERED,
-                        MealRegistration::STATUS_CHECKED_IN,
-                        MealRegistration::STATUS_NO_SHOW,
-                    ])
-                    ->count();
-
                 $calendar->update([
-                    'planned_meal_count' => $plannedMealCount,
-                    'meal_count_closed_at' => now(),
+                    'planned_meal_count' => app(MealReportService::class)->lockedCountFormula($day, $cutoff),
+                    'meal_count_closed_at' => $now,
                 ]);
             });
         }
@@ -202,36 +202,60 @@ class TimeSyncService
         }
     }
 
+    /**
+     * PH04: đủ N ngày làm việc kể từ lúc gửi mà vẫn Chờ xử lý thì chuyển Chờ Admin và báo một lần.
+     * Tổng hạn tính từ lúc gửi, không đặt lại khi chuyển cấp; quá hạn là cờ độc lập.
+     */
     protected function escalateOverdueFeedbacks(Carbon $now): void
     {
-        $escalateDays = (int) SystemSetting::getValue('feedback_auto_escalate_days', '2');
-        $cutoff = $now->copy()->subDays($escalateDays);
+        $pending = Feedback::query()->where('status', Feedback::STATUS_PENDING)->get();
+        foreach ($pending as $feedback) {
+            $dueAt = $feedback->escalate_due_at ?? $this->workingDays->addWorkingDays($feedback->created_at, $this->settings->int('feedback_escalate_working_days', $feedback->created_at));
+            if ($now->lessThan($dueAt)) {
+                continue;
+            }
 
-        $overdue = Feedback::where('status', Feedback::STATUS_PENDING)
-            ->where('created_at', '<=', $cutoff)
-            ->get();
-
-        foreach ($overdue as $feedback) {
-            DB::transaction(function () use ($feedback, $now, $escalateDays): void {
-                $lockedFeedback = Feedback::query()->whereKey($feedback->id)->lockForUpdate()->first();
-                if (! $lockedFeedback || $lockedFeedback->status !== Feedback::STATUS_PENDING || $lockedFeedback->created_at->gt($now->copy()->subDays($escalateDays))) {
+            DB::transaction(function () use ($feedback, $now, $dueAt): void {
+                $locked = Feedback::query()->whereKey($feedback->id)->lockForUpdate()->first();
+                if (! $locked || $locked->status !== Feedback::STATUS_PENDING) {
                     return;
                 }
 
-                $reason = 'Tự động chuyển Admin sau '.$escalateDays.' ngày chưa xử lý';
-                $lockedFeedback->update([
+                $reason = 'Tự động chuyển Admin do đủ thời hạn xử lý của Bếp (mốc '.$dueAt->format('H:i d/m/Y').').';
+                $locked->update([
                     'status' => Feedback::STATUS_ESCALATED_ADMIN,
                     'escalated_at' => $now,
+                    'escalate_due_at' => $dueAt,
                     'escalate_reason' => $reason,
                 ]);
                 $this->notifications->notifyRole(
                     User::ROLE_ADMIN,
                     'feedback_escalated',
-                    'Phản hồi quá hạn chuyển Admin',
-                    'Phản hồi #'.$lockedFeedback->id.' đã được tự động chuyển lên Admin.',
-                    'feedback_'.$lockedFeedback->id
+                    'Phản hồi chuyển Admin xử lý',
+                    'Phản hồi #'.$locked->id.' đã được tự động chuyển lên Admin.',
+                    'feedback_'.$locked->id
                 );
-                $this->auditLog->log('feedback', $lockedFeedback->id, 'auto_escalate_feedback', null, $reason);
+                $this->auditLog->log('feedback', $locked->id, 'auto_escalate_feedback', null, $reason,
+                    ['status' => Feedback::STATUS_PENDING], ['status' => Feedback::STATUS_ESCALATED_ADMIN]);
+            });
+        }
+
+        $overdue = Feedback::query()
+            ->where('status', '!=', Feedback::STATUS_RESOLVED)
+            ->whereNull('overdue_at')
+            ->whereNotNull('sla_deadline_at')
+            ->where('sla_deadline_at', '<', $now)
+            ->get();
+        foreach ($overdue as $feedback) {
+            DB::transaction(function () use ($feedback, $now): void {
+                $locked = Feedback::query()->whereKey($feedback->id)->lockForUpdate()->first();
+                if (! $locked || $locked->status === Feedback::STATUS_RESOLVED || $locked->overdue_at !== null) {
+                    return;
+                }
+                $locked->update(['overdue_at' => $now]);
+                $message = 'Phản hồi #'.$locked->id.' đã quá hạn xử lý ('.$locked->sla_deadline_at->format('H:i d/m/Y').'). Vẫn có thể trả lời; cờ quá hạn được giữ lại.';
+                $this->notifications->notifyRole(User::ROLE_ADMIN, 'feedback_overdue', 'Phản hồi quá hạn xử lý', $message, 'feedback_overdue_'.$locked->id);
+                $this->auditLog->log('feedback', $locked->id, 'mark_feedback_overdue', null, $message);
             });
         }
     }

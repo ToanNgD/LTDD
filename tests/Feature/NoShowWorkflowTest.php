@@ -41,7 +41,7 @@ class NoShowWorkflowTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'kitchen_staff']));
 
         $this->get(route('kitchen.screens.show', 'attendance'))->assertOk()
-            ->assertSee('Xác nhận nhận suất muộn')->assertDontSee('Đánh dấu không đến');
+            ->assertSee('Ghi đè No-show')->assertDontSee('Đánh dấu không đến');
         $this->get(route('kitchen.screens.show', 'no-shows'))->assertRedirect(route('kitchen.screens.show', ['screen' => 'attendance', 'status' => 'no_show']));
         $this->post('/kitchen/no-shows', ['date' => '2026-12-17', 'meal_type' => 'lunch'])->assertNotFound();
 
@@ -56,7 +56,7 @@ class NoShowWorkflowTest extends TestCase
         $this->travelTo(Carbon::parse('2026-12-17 12:35:00'));
         app(TimeSyncService::class)->syncTimeBasedStatuses();
         $this->actingAs($kitchen);
-        $payload = ['reason' => 'Đối chiếu nhân viên đã nhận khay muộn.', 'confirmed_received' => 1];
+        $payload = ['reason' => 'Đối chiếu nhân viên đã nhận khay muộn.', 'override_type' => 'delivered_unrecorded', 'confirmed_received' => 1];
 
         $this->post(route('kitchen.checkins.override-no-show', $meal), $payload)->assertSessionHasNoErrors();
         $this->postJson(route('kitchen.checkins.override-no-show', $meal), $payload)->assertUnprocessable()->assertJsonValidationErrors('meal');
@@ -85,7 +85,7 @@ class NoShowWorkflowTest extends TestCase
         $this->travelTo(Carbon::parse('2026-12-17 13:00:00'));
         $meal = MealRegistration::create(['user_id' => User::factory()->create()->id, 'serve_date' => '2026-12-16', 'shift' => 'lunch', 'status' => 'no_show', 'source' => 'self']);
 
-        $this->actingAs(User::factory()->create(['role' => 'kitchen_staff']))->postJson(route('kitchen.checkins.override-no-show', $meal), ['reason' => 'Đối chiếu', 'confirmed_received' => 1])
+        $this->actingAs(User::factory()->create(['role' => 'kitchen_staff']))->postJson(route('kitchen.checkins.override-no-show', $meal), ['reason' => 'Đối chiếu', 'override_type' => 'delivered_unrecorded', 'confirmed_received' => 1])
             ->assertUnprocessable()->assertJsonValidationErrors('meal');
 
         $this->assertDatabaseCount('meal_checkins', 0);
@@ -96,7 +96,7 @@ class NoShowWorkflowTest extends TestCase
         $user = User::factory()->create();
         $meal = MealRegistration::create(['user_id' => $user->id, 'serve_date' => today()->toDateString(), 'shift' => 'lunch', 'status' => 'no_show', 'source' => 'self']);
 
-        $this->actingAs($user)->postJson(route('kitchen.checkins.override-no-show', $meal), ['reason' => 'Đối chiếu', 'confirmed_received' => 1])->assertForbidden();
+        $this->actingAs($user)->postJson(route('kitchen.checkins.override-no-show', $meal), ['reason' => 'Đối chiếu', 'override_type' => 'delivered_unrecorded', 'confirmed_received' => 1])->assertForbidden();
 
         $this->assertDatabaseCount('meal_checkins', 0);
     }
@@ -107,7 +107,7 @@ class NoShowWorkflowTest extends TestCase
         $user = User::factory()->create(['status' => 'locked']);
         $meal = MealRegistration::create(['user_id' => $user->id, 'serve_date' => '2026-12-17', 'shift' => 'lunch', 'status' => 'no_show', 'source' => 'self']);
 
-        $this->actingAs(User::factory()->create(['role' => 'kitchen_staff']))->postJson(route('kitchen.checkins.override-no-show', $meal), ['reason' => 'Đối chiếu', 'confirmed_received' => 1])
+        $this->actingAs(User::factory()->create(['role' => 'kitchen_staff']))->postJson(route('kitchen.checkins.override-no-show', $meal), ['reason' => 'Đối chiếu', 'override_type' => 'delivered_unrecorded', 'confirmed_received' => 1])
             ->assertUnprocessable()->assertJsonValidationErrors('meal');
 
         $this->assertSame('no_show', $meal->fresh()->status);
@@ -119,7 +119,7 @@ class NoShowWorkflowTest extends TestCase
         $this->travelTo(Carbon::parse('2026-12-17 12:30:00'));
         $meal = MealRegistration::create(['user_id' => User::factory()->create()->id, 'serve_date' => '2026-12-17', 'shift' => 'lunch', 'status' => 'no_show', 'source' => 'self']);
 
-        $this->actingAs(User::factory()->create(['role' => 'kitchen_staff']))->postJson(route('kitchen.checkins.override-no-show', $meal), ['reason' => 'Đối chiếu', 'confirmed_received' => 1])
+        $this->actingAs(User::factory()->create(['role' => 'kitchen_staff']))->postJson(route('kitchen.checkins.override-no-show', $meal), ['reason' => 'Đối chiếu', 'override_type' => 'delivered_unrecorded', 'confirmed_received' => 1])
             ->assertUnprocessable()->assertJsonValidationErrors('meal');
 
         $this->assertDatabaseCount('meal_checkins', 0);

@@ -28,13 +28,28 @@ class Feedback extends Model
         'escalated_at',
         'escalate_reason',
         'sla_deadline_at',
+        'escalate_due_at',
+        'overdue_at',
     ];
 
     protected $casts = [
         'replied_at' => 'datetime',
         'escalated_at' => 'datetime',
         'sla_deadline_at' => 'datetime',
+        'escalate_due_at' => 'datetime',
+        'overdue_at' => 'datetime',
     ];
+
+    public const STATUS_LABELS = [
+        self::STATUS_PENDING => 'Chờ xử lý',
+        self::STATUS_ESCALATED_ADMIN => 'Chờ Admin',
+        self::STATUS_RESOLVED => 'Đã xử lý',
+    ];
+
+    public function isOverdue(): bool
+    {
+        return $this->overdue_at !== null;
+    }
 
     public function mealRegistration(): BelongsTo
     {

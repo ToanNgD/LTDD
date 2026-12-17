@@ -12,8 +12,8 @@
             <form method="post" action="{{ route('login.store') }}" class="text-start">
                 @csrf
                 <div class="mb-3">
-                    <label class="form-label fw-semibold" for="identity">Email hoặc mã nhân viên</label>
-                    <input class="form-control" id="identity" name="identity" value="{{ old('identity') }}" autocomplete="username" required>
+                    <label class="form-label fw-semibold" for="identity">Email doanh nghiệp</label>
+                    <input class="form-control" id="identity" type="email" name="identity" value="{{ old('identity') }}" autocomplete="username" placeholder="ma.nhan.vien@cpc1hn.com.vn" required>
                 </div>
                 <div class="mb-3">
                     <div class="d-flex justify-content-between align-items-center">

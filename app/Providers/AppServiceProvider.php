@@ -23,9 +23,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        foreach (['login' => 'identity', 'password-email' => 'email', 'password-reset' => 'email'] as $name => $field) {
+        foreach (['login' => 'identity', 'password-email' => 'corporate_email', 'password-reset' => 'corporate_email'] as $name => $field) {
             RateLimiter::for($name, function (Request $request) use ($field): Limit {
-                $identity = $request->input($field);
+                $identity = $request->input($field) ?? ($request->hasSession() ? ($request->session()->get('password_reset.corporate') ?? $request->session()->getId()) : '');
                 $identity = is_string($identity) ? mb_strtolower(trim($identity)) : '';
 
                 return Limit::perMinutes(15, 5)

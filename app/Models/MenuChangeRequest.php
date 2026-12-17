@@ -18,6 +18,23 @@ class MenuChangeRequest extends Model
         'status',
         'expires_at',
         'reviewed_at',
+        'original_dishes',
+        'submit_deadline_at',
+    ];
+
+    public const STATUS_PENDING = 'pending';
+
+    public const STATUS_APPROVED = 'approved';
+
+    public const STATUS_REJECTED = 'rejected';
+
+    public const STATUS_EXPIRED = 'expired';
+
+    public const STATUS_LABELS = [
+        self::STATUS_PENDING => 'Chờ duyệt',
+        self::STATUS_APPROVED => 'Đã duyệt',
+        self::STATUS_REJECTED => 'Không duyệt',
+        self::STATUS_EXPIRED => 'Hết hạn duyệt',
     ];
 
     protected function casts(): array
@@ -25,6 +42,7 @@ class MenuChangeRequest extends Model
         return [
             'expires_at' => 'datetime',
             'reviewed_at' => 'datetime',
+            'submit_deadline_at' => 'datetime',
         ];
     }
 

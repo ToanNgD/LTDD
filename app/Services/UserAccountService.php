@@ -62,6 +62,11 @@ class UserAccountService
 
         DB::transaction(function () use ($target, $actorId): void {
             $lockedTarget = User::query()->whereKey($target->id)->lockForUpdate()->firstOrFail();
+            // TKH06: không khóa Admin hoạt động cuối cùng.
+            if ($lockedTarget->hasRole(User::ROLE_ADMIN) && $lockedTarget->status === User::STATUS_ACTIVE
+                && User::query()->where('role', User::ROLE_ADMIN)->where('status', User::STATUS_ACTIVE)->whereKeyNot($lockedTarget->id)->count() === 0) {
+                throw ValidationException::withMessages(['user' => 'Không thể khóa Admin hoạt động cuối cùng của hệ thống.']);
+            }
             $before = $lockedTarget->only(['status']);
             $lockedTarget->update(['status' => User::STATUS_LOCKED]);
 

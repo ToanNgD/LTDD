@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Menu;
 use App\Models\Notification;
-use App\Models\PasswordResetCode;
+use App\Models\OtpChallenge;
 use App\Models\RolePermission;
 use App\Models\User;
 use App\Services\MealRegistrationService;
@@ -145,9 +145,9 @@ class ErdWorkflowTest extends TestCase
     {
         $this->travelTo(Carbon::parse('2026-12-17 07:00:00'));
         $admin = User::factory()->create(['role' => 'admin']);
-        $menu = Menu::create(['serve_date' => '2026-12-18', 'shift' => 'lunch', 'dishes' => 'Cơm gà', 'status' => 'pending', 'approval_deadline' => '2026-12-17 08:00:00']);
+        $menu = Menu::create(['serve_date' => '2026-12-21', 'shift' => 'lunch', 'dishes' => 'Cơm gà', 'status' => 'pending', 'approval_deadline' => '2026-12-19 17:00:00']);
 
-        $this->actingAs($admin)->post(route('admin.menus.approve', '2026-12-18'))->assertSessionHasNoErrors();
+        $this->actingAs($admin)->post(route('admin.menus.approve', '2026-12-21'))->assertSessionHasNoErrors();
 
         $this->assertSame('approved', $menu->fresh()->status);
         $this->assertDatabaseHas('menu_publications', ['source_menu_id' => $menu->id, 'dishes_snapshot' => 'Cơm gà']);
@@ -156,13 +156,16 @@ class ErdWorkflowTest extends TestCase
     public function test_expired_otp_cannot_change_the_password(): void
     {
         $this->travelTo(Carbon::parse('2026-12-17 09:00:00'));
-        $user = User::factory()->create();
-        PasswordResetCode::create(['user_id' => $user->id, 'email' => $user->email, 'reset_code' => Hash::make('123456'), 'failed_attempts' => 0, 'expires_at' => now()->subSecond(), 'used' => false, 'created_at' => now()->subMinutes(2)]);
+        $user = User::factory()->create(['personal_email' => 'ca.nhan@gmail.test']);
+        OtpChallenge::create(['user_id' => $user->id, 'purpose' => 'password_reset', 'code_hash' => Hash::make('123456'), 'sent_at' => now()->subMinutes(3), 'expires_at' => now()->subMinute(), 'created_at' => now()->subMinutes(3)]);
         $password = $user->password;
 
-        $this->post(route('password.update'), ['email' => $user->email, 'reset_code' => '123456', 'password' => 'new-password-123', 'password_confirmation' => 'new-password-123'])->assertSessionHasErrors('reset_code');
+        $this->withSession(['password_reset' => ['corporate' => $user->email, 'personal' => 'ca.nhan@gmail.test']])
+            ->post(route('password.verify'), ['otp' => '123456'])->assertSessionHasErrors('otp');
+        $this->post(route('password.update'), ['password' => 'Moi@12345', 'password_confirmation' => 'Moi@12345'])->assertSessionHasErrors('grant');
 
         $this->assertSame($password, $user->fresh()->password);
+        $this->assertSame(0, OtpChallenge::firstOrFail()->failed_attempts);
     }
 
     public function test_locked_user_is_signed_out_before_opening_protected_screens(): void
@@ -183,8 +186,9 @@ class ErdWorkflowTest extends TestCase
         $this->travelTo(Carbon::parse('2026-12-17 11:30:00'));
         $this->actingAs($kitchen);
 
-        $this->post(route('kitchen.checkins.store'), ['method' => 'manual', 'employee_code' => $employee->employee_code])->assertSessionHasErrors('reason');
-        $this->post(route('kitchen.checkins.store'), ['method' => 'manual', 'employee_code' => $employee->employee_code, 'reason' => 'Thiết bị hết pin'])->assertSessionHasNoErrors();
+        $this->post(route('kitchen.checkins.store'), ['method' => 'manual', 'meal_id' => $meal->id, 'confirmed' => 1])->assertSessionHasErrors('reason');
+        $this->post(route('kitchen.checkins.store'), ['method' => 'manual', 'meal_id' => $meal->id, 'reason' => 'Thiết bị hết pin'])->assertSessionHasErrors('confirmed');
+        $this->post(route('kitchen.checkins.store'), ['method' => 'manual', 'meal_id' => $meal->id, 'reason' => 'Thiết bị hết pin', 'confirmed' => 1])->assertSessionHasNoErrors();
 
         $this->assertSame('checked_in', $meal->fresh()->status);
         $this->assertDatabaseHas('meal_checkins', ['meal_registration_id' => $meal->id, 'checked_by' => $kitchen->id, 'reason' => 'Thiết bị hết pin']);
