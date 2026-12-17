@@ -4,6 +4,7 @@
 
 @section('content')
 <div class="container-fluid meal-transfer-page py-3 py-lg-4">
+    @include('layouts.partials.page-tabs', ['set' => 'my-meals'])
     <header class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
         <div><p class="text-uppercase text-primary fw-bold small mb-1">Suất ăn của bạn</p><h1 class="h3 fw-bold mb-1">Nhượng suất & danh sách chờ</h1><p class="text-muted mb-0">Nhượng lại suất đã đăng ký hoặc đăng ký chờ nhận suất từ đồng nghiệp.</p></div>
         <a class="btn btn-sm btn-outline-primary" href="{{ route('employee.screens.show', 'menu').'#upcoming-meals' }}"><i class="bi bi-arrow-left me-1"></i>Suất sắp tới</a>

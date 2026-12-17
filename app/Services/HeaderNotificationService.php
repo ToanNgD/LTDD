@@ -50,10 +50,10 @@ class HeaderNotificationService
         }
         if (in_array($type, ['menu_submitted', 'menu_change_requested', 'menu_fallback', 'menu_missing', 'menu_deadline_reminder', 'menu_late_warning'], true)
             || str_starts_with($type, 'menu_change_')) {
-            return $user->hasRole('admin', 'admin_limited') ? route('admin.menu-approvals') : route('kitchen.screens.show', 'recent-menus');
+            return $user->hasRole('admin', 'admin_limited') ? route('admin.menu-approvals') : route('kitchen.screens.show', 'menu');
         }
         if (in_array($type, ['menu_approved', 'menu_rejected', 'menu_expired'], true)) {
-            return route('kitchen.screens.show', 'recent-menus');
+            return route('kitchen.screens.show', 'menu');
         }
         if (str_starts_with($type, 'transfer_') || str_starts_with($type, 'waitlist_')) {
             return route('employee.screens.show', 'transfers');

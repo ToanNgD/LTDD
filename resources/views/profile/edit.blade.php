@@ -16,6 +16,7 @@
     @endphp
 
     <div class="portal-page {{ $isKitchen ? 'portal-page--kitchen' : '' }}">
+        @include('layouts.partials.page-tabs', ['set' => 'account'])
         <header class="portal-header">
             <div class="portal-header-main">
                 <div class="portal-header-avatar">
@@ -96,12 +97,6 @@
                                 </div>
                             </form>
                         </div>
-                    </div>
-                </section>
-                <section class="card portal-panel mt-3">
-                    <div class="card-body d-flex flex-wrap gap-2">
-                        <a class="btn btn-outline-primary" href="{{ route('password.change.show') }}"><i class="bi bi-key me-1"></i>Đổi mật khẩu</a>
-                        <a class="btn btn-outline-secondary" href="{{ route('account.activity') }}"><i class="bi bi-activity me-1"></i>Nhật ký hoạt động</a>
                     </div>
                 </section>
             </div>

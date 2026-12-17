@@ -24,6 +24,7 @@ use App\Services\TimeSyncService;
 use App\Services\UserAccountService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
@@ -409,7 +410,7 @@ class ReportAlignmentTest extends TestCase
 
         $this->actingAs($kitchen);
         foreach ([route('kitchen.dashboard'), route('kitchen.screens.show', 'checkin'), route('kitchen.screens.show', 'attendance'),
-            route('kitchen.screens.show', 'menu'), route('kitchen.screens.show', 'recent-menus'), route('kitchen.feedbacks.index'), route('kitchen.reports.index')] as $url) {
+            route('kitchen.screens.show', 'menu'), route('kitchen.feedbacks.index'), route('kitchen.reports.index')] as $url) {
             $this->get($url)->assertOk();
         }
         $this->post(route('kitchen.checkins.preview'), ['method' => 'manual', 'employee_code' => $employee->employee_code])->assertRedirect();
@@ -425,6 +426,40 @@ class ReportAlignmentTest extends TestCase
         $this->post('/logout');
         $this->get(route('password.request'))->assertOk();
         $this->assertNotNull($meal);
+    }
+
+    public function test_merged_sidebar_items_keep_every_page_reachable_through_tabs(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-17 07:00:00'));
+        $employee = User::factory()->create();
+        $kitchen = User::factory()->create(['role' => 'kitchen_staff']);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $limited = User::factory()->create(['role' => 'admin_limited']);
+
+        $this->actingAs($employee)->get(route('employee.transfers.index'))->assertOk()
+            ->assertSee('Suất ăn của tôi')->assertSee('class="page-tab active"', false)
+            ->assertSee(route('employee.meals.history'), false)->assertSee(route('employee.screens.show', 'menu'), false);
+        $this->get(route('account.activity'))->assertOk()
+            ->assertSee(route('password.change.show'), false)->assertSee(route('notifications.index'), false);
+
+        $this->actingAs($kitchen)->get(route('kitchen.screens.show', 'checkin'))->assertOk()
+            ->assertSee('Check-in &amp; danh sách', false)->assertSee(route('kitchen.screens.show', 'attendance'), false)
+            ->assertDontSee('Thực đơn gần đây');
+        $this->get(route('kitchen.screens.show', 'menu'))->assertOk()->assertSee('Lập thực đơn');
+
+        $this->actingAs($admin)->get(route('admin.users.index'))->assertOk()
+            ->assertSee(route('admin.departments.index'), false)->assertSee(route('admin.permissions.index'), false);
+        $this->get(route('admin.settings.index'))->assertOk()->assertSee(route('admin.service-calendar.index'), false);
+
+        // Admin giới hạn (được cấp quyền xem tài khoản) không thấy tab Phòng ban / Phân quyền mà mình không được mở.
+        DB::table('role_permissions')->updateOrInsert(['role' => 'admin_limited', 'module' => 'users'], ['can_view' => true]);
+        $this->actingAs($limited)->get(route('admin.users.index'))->assertOk()
+            ->assertDontSee(route('admin.departments.index'), false)->assertDontSee(route('admin.permissions.index'), false);
+
+        // Phiên mật khẩu ban đầu không có menu và không có tab dẫn sang trang khác.
+        $fresh = User::factory()->create(['must_change_password' => true, 'initial_password_expires_at' => now()->addDay()]);
+        $this->actingAs($fresh)->get(route('password.change.show'))->assertOk()
+            ->assertDontSee(route('profile.edit'), false)->assertDontSee(route('account.activity'), false);
     }
 
     private function checkedInMeal(string $date, string $time): array

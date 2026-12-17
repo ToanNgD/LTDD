@@ -4,6 +4,7 @@
 
 @section('content')
     <div class="admin-page">
+        @include('layouts.partials.page-tabs', ['set' => 'service-config'])
         <header class="admin-page-header">
             <div>
                 <span class="admin-eyebrow"><i class="bi bi-sliders me-1"></i>Cấu hình hệ thống</span>

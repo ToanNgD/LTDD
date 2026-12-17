@@ -73,9 +73,11 @@ class ErdWorkflowTest extends TestCase
                 }
             }
             if ($role === 'kitchen_staff') {
-                foreach (['checkin', 'attendance', 'menu', 'recent-menus'] as $screen) {
+                foreach (['checkin', 'attendance', 'menu'] as $screen) {
                     $this->get(route('kitchen.screens.show', $screen))->assertOk();
                 }
+                $this->get(route('kitchen.screens.show', ['screen' => 'recent-menus', 'status' => 'draft']))
+                    ->assertRedirect(route('kitchen.screens.show', ['screen' => 'menu', 'status' => 'draft']));
             }
         }
     }

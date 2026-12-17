@@ -34,6 +34,7 @@
     @endphp
 
     <div class="portal-page" data-list-filter>
+        @include('layouts.partials.page-tabs', ['set' => 'my-meals'])
         <header class="portal-header">
             <div class="portal-header-main">
                 <div class="portal-header-avatar">

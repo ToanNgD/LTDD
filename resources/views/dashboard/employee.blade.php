@@ -73,6 +73,9 @@
     @endphp
 
     <div class="portal-page employee-dashboard" data-list-filter>
+        @if ($screen === 'menu')
+            @include('layouts.partials.page-tabs', ['set' => 'my-meals'])
+        @endif
         <header class="portal-header">
             <div class="portal-header-main">
                 <div class="portal-header-avatar">

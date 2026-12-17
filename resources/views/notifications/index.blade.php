@@ -8,6 +8,7 @@
     @endphp
 
     <div class="portal-page {{ $isKitchen ? 'portal-page--kitchen' : '' }}" data-list-filter>
+        @include('layouts.partials.page-tabs', ['set' => 'account'])
         <header class="portal-header">
             <div class="portal-header-main">
                 <div class="portal-header-avatar">

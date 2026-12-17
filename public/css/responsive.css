@@ -353,3 +353,53 @@
         padding: .45rem .25rem;
     }
 }
+
+/* Thanh tab chuyển giữa các trang đã gộp chung một mục ở menu bên trái */
+.page-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem;
+    margin: 0 0 1rem;
+    padding: .3rem;
+    border: 1px solid #dfe8ea;
+    border-radius: .75rem;
+    background: #fff;
+}
+
+.page-tab {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: .45rem;
+    padding: .45rem .85rem;
+    border-radius: .55rem;
+    color: #3f5860;
+    font-size: .9rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.page-tab:hover,
+.page-tab:focus-visible {
+    background: var(--cpc-primary-soft, #eaf2ff);
+    color: var(--cpc-primary-dark, #0a4cb3);
+}
+
+.page-tab.active {
+    background: var(--cpc-primary, #0b5ed7);
+    color: #fff;
+}
+
+.portal-page--kitchen .page-tab.active {
+    background: #0f766e;
+}
+
+@media (max-width: 575.98px) {
+    .page-tab {
+        flex: 1 1 calc(50% - .35rem);
+        justify-content: center;
+        padding: .45rem .5rem;
+        font-size: .85rem;
+    }
+}

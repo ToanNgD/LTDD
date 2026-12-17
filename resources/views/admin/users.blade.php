@@ -10,6 +10,7 @@
     @endphp
 
     <div class="admin-page" data-list-filter>
+        @include('layouts.partials.page-tabs', ['set' => 'user-admin'])
         <header class="admin-page-header">
             <div>
                 <span class="admin-eyebrow"><i class="bi bi-people me-1"></i>Quản lý người dùng</span>
@@ -23,9 +24,6 @@
             <div class="card-header admin-panel-heading">
                 <div><span class="admin-panel-icon"><i class="bi bi-person-plus"></i></span><span><strong>Tạo tài khoản mới</strong><small>Hệ thống tự sinh mã nhân viên và email doanh nghiệp</small></span></div>
                 <div class="d-flex gap-2">
-                    @if ($isFullAdmin)
-                        <a class="btn btn-outline-primary" href="{{ route('admin.departments.index') }}"><i class="bi bi-diagram-3 me-1"></i>Phòng ban</a>
-                    @endif
                     <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#create-user-modal">
                         <i class="bi bi-person-add me-1"></i>Tạo tài khoản
                     </button>

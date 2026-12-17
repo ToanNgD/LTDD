@@ -64,12 +64,16 @@ class DashboardController extends Controller
         if ($screen === 'no-shows') {
             return redirect()->route('kitchen.screens.show', ['screen' => 'attendance', 'status' => 'no_show']);
         }
+        if ($screen === 'recent-menus') {
+            // "Thực đơn gần đây" đã gộp vào trang Thực đơn; giữ đường dẫn cũ để liên kết/thông báo cũ vẫn mở đúng trang.
+            return redirect()->route('kitchen.screens.show', ['screen' => 'menu', ...$request->only(['status', 'date_from', 'date_to', 'sort', 'page'])]);
+        }
         if ($screen === 'attendance') {
             $request->validate(['status' => ['nullable', 'in:all,registered,checked_in,no_show']]);
         }
         $data = $service->kitchen() + ['screen' => $screen];
 
-        if (in_array($screen, ['menu', 'recent-menus'], true)) {
+        if ($screen === 'menu') {
             $filters = $request->validate([
                 'status' => ['nullable', 'in:draft,pending,approved,rejected,expired'],
                 'date_from' => ['nullable', 'date_format:Y-m-d'],

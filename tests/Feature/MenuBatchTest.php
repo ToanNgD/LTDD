@@ -61,7 +61,7 @@ class MenuBatchTest extends TestCase
         $this->actingAs($kitchen)->post(route('kitchen.menus.batch.store'), ['menus' => [
             ['menu_date' => '2026-12-21', 'dishes' => 'Cơm gà'],
             ['menu_date' => '2026-12-22', 'dishes' => 'Cá kho'],
-        ], 'submit_now' => 1])->assertSessionHasNoErrors()->assertRedirect(route('kitchen.screens.show', 'recent-menus'));
+        ], 'submit_now' => 1])->assertSessionHasNoErrors()->assertRedirect(route('kitchen.screens.show', 'menu'));
 
         $this->assertDatabaseCount('menus', 2);
         $this->assertSame(2, Menu::where('status', 'pending')->count());

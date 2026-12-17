@@ -4,6 +4,7 @@
 
 @section('content')
     <div class="admin-page">
+        @include('layouts.partials.page-tabs', ['set' => 'user-admin'])
         <header class="admin-page-header">
             <div>
                 <span class="admin-eyebrow"><i class="bi bi-diagram-3 me-1"></i>Danh mục</span>

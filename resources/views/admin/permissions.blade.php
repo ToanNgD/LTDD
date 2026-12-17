@@ -23,6 +23,7 @@
     @endphp
 
     <div class="admin-page">
+        @include('layouts.partials.page-tabs', ['set' => 'user-admin'])
         <header class="admin-page-header">
             <div>
                 <span class="admin-eyebrow"><i class="bi bi-shield-lock me-1"></i>Thiết lập hệ thống</span>

@@ -35,8 +35,7 @@
             'overview' => 'Tổng quan',
             'checkin' => 'Check-in suất ăn',
             'attendance' => 'Danh sách suất ăn',
-            'menu' => 'Quản lý thực đơn',
-            'recent-menus' => 'Thực đơn gần đây',
+            'menu' => 'Thực đơn',
         ];
 
         $totalActive = max(0, (int) $mealStats['registered']);
@@ -47,6 +46,9 @@
     @endphp
 
     <div class="portal-page portal-page--kitchen kitchen-dashboard" data-list-filter>
+        @if (in_array($screen, ['checkin', 'attendance'], true))
+            @include('layouts.partials.page-tabs', ['set' => 'kitchen-service'])
+        @endif
         <header class="portal-header">
             <div class="portal-header-main">
                 <div class="portal-header-avatar">
@@ -227,7 +229,6 @@
                         <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#menu-batch-modal"><i class="bi bi-calendar2-plus me-2"></i>Lập thực đơn</button>
                         <button class="btn btn-outline-primary" type="button" data-bs-toggle="modal" data-bs-target="#menu-import-modal"><i class="bi bi-upload me-2"></i>Nhập từ tệp</button>
                     @endif
-                    <a class="btn btn-outline-secondary ms-sm-auto" href="{{ route('kitchen.screens.show', 'recent-menus') }}">Danh sách thực đơn<i class="bi bi-arrow-right ms-2"></i></a>
                 </div>
                 @if (! $editMenu)
                     <div class="modal fade menu-batch-modal" id="menu-batch-modal" tabindex="-1" aria-labelledby="menu-batch-title" aria-hidden="true">
@@ -304,7 +305,7 @@
 
                 @endif
 
-                @if (in_array($screen, ['menu', 'recent-menus'], true))
+                @if ($screen === 'menu')
                 <section class="card portal-panel kitchen-menu-list" aria-label="Danh sách thực đơn">
                     <form method="GET" action="{{ route('kitchen.screens.show', $screen) }}" class="kitchen-menu-filters p-3 border-bottom">
                         <div><label class="form-label" for="menu_date_from">Từ ngày</label><input class="form-control" id="menu_date_from" type="date" name="date_from" value="{{ request('date_from') }}" max="{{ request('date_to') }}"></div>

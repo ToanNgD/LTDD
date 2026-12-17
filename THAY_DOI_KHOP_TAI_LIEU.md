@@ -53,7 +53,26 @@ Tài khoản cũ đăng nhập bằng **email doanh nghiệp** (cột `users.ema
 
 ## 4. Giao diện menu bên trái
 
-Menu được gom theo nhóm (Vận hành, Thiết lập hệ thống, Nghiệp vụ nhân viên, Tài khoản của tôi; với Bếp: Phục vụ trong ngày, Thực đơn, Phản hồi & báo cáo). Mỗi nhóm bấm để thu gọn/mở rộng, trình duyệt nhớ lựa chọn; nhóm chứa trang đang mở luôn mở. Menu cuộn dọc khi dài, không còn bị tràn sang cột thứ hai và che mất mục. Khi thu gọn menu chỉ còn biểu tượng, tiêu đề nhóm thành đường phân cách. Mã nằm ở `resources/views/layouts/partials/sidebar-nav.blade.php`, `public/css/responsive.css`, `public/js/app.js`.
+Các trang cùng một đối tượng nghiệp vụ được gộp thành một mục ở menu bên trái; trong trang có thanh tab ở đầu để chuyển qua lại. Đường dẫn, quyền truy cập và xử lý của từng trang giữ nguyên; tab chỉ hiện với người được phép mở trang đó (ví dụ Admin giới hạn không thấy tab Phòng ban, Phân quyền), và phiên đang dùng mật khẩu ban đầu không có tab nào.
+
+| Mục mới trên menu | Gộp từ các mục cũ | Cách gộp |
+|---|---|---|
+| Thực đơn (Bếp) | Tạo thực đơn, Thực đơn gần đây | Một trang: nút Lập thực đơn, Nhập từ tệp ở trên, danh sách thực đơn ở dưới. Đường dẫn cũ `/kitchen/screens/recent-menus` tự chuyển về trang này, giữ nguyên bộ lọc. |
+| Check-in & danh sách (Bếp) | Check-in suất ăn, Danh sách suất ăn | Hai tab: Check-in suất ăn, Danh sách suất ăn |
+| Suất ăn của tôi (mọi vai trò) | Thực đơn & đăng ký, Nhượng suất & chờ, Lịch sử suất ăn | Ba tab |
+| Tài khoản của tôi (mọi vai trò) | Hồ sơ cá nhân, Đổi mật khẩu, Nhật ký hoạt động, Hộp thông báo | Bốn tab |
+| Tài khoản & quyền (Admin) | Quản lý tài khoản, Phòng ban, Phân quyền | Ba tab (Admin giới hạn chỉ thấy mục Quản lý tài khoản) |
+| Lịch & tham số phục vụ (Admin) | Lịch phục vụ, Tham số hệ thống | Hai tab |
+
+Menu sau khi gộp:
+
+- Nhân viên: Tổng quan, Suất ăn của tôi, Thông báo bảng tin, Phản hồi của tôi, Tài khoản của tôi.
+- Bếp: Tổng quan, Check-in & danh sách, Thực đơn, Phản hồi nhân viên, Báo cáo & thống kê; nhóm Nghiệp vụ nhân viên (Suất ăn của tôi, Phản hồi của tôi); Tài khoản của tôi.
+- Admin: Tổng quan; nhóm Vận hành (Tài khoản & quyền, Duyệt thực đơn, Báo cáo suất ăn, Phản hồi); nhóm Thiết lập hệ thống (Lịch & tham số phục vụ, Thông báo bảng tin, Nhật ký hệ thống); nhóm Nghiệp vụ nhân viên (Suất ăn của tôi, Phản hồi của tôi); Tài khoản của tôi.
+
+Các mục giữ riêng vì là đối tượng khác nhau: Duyệt thực đơn, Báo cáo, Phản hồi (xử lý phản hồi khác thống kê), Thông báo bảng tin (khác hộp thông báo cá nhân), Nhật ký hệ thống (toàn hệ thống, khác nhật ký cá nhân).
+
+Nhóm có tiêu đề bấm để thu gọn/mở rộng, trình duyệt nhớ lựa chọn; nhóm chứa trang đang mở luôn mở. Menu cuộn dọc khi dài. Khi thu gọn menu chỉ còn biểu tượng. Trên điện thoại thanh tab xếp thành hai cột. Mã nằm ở `resources/views/layouts/partials/sidebar-nav.blade.php`, `resources/views/layouts/partials/page-tabs.blade.php`, `app/Support/PageTabs.php`, `public/css/responsive.css`, `public/js/app.js`.
 
 ## 5. Quyết định và giá trị mặc định đã chọn
 

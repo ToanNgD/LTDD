@@ -22,7 +22,7 @@ class MenuBatchController extends Controller
     {
         $menus = $service->saveBatch($request->user(), $request->validated('menus'), $request->boolean('submit_now'));
 
-        return redirect()->route('kitchen.screens.show', 'recent-menus')->with('success', 'Đã lưu '.$menus->count().' thực đơn'.($request->boolean('submit_now') ? ' và gửi duyệt.' : ' ở trạng thái Nháp.'));
+        return redirect()->route('kitchen.screens.show', 'menu')->with('success', 'Đã lưu '.$menus->count().' thực đơn'.($request->boolean('submit_now') ? ' và gửi duyệt.' : ' ở trạng thái Nháp.'));
     }
 
     public function preview(PreviewMenuImportRequest $request, MenuFileImportService $importer, MenuService $menus): View

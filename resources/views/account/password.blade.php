@@ -3,6 +3,7 @@
 @section('title', 'Đổi mật khẩu | QLBA CPC1')
 
 @section('content')
+@include('layouts.partials.page-tabs', ['set' => 'account'])
 <div class="row justify-content-center">
     <section class="col-md-7 col-lg-5">
         <div class="card"><div class="card-body">

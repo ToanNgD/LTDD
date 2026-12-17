@@ -9,15 +9,15 @@
         $route = $adminView ? route('admin.audit-logs.index') : route('account.activity');
     @endphp
     <div class="admin-page">
+        @unless ($adminView)
+            @include('layouts.partials.page-tabs', ['set' => 'account'])
+        @endunless
         <header class="admin-page-header">
             <div>
                 <span class="admin-eyebrow"><i class="bi bi-journal-text me-1"></i>{{ $adminView ? 'Giám sát' : 'Tài khoản của tôi' }}</span>
                 <h1 class="admin-page-title">{{ $adminView ? 'Nhật ký nghiệp vụ hệ thống' : 'Nhật ký hoạt động cá nhân' }}</h1>
                 <p class="admin-page-subtitle">{{ $adminView ? 'Xem và lọc nhật ký để giám sát. Nhật ký không được sửa hoặc xóa qua giao diện.' : 'Chỉ hiển thị hoạt động của chính tài khoản. Không hiển thị mật khẩu hay mã OTP.' }}</p>
             </div>
-            @unless ($adminView)
-                <div class="d-flex gap-2"><a class="btn btn-outline-primary" href="{{ route('password.change.show') }}"><i class="bi bi-key me-1"></i>Đổi mật khẩu</a></div>
-            @endunless
         </header>
 
         <form class="list-filter-bar admin-panel-card mb-3" method="GET" action="{{ $route }}">
