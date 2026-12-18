@@ -100,7 +100,6 @@
                                             <dt class="col-sm-4">Ngày áp dụng</dt><dd class="col-sm-8">{{ \App\Support\VnDate::weekday($row['serve_date']).', '.$row['serve_date']->format('d/m/Y') }}</dd>
                                             @if ($row['type'] === 'menu')
                                                 <dt class="col-sm-4">Danh sách món ăn</dt><dd class="col-sm-8 pre-line">{{ $model->dishes ?: '—' }}</dd>
-                                                <dt class="col-sm-4">Ghi chú</dt><dd class="col-sm-8 pre-line">{{ $model->note ?: '—' }}</dd>
                                                 <dt class="col-sm-4">Người lập / gửi</dt><dd class="col-sm-8">{{ $row['requester'] }}</dd>
                                                 <dt class="col-sm-4">Gửi duyệt lần đầu</dt><dd class="col-sm-8">{{ $dateTime($model->first_submitted_at) }}@if ($model->is_late_submit) <span class="badge text-bg-warning">Gửi trễ hạn</span>@endif</dd>
                                                 <dt class="col-sm-4">Gửi duyệt gần nhất</dt><dd class="col-sm-8">{{ $dateTime($model->submitted_at) }}</dd>
@@ -110,14 +109,13 @@
                                                 <dt class="col-sm-4">Món đang áp dụng</dt><dd class="col-sm-8 pre-line">{{ $model->original_dishes }}</dd>
                                                 <dt class="col-sm-4">Món đề xuất</dt><dd class="col-sm-8 pre-line fw-semibold">{{ $model->proposed_dishes }}</dd>
                                                 <dt class="col-sm-4">Lý do điều chỉnh</dt><dd class="col-sm-8 pre-line">{{ $model->reason }}</dd>
-                                                <dt class="col-sm-4">Ghi chú</dt><dd class="col-sm-8 pre-line">{{ $model->proposed_note ?: '—' }}</dd>
                                                 <dt class="col-sm-4">Người gửi</dt><dd class="col-sm-8">{{ $row['requester'] }}</dd>
                                                 <dt class="col-sm-4">Thời điểm gửi</dt><dd class="col-sm-8">{{ $dateTime($row['submitted_at']) }}</dd>
                                                 <dt class="col-sm-4">Hạn xử lý</dt><dd class="col-sm-8">{{ $dateTime($row['deadline']) }}</dd>
                                             @endif
                                             <dt class="col-sm-4">Thời gian xử lý thực tế</dt><dd class="col-sm-8">{{ $row['processed_at'] ? $dateTime($row['processed_at']) : 'Chưa xử lý' }}</dd>
                                             <dt class="col-sm-4">Người xử lý</dt><dd class="col-sm-8">{{ $row['processed_by'] ?? '—' }}</dd>
-                                            @if ($row['reason'])<dt class="col-sm-4">Lý do từ chối / ghi chú xử lý</dt><dd class="col-sm-8 pre-line text-danger">{{ $row['reason'] }}</dd>@endif
+                                            @if ($row['reason'])<dt class="col-sm-4">Lý do từ chối / xử lý</dt><dd class="col-sm-8 pre-line text-danger">{{ $row['reason'] }}</dd>@endif
                                         </dl>
                                         @if ($row['history'] !== [])
                                             <h3 class="h6 mt-3">Lịch sử xử lý</h3>

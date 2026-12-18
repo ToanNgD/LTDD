@@ -52,7 +52,7 @@
                 <div class="card-header admin-panel-heading admin-panel-heading--always">
                     <div>
                         <span class="admin-panel-icon"><i class="bi bi-list-check"></i></span>
-                        <span><strong>Việc cần xử lý</strong><small>Thực đơn và đề xuất điều chỉnh đang chờ duyệt, sắp xếp theo hạn xử lý</small></span>
+                        <span><strong>Việc cần xử lý</strong><small></small></span>
                     </div>
                     <a class="btn btn-sm btn-primary" href="{{ route('admin.menu-approvals') }}">Mở Duyệt thực đơn</a>
                 </div>

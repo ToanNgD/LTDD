@@ -145,23 +145,42 @@
                             default => [$date->lt(today()) ? 'Đã qua' : 'Chưa đặt', 'employee-week-status--idle'],
                         };
                     @endphp
-                    {{-- Bấm vào ngày: có suất thì mở chi tiết suất, chưa có thì mở thực đơn ngày đó để xem và đăng ký. --}}
-                    @if ($dayMeal)
-                        <button type="button" class="employee-week-day {{ $date->isToday() ? 'is-today' : '' }}" data-bs-toggle="modal" data-bs-target="#overview-detail-{{ $dayMeal->id }}" title="Xem suất ăn {{ \App\Support\VnDate::label($date) }}">
-                    @else
-                        <a class="employee-week-day {{ $date->isToday() ? 'is-today' : '' }}" href="{{ route('employee.screens.show', ['screen' => 'menu', 'date' => $date->toDateString()]) }}" title="Xem thực đơn {{ \App\Support\VnDate::label($date) }}">
-                    @endif
+                    <button type="button" class="employee-week-day {{ $date->isToday() ? 'is-today' : '' }}" data-bs-toggle="collapse" data-bs-target="#overview-day-{{ $date->format('Ymd') }}" aria-expanded="false" aria-controls="overview-day-{{ $date->format('Ymd') }}" title="Xem suất ăn {{ \App\Support\VnDate::label($date) }}">
                         <span class="employee-week-label">{{ \App\Support\VnDate::short($date) }}</span>
                         <strong class="employee-week-num">{{ $date->format('d') }}</strong>
                         <span class="employee-week-status {{ $statusBadgeClass }}">{{ $dayStatus }}</span>
-                    @if ($dayMeal)
-                        </button>
-                    @else
-                        </a>
-                    @endif
+                    </button>
                 @endforeach
             </div>
-            <p class="small text-muted mb-0 mt-2">Bấm vào một ngày để xem suất ăn đã đăng ký; ngày chưa đăng ký sẽ mở thực đơn của ngày đó.</p>
+            <div id="overview-day-details">
+                @foreach ($weekDays as $weekDay)
+                    @php
+                        $date = $weekDay['date'];
+                        $dayMeal = $weekDay['meal'];
+                        $detail = $dayMeal ? ($mealDetails[$dayMeal->id] ?? null) : null;
+                    @endphp
+                    <div class="collapse" id="overview-day-{{ $date->format('Ymd') }}" data-bs-parent="#overview-day-details">
+                        <section class="border rounded-3 p-3 mt-3" aria-label="Suất ăn ngày {{ $date->format('d/m/Y') }}">
+                            <h3 class="h6 mb-3">Suất ăn của tôi · {{ \App\Support\VnDate::label($date) }}</h3>
+                            @if ($dayMeal)
+                                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                                    <strong>Bữa trưa</strong>
+                                    <span class="badge {{ $mealStatusClasses[$dayMeal->status] ?? 'text-bg-info' }}">{{ $mealStatusLabels[$dayMeal->status] ?? $dayMeal->status }}</span>
+                                    <span class="text-muted small">{{ $dayMeal->source === 'transfer' ? 'Nhận từ nhượng suất' : 'Tự đăng ký' }}</span>
+                                </div>
+                                <p class="pre-line">{{ $detail['dishes'] ?? 'Chưa có thực đơn được công bố cho ngày này.' }}</p>
+                                <div class="d-flex flex-wrap gap-2 align-items-start">
+                                    @include('meals.partials.meal-actions', ['meal' => $dayMeal, 'prefix' => 'overview'])
+                                    <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="modal" data-bs-target="#overview-detail-{{ $dayMeal->id }}">Chi tiết suất ăn</button>
+                                </div>
+                            @else
+                                <p class="text-muted">Bạn chưa có suất ăn cho ngày này.</p>
+                                <a class="btn btn-sm btn-outline-primary" href="{{ route('employee.screens.show', ['screen' => 'menu', 'date' => $date->toDateString()]) }}">Xem thực đơn và đăng ký</a>
+                            @endif
+                        </section>
+                    </div>
+                @endforeach
+            </div>
         </section>
         @include('meals.partials.meal-modals', ['modalMeals' => $modalMeals, 'mealDetails' => $mealDetails, 'prefix' => 'overview'])
         @endif
@@ -175,7 +194,7 @@
                             <span class="portal-panel-icon"><i class="bi bi-journal-richtext"></i></span>
                             <span>
                                 <strong>Lịch thực đơn</strong>
-                                <small>{{ $menuRangeStart->format('d/m/Y') }} – {{ $menuRangeEnd->format('d/m/Y') }} · Chọn ngày riêng hoặc xem cả tuần</small>
+                                <small>{{ $menuRangeStart->format('d/m/Y') }} – {{ $menuRangeEnd->format('d/m/Y') }}</small>
                             </span>
                         </div>
                         <span class="badge rounded-pill text-bg-primary">{{ $menus->count() }} ngày có thực đơn</span>
@@ -185,6 +204,9 @@
                             <form method="GET" action="{{ route('employee.screens.show', 'menu') }}" class="d-flex flex-wrap align-items-end gap-2">
                                 <div><label class="form-label small mb-1" for="menu_selected_date">Xem một ngày</label><input class="form-control form-control-sm" id="menu_selected_date" type="date" name="date" value="{{ request()->query('date') }}" required></div>
                                 <button class="btn btn-sm btn-outline-primary" type="submit">Xem ngày</button>
+                                @if (request()->filled('date'))
+                                    <a class="btn btn-sm btn-outline-secondary" href="{{ route('employee.screens.show', ['screen' => 'menu', 'week' => request()->query('date')]) }}">Bỏ chọn ngày</a>
+                                @endif
                             </form>
                             <div class="d-flex gap-2">
                                 <a class="btn btn-sm btn-outline-secondary" href="{{ route('employee.screens.show', ['screen' => 'menu', 'week' => $menuRangeStart->copy()->subWeek()->toDateString()]) }}"><i class="bi bi-chevron-left me-1"></i>Tuần trước</a>
@@ -257,7 +279,7 @@
                                         {{-- S09: hướng dẫn theo trạng thái đăng ký của ngày, không mặc định "vẫn đăng ký được". --}}
                                         <div class="text-muted">
                                             @if ($existingMeal)
-                                                Chưa có thực đơn được công bố cho ngày này. Suất ăn bạn đã đăng ký vẫn giữ nguyên.
+                                                Chưa có thực đơn được công bố cho ngày này.
                                             @elseif ($menuDay['can_register'])
                                                 Chưa có thực đơn được công bố. Bạn vẫn có thể đăng ký suất ăn cho ngày này vì đăng ký không phụ thuộc thực đơn.
                                             @elseif ($registrationNotOpen)
@@ -271,14 +293,6 @@
                                     @endif
                                 </div>
 
-                                @if ($menuDay['note'])
-                                    <div class="mt-3 p-2 px-3 rounded-3 bg-light border small text-secondary">
-                                        <i class="bi bi-chat-dots me-1 text-primary"></i><strong>Ghi chú:</strong> {{ $menuDay['note'] }}
-                                    </div>
-                                @endif
-                                @if ($menuDay['is_open'])
-                                    <p class="small text-muted mt-2 mb-0">Đăng ký từ 00:00 ngày {{ $windowStart->format('d/m') }} đến hết {{ $windowEnd->format('H:i') }} ngày {{ $menuDate->format('d/m') }}; hủy trước 00:00 ngày ăn.</p>
-                                @endif
                             </div>
                         @endforeach
                     </div>
@@ -292,7 +306,7 @@
                             <span class="portal-panel-icon portal-panel-icon--amber"><i class="bi bi-chat-left-text"></i></span>
                             <span>
                                 <strong>Phản hồi của tôi</strong>
-                                <small>Gửi tối đa một phản hồi cho mỗi suất đã nhận, trong {{ $feedbackWindowHours }} giờ kể từ lúc check-in</small>
+
                             </span>
                         </div>
                         <span class="badge rounded-pill text-bg-light border">{{ $complaints->total() }} phản hồi</span>
@@ -358,55 +372,6 @@
                         @endforelse
                         <div class="mt-3">{{ $complaints->links('pagination::bootstrap-5') }}</div>
                     </div>
-                    <div class="modal fade" id="employee-complaint-modal" tabindex="-1" aria-labelledby="employee-complaint-title" aria-hidden="true">
-                        <div class="modal-dialog modal-lg">
-                            <div class="modal-content">
-                                <form method="POST" action="{{ route('employee.complaints.store') }}" enctype="multipart/form-data" data-feedback-form>
-                                    @csrf
-                                    <div class="modal-header">
-                                        <h2 class="modal-title fs-5" id="employee-complaint-title">Gửi phản hồi suất ăn</h2>
-                                        <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Đóng"></button>
-                                    </div>
-                                    <div class="modal-body row g-3">
-                                        <div class="col-md-5">
-                                            <label for="complaint_date" class="form-label">Suất ăn đã nhận</label>
-                                            <select id="complaint_date" name="meal_registration_id" class="form-select" required>
-                                                <option value="">Chọn suất đã nhận</option>
-                                                @foreach ($feedbackEligibleMeals as $eligibleMeal)
-                                                    <option value="{{ $eligibleMeal->id }}" @selected((string) old('meal_registration_id') === (string) $eligibleMeal->id)>{{ $eligibleMeal->serve_date->format('d/m/Y') }} · nhận lúc {{ $eligibleMeal->checkin?->checked_at?->format('H:i') }} · hạn {{ $eligibleMeal->checkin?->checked_at?->copy()->addHours($feedbackWindowHours)->format('H:i d/m') }}</option>
-                                                @endforeach
-                                            </select>
-                                        </div>
-                                        <div class="col-md-7">
-                                            <label for="complaint_type" class="form-label">Phân loại <span class="text-muted fw-normal">(tùy chọn)</span></label>
-                                            <select id="complaint_type" name="category" class="form-select">
-                                                <option value="">Không phân loại</option>
-                                                @foreach (['Chất lượng món ăn', 'Khẩu phần', 'Vệ sinh', 'Thái độ phục vụ', 'Khác'] as $category)
-                                                    <option value="{{ $category }}" @selected(old('category') === $category)>{{ $category }}</option>
-                                                @endforeach
-                                            </select>
-                                        </div>
-                                        <div class="col-12">
-                                            <label for="complaint_content" class="form-label">Nội dung phản hồi</label>
-                                            <textarea id="complaint_content" name="content" class="form-control" rows="3" maxlength="5000" placeholder="Mô tả cụ thể nhận xét hoặc đề xuất cải thiện..." required>{{ old('content') }}</textarea>
-                                        </div>
-                                        <div class="col-12">
-                                            <label for="evidence_images" class="form-label">Ảnh đính kèm <span class="text-muted fw-normal">(tùy chọn · JPG, PNG, WEBP · tối đa 4 MB)</span></label>
-                                            <input id="evidence_images" type="file" name="image" class="form-control" accept="image/jpeg,image/png,image/webp" data-feedback-image>
-                                            <div class="mt-2 d-none" data-feedback-preview>
-                                                <img alt="Xem trước ảnh đính kèm" class="img-thumbnail" style="max-height: 160px">
-                                                <button class="btn btn-sm btn-outline-danger ms-2" type="button" data-feedback-remove>Xóa ảnh</button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="modal-footer">
-                                        <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Hủy</button>
-                                        <button class="btn btn-primary" type="submit"><i class="bi bi-send me-1"></i>Gửi phản hồi</button>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
                 </section>
                 @endif
             </div>
@@ -419,7 +384,6 @@
                             <span class="portal-panel-icon"><i class="bi bi-calendar2-check"></i></span>
                             <span>
                                 <strong>Suất ăn sắp tới của bạn</strong>
-                                <small>Bấm vào một dòng để xem chi tiết; Xem QR nhận suất mở mã QR; hủy trước 00:00 ngày ăn hoặc đổi ngày</small>
                             </span>
                         </div>
                         <div class="d-flex gap-2 flex-wrap">
@@ -460,6 +424,11 @@
                                         <td><span class="badge rounded-pill {{ $mealStatusClasses[$meal->status] ?? 'text-bg-secondary' }}">{{ $mealStatusLabels[$meal->status] ?? $meal->status }}</span></td>
                                         <td class="text-end">
                                             @include('meals.partials.meal-actions', ['meal' => $meal])
+                                            @if ($feedbackEligibleMeals->contains('id', $meal->id))
+                                                <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="modal" data-bs-target="#employee-complaint-modal" data-feedback-meal-id="{{ $meal->id }}"><i class="bi bi-chat-left-text me-1"></i>Phản hồi</button>
+                                            @else
+                                                <button class="btn btn-sm btn-outline-secondary" type="button" disabled title="Phản hồi khả dụng sau khi check-in và trong thời hạn cho phép"><i class="bi bi-chat-left-text me-1"></i>Phản hồi</button>
+                                            @endif
                                         </td>
                                     </tr>
                                 @empty
@@ -509,7 +478,6 @@
                             <span class="portal-panel-icon"><i class="bi bi-megaphone"></i></span>
                             <span>
                                 <strong>Thông báo & thực đơn mới</strong>
-                                <small>Cập nhật từ quản trị viên và bộ phận bếp</small>
                             </span>
                         </div>
                         <a href="{{ route('notifications.index') }}" class="btn btn-sm btn-outline-primary">Tất cả</a>
@@ -520,7 +488,7 @@
                             <input class="form-control" id="employee_notice_search" type="search" maxlength="100" placeholder="Tiêu đề hoặc nội dung" data-filter-control="search">
                         </div>
                         @foreach ($notifications as $notification)
-                            <article class="employee-notice-item" data-filter-item>
+                            <article class="employee-notice-item" data-filter-item data-notification-detail role="button" tabindex="0" data-title="{{ $notification->title }}" data-message="{{ $notification->message }}" data-created-at="{{ optional($notification->created_at)->format('d/m/Y H:i') }}">
                                 <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
                                     <span class="badge text-bg-primary">Thực đơn</span>
                                     <time class="small text-muted text-nowrap">{{ optional($notification->created_at)->format('d/m/Y') }}</time>
@@ -531,7 +499,7 @@
                         @endforeach
 
                         @forelse ($notices as $notice)
-                            <article class="employee-notice-item" data-filter-item>
+                            <article class="employee-notice-item" data-filter-item data-notification-detail role="button" tabindex="0" data-title="{{ $notice->title }}" data-message="{{ $notice->content }}" data-created-at="{{ optional($notice->created_at)->format('d/m/Y H:i') }}">
                                 <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
                                     <span class="badge text-bg-light border">Thông báo</span>
                                     <time class="small text-muted text-nowrap">{{ optional($notice->created_at)->format('d/m/Y') }}</time>
@@ -553,6 +521,7 @@
             </aside>
         </div>
     </div>
+    @include('meals.partials.feedback-modal')
 @endsection
 
 @push('scripts')

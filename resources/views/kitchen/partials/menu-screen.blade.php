@@ -70,7 +70,7 @@
                             <input id="menu-import-file" type="file" name="file" accept=".csv,.xlsx" data-label="tệp thực đơn" required>
                             <div aria-hidden="true"><i class="bi bi-cloud-arrow-up"></i><strong data-import-filename>Chọn hoặc kéo thả tệp vào đây</strong></div>
                         </div>
-                        <p class="small text-muted mt-3 mb-0">Tệp gồm 3 cột: ngay (năm-tháng-ngày), mon_an (các món cách nhau bằng dấu chấm phẩy hoặc xuống dòng), ghi_chu. Hệ thống cho xem trước, chưa lưu ngay.</p>
+
                         <div class="menu-import-templates mt-3">
                             <a href="{{ route('kitchen.menus.import.template') }}" class="btn btn-outline-secondary"><i class="bi bi-filetype-csv me-2"></i>Tải mẫu CSV</a>
                             <a href="{{ route('kitchen.menus.import.template', ['format' => 'xlsx']) }}" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-excel me-2"></i>Tải mẫu Excel</a>
@@ -131,10 +131,6 @@
                             <textarea id="dishes" class="form-control" name="dishes" rows="5" maxlength="5000" placeholder="Mỗi món một dòng">{{ old('dishes', $editMenu->dishes) }}</textarea>
                             <div class="form-text">Mỗi món một dòng. Có thể để trống khi lưu nháp; bắt buộc khi gửi duyệt.</div>
                         </div>
-                        <div class="col-12">
-                            <label for="kitchen_notes" class="form-label">Ghi chú <span class="text-muted fw-normal">(không bắt buộc)</span></label>
-                            <textarea id="kitchen_notes" class="form-control" name="kitchen_notes" rows="2" maxlength="5000">{{ old('kitchen_notes', $editMenu->note) }}</textarea>
-                        </div>
                     </div>
                     <div class="modal-footer">
                         <button class="btn btn-outline-secondary me-auto" type="button" data-bs-dismiss="modal">Hủy</button>
@@ -184,7 +180,7 @@
     </div>
     <div class="table-responsive">
         <table class="table align-middle mb-0 kitchen-menu-table">
-            <thead><tr><th scope="col" class="text-center"><input class="form-check-input" type="checkbox" aria-label="Chọn tất cả thực đơn gửi duyệt được" data-select-all-submit></th><th scope="col">Ngày áp dụng</th><th scope="col">Món ăn / Ghi chú</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
+            <thead><tr><th scope="col" class="text-center"><input class="form-check-input" type="checkbox" aria-label="Chọn tất cả thực đơn gửi duyệt được" data-select-all-submit></th><th scope="col">Ngày áp dụng</th><th scope="col">Món ăn</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
             <tbody>
             @forelse ($menus as $menu)
                 @php
@@ -202,7 +198,6 @@
                     <td class="text-nowrap fw-semibold {{ $deadlineBlocked ? 'text-danger' : '' }}">{{ $menu->serve_date->format('d/m/Y') }}<small class="d-block fw-normal text-muted">{{ \App\Support\VnDate::weekday($menu->serve_date) }}</small></td>
                     <td>
                         <div class="pre-line">{{ $menu->dishes ?: 'Chưa có món ăn' }}</div>
-                        @if ($menu->note)<div class="text-muted mt-1 pre-line">Ghi chú: {{ $menu->note }}</div>@endif
                         @if ($menu->reject_reason)<div class="text-danger mt-1 pre-line">Lý do từ chối{{ $menu->status === 'draft' ? ' (lần trước)' : '' }}: {{ $menu->reject_reason }}</div>@endif
                     </td>
                     <td>
@@ -247,7 +242,6 @@
                                                 <div class="col-12"><span class="form-label d-block">Danh sách món ăn hiện tại</span><div class="readonly-value">{{ $menu->dishes }}</div></div>
                                                 <div class="col-12"><label class="form-label" for="proposed-{{ $menu->id }}">Danh sách món ăn đề xuất</label><textarea id="proposed-{{ $menu->id }}" class="form-control" name="proposed_dishes" rows="4" maxlength="5000" data-required-message="Vui lòng nhập danh sách món ăn đề xuất." required>{{ old('_form') === $crForm ? old('proposed_dishes') : $menu->dishes }}</textarea><div class="form-text">Mỗi món một dòng; phải khác danh sách hiện tại.</div></div>
                                                 <div class="col-12"><label class="form-label" for="reason-{{ $menu->id }}">Lý do điều chỉnh</label><textarea id="reason-{{ $menu->id }}" class="form-control" name="reason" rows="2" maxlength="2000" data-required-message="Vui lòng nhập lý do điều chỉnh." required>{{ old('_form') === $crForm ? old('reason') : '' }}</textarea></div>
-                                                <div class="col-12"><label class="form-label" for="cr-note-{{ $menu->id }}">Ghi chú <span class="text-muted fw-normal">(không bắt buộc)</span></label><textarea id="cr-note-{{ $menu->id }}" class="form-control" name="proposed_note" rows="2" maxlength="2000">{{ old('_form') === $crForm ? old('proposed_note') : '' }}</textarea></div>
                                             </div>
                                             <div class="modal-footer"><button class="btn btn-outline-secondary me-auto" type="button" data-bs-dismiss="modal">Hủy</button><button class="btn btn-primary" type="submit">Gửi đề xuất</button></div>
                                         </form>

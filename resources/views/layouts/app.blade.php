@@ -82,7 +82,7 @@
                                     <form method="POST" action="{{ route('notifications.open') }}" class="header-notification-item-form">
                                         @csrf
                                         <input type="hidden" name="notification_id" value="{{ $notification['id'] }}">
-                                        <button type="submit" class="header-notification-item {{ $notification['is_read'] ? '' : 'is-unread' }}">
+                                        <button type="submit" class="header-notification-item {{ $notification['is_read'] ? '' : 'is-unread' }}" data-notification-detail data-read-url="{{ route('notifications.read') }}" data-title="{{ $notification['title'] }}" data-message="{{ $notification['message'] }}" data-created-at="{{ $notification['created_at']?->format('d/m/Y H:i') }}">
                                             <span class="header-notification-item-icon"><i class="bi {{ $notification['icon'] }}"></i></span>
                                             <span class="header-notification-item-copy">
                                                 <strong>{{ $notification['title'] }}</strong>
@@ -172,11 +172,31 @@
     </main>
 </div>
 <footer class="app-footer">QLBA CPC1 · Hệ thống quản lý bếp ăn</footer>
+<div class="modal fade" id="notification-detail-modal" tabindex="-1" aria-labelledby="notification-detail-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="notification-detail-title" data-notification-title></h2>
+                <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <time class="small text-muted d-block mb-3" data-notification-date></time>
+                <div class="pre-line" data-notification-message></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Đóng</button>
+                <button class="btn btn-primary" type="button" data-notification-open hidden>Mở nội dung liên quan</button>
+            </div>
+        </div>
+    </div>
+</div>
 @include('layouts.toasts')
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="{{ asset('js/toasts.js') }}?v={{ filemtime(public_path('js/toasts.js')) }}" defer></script>
 <script src="{{ asset('js/app.js') }}?v={{ filemtime(public_path('js/app.js')) }}" defer></script>
 <script src="{{ asset('js/forms.js') }}?v={{ filemtime(public_path('js/forms.js')) }}" defer></script>
+<script src="{{ asset('js/confirmations.js') }}?v={{ filemtime(public_path('js/confirmations.js')) }}" defer></script>
+<script src="{{ asset('js/notification-details.js') }}?v={{ filemtime(public_path('js/notification-details.js')) }}" defer></script>
 @stack('scripts')
 </body>
 </html>

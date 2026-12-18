@@ -23,7 +23,7 @@ class MealTransferService
 
     protected function assertTransferWindow(MealRegistration $meal, User $fromUser, Carbon $now): Carbon
     {
-        if ($fromUser->isLocked()) {
+        if ($fromUser->isLocked() || $fromUser->status !== User::STATUS_ACTIVE) {
             throw ValidationException::withMessages(['user' => 'Tài khoản đã bị khóa.']);
         }
         if ($meal->user_id !== $fromUser->id) {
@@ -36,6 +36,7 @@ class MealTransferService
         if ($meal->source === MealRegistration::SOURCE_TRANSFER) {
             throw ValidationException::withMessages(['meal' => 'Suất nhận từ nhượng suất không được nhượng lại.']);
         }
+        $this->calendar->assertOpen($meal->serve_date->toDateString(), 'meal');
         $afterCutoff = $this->settings->cutoffAt($meal->serve_date);
         $shiftStart = $this->settings->shiftStartAt($meal->serve_date);
         $closeMinutes = (int) $this->settings->forServeDate('transfer_close_minutes', $meal->serve_date);
@@ -48,6 +49,24 @@ class MealTransferService
         }
 
         return $shiftStart;
+    }
+
+    public function previewRecipient(MealRegistration $meal, User $owner, string $employeeCode): User
+    {
+        $this->assertTransferWindow($meal, $owner, now());
+        if ($meal->transfers()->whereIn('status', [MealTransfer::STATUS_WAITING, MealTransfer::STATUS_PENDING_ACCEPT])->exists()) {
+            throw ValidationException::withMessages(['meal' => 'Suất ăn đã có yêu cầu nhượng đang mở.']);
+        }
+        $recipient = User::with('department')->where('employee_code', $employeeCode)->first();
+        if (! $recipient || $recipient->id === $owner->id || $recipient->isLocked() || $recipient->status !== User::STATUS_ACTIVE) {
+            throw ValidationException::withMessages(['employee_code' => 'Mã nhân viên người nhận không hợp lệ.']);
+        }
+        if (MealRegistration::where('user_id', $recipient->id)->whereDate('serve_date', $meal->serve_date)->whereIn('status', [MealRegistration::STATUS_REGISTERED, MealRegistration::STATUS_CHECKED_IN])->exists()
+            || MealTransfer::where('to_user_id', $recipient->id)->where('status', MealTransfer::STATUS_PENDING_ACCEPT)->where('expires_at', '>', now())->whereHas('mealRegistration', fn ($query) => $query->whereDate('serve_date', $meal->serve_date))->exists()) {
+            throw ValidationException::withMessages(['employee_code' => 'Người nhận đã có suất hoặc lời mời chờ trong ngày này.']);
+        }
+
+        return $recipient;
     }
 
     public function createDirect(MealRegistration $meal, User $fromUser, string $toEmployeeCode, ?Carbon $now = null): MealTransfer
@@ -347,7 +366,7 @@ class MealTransferService
             'expired' => $now->gte($shiftStart),
             'has_meal' => $hasMeal,
             'my_entry' => $myEntry,
-            'my_position' => $myEntry && $myEntry->status === Waitlist::STATUS_WAITING ? $waitingIds->search($myEntry->id) + 1 : null,
+            'my_position' => $myEntry && $myEntry->status === Waitlist::STATUS_WAITING && $waitingIds->search($myEntry->id) !== false ? $waitingIds->search($myEntry->id) + 1 : null,
         ];
     }
 

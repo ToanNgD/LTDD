@@ -44,7 +44,7 @@
             </button>
         </div>
         <div class="collapse" id="permissions-edit-form">
-            <form method="POST" action="{{ route('admin.permissions.update') }}">
+            <form method="POST" action="{{ route('admin.permissions.update') }}" data-confirm="Lưu phân quyền mới? Thay đổi sẽ ảnh hưởng quyền thao tác của người dùng.">
                 @csrf
                 @method('PUT')
                 @foreach ($roles as $role)
@@ -53,7 +53,7 @@
                     <div class="card-header admin-panel-heading">
                         <div>
                             <span class="admin-panel-icon"><i class="bi bi-person-gear"></i></span>
-                            <span><strong>{{ $roleLabels[$role] ?? $role }}</strong><small>{{ $isFullAccess ? 'Toàn quyền trên mọi phân hệ, áp dụng cho mọi tài khoản Admin + Nhân viên' : 'Quyền truy cập theo phân hệ' }}</small></span>
+                            <span><strong>{{ $roleLabels[$role] ?? $role }}</strong></span>
                         </div>
                         <span class="admin-role-badge">{{ $isFullAccess ? 'TOÀN QUYỀN' : strtoupper(str_replace('_', ' ', $role)) }}</span>
                     </div>

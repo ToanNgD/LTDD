@@ -22,7 +22,7 @@
 
         <section class="card admin-panel-card admin-form-panel mb-4">
             <div class="card-header admin-panel-heading">
-                <div><span class="admin-panel-icon"><i class="bi bi-person-plus"></i></span><span><strong>Tạo tài khoản mới</strong><small>Hệ thống tự sinh mã nhân viên và email doanh nghiệp</small></span></div>
+                <div><span class="admin-panel-icon"><i class="bi bi-person-plus"></i></span><span><strong>Tạo tài khoản mới</strong></span></div>
                 <div class="d-flex gap-2">
                     <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#create-user-modal">
                         <i class="bi bi-person-add me-1"></i>Tạo tài khoản
@@ -63,7 +63,7 @@
                             <div class="col-md-6">
                                 <label for="phone" class="form-label">Số điện thoại <span class="text-muted fw-normal">(không bắt buộc)</span></label>
                                 <input id="phone" class="form-control" name="phone" value="{{ old('phone') }}" inputmode="numeric" pattern="0[0-9]{9,10}" placeholder="10–11 chữ số, bắt đầu bằng 0" data-pattern-message="Số điện thoại phải bắt đầu bằng 0 và có 10–11 chữ số.">
-                                <div class="form-text">Có thể bổ sung hoặc sửa sau khi tạo tài khoản.</div>
+
                             </div>
                             <div class="col-md-6">
                                 <label for="job_title" class="form-label">Vị trí công việc</label>
@@ -71,7 +71,7 @@
                                     <option value="">Chọn vị trí công việc</option>
                                     @foreach ($jobTitles as $jobTitle)<option value="{{ $jobTitle }}" @selected(old('job_title') === $jobTitle)>{{ $jobTitle }}</option>@endforeach
                                 </select>
-                                <div class="form-text">Chức danh hiển thị trong danh sách tài khoản (UC-2.7).</div>
+
                             </div>
                             <div class="col-12 small text-muted">Không nhập mã nhân viên. Sau khi lưu, tài khoản ở trạng thái Chờ phân quyền và chưa thể đăng nhập.</div>
                         </div>
@@ -88,7 +88,7 @@
             <div class="modal fade" id="assign-role-modal" tabindex="-1" aria-labelledby="assign-role-title" aria-hidden="true" data-auto-open>
                 <div class="modal-dialog">
                     <div class="modal-content">
-                        <form method="POST" action="{{ route('admin.users.activate', $assignUser) }}">
+                        <form method="POST" action="{{ route('admin.users.activate', $assignUser) }}" data-confirm="Kích hoạt tài khoản và gửi thông tin đăng nhập cho nhân viên?">
                             @csrf
                             <div class="modal-header">
                                 <h2 class="modal-title fs-5" id="assign-role-title">Phân quyền tài khoản {{ $assignUser->employee_code }}</h2>
@@ -191,7 +191,7 @@
                                             <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="modal" data-bs-target="#edit-user-{{ $user->id }}"><i class="bi bi-pencil me-1"></i>Chi tiết / cập nhật</button>
                                         @endif
                                         @if ($canManage && ! auth()->user()->is($user) && $user->status !== 'pending')
-                                            <form method="POST" action="{{ route('admin.users.toggle-block', $user) }}" onsubmit="return confirm('{{ $user->isLocked() ? 'Mở khóa tài khoản này? Suất, mã QR và yêu cầu đã hủy không được khôi phục.' : 'Khóa tài khoản này? Phiên đăng nhập bị thu hồi, suất chưa nhận và yêu cầu nhượng/chờ liên quan bị hủy.' }}')">
+                                            <form method="POST" action="{{ route('admin.users.toggle-block', $user) }}" data-confirm="{{ $user->isLocked() ? 'Mở khóa tài khoản này? Suất, mã QR và yêu cầu đã hủy không được khôi phục.' : 'Khóa tài khoản này? Phiên đăng nhập bị thu hồi, suất chưa nhận và yêu cầu nhượng/chờ liên quan bị hủy.' }}">
                                                 @csrf
                                                 <button class="btn btn-sm {{ $user->isLocked() ? 'btn-outline-success' : 'btn-outline-danger' }}" type="submit">
                                                     <i class="bi {{ $user->isLocked() ? 'bi-unlock' : 'bi-lock' }} me-1"></i>{{ $user->isLocked() ? 'Mở khóa' : 'Khóa' }}
@@ -202,7 +202,7 @@
                                     @if ($canManage)
                                         <div class="modal fade" id="edit-user-{{ $user->id }}" tabindex="-1" aria-hidden="true">
                                             <div class="modal-dialog modal-lg"><div class="modal-content">
-                                                <form method="POST" action="{{ route('admin.users.update', $user) }}" onsubmit="return confirm('Lưu thay đổi thông tin nhân sự/phân quyền của {{ $user->employee_code }}?')">
+                                                <form method="POST" action="{{ route('admin.users.update', $user) }}" data-confirm="Lưu thay đổi thông tin nhân sự/phân quyền của {{ $user->employee_code }}?">
                                                     @csrf
                                                     @method('PUT')
                                                     <input type="hidden" name="_form" value="edit-user-{{ $user->id }}">
@@ -244,7 +244,7 @@
                                                                     <option value="{{ $value }}" @selected($editOld('role', $user->role) === $value)>{{ $label }}</option>
                                                                 @endforeach
                                                             </select>
-                                                            @if ($user->status === 'pending')<input type="hidden" name="role" value="employee"><div class="form-text">Chọn vai trò khi kích hoạt.</div>@endif
+                                                            @if ($user->status === 'pending')<input type="hidden" name="role" value="employee">@endif
                                                         </div>
                                                         <div class="col-md-6"><label class="form-label" for="edit-phone-{{ $user->id }}">Số điện thoại <span class="text-muted fw-normal">(không bắt buộc)</span></label><input class="form-control" id="edit-phone-{{ $user->id }}" name="phone" value="{{ $editOld('phone', $user->phone) }}" inputmode="numeric" pattern="0[0-9]{9,10}" data-pattern-message="Số điện thoại phải bắt đầu bằng 0 và có 10–11 chữ số."></div>
                                                         <div class="col-md-6"><label class="form-label" for="edit-personal-{{ $user->id }}">Email cá nhân (nhận OTP)</label><input class="form-control" type="email" id="edit-personal-{{ $user->id }}" name="personal_email" value="{{ $editOld('personal_email', $user->personal_email) }}" maxlength="150" data-not-domain="{{ $corporateDomain }}"><div class="form-text">Phải khác email doanh nghiệp. Chỉ đổi sau khi đã xác minh với nhân viên.</div></div>

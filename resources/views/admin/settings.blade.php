@@ -23,7 +23,7 @@
                         <section class="card admin-panel-card h-100">
                             <div class="card-header admin-panel-heading">
                                 <div><span class="admin-panel-icon"><i class="bi bi-gear"></i></span><span><strong>{{ $groupLabel }}</strong></span></div>
-                                <button class="btn btn-sm btn-outline-secondary" type="submit" name="restore_defaults" value="{{ $groupKey }}" onclick="return confirm('Khôi phục giá trị mặc định cho nhóm {{ $groupLabel }}?')">Khôi phục mặc định</button>
+                                <button class="btn btn-sm btn-outline-secondary" type="submit" name="restore_defaults" value="{{ $groupKey }}" data-confirm="Khôi phục giá trị mặc định cho nhóm {{ $groupLabel }}?">Khôi phục mặc định</button>
                             </div>
                             <div class="card-body row g-3">
                                 @foreach ($definitions as $key => $definition)
@@ -58,7 +58,7 @@
                     </div>
                     <div class="col-md-3 d-flex gap-2">
                         <button class="btn btn-primary flex-grow-1" type="submit" data-confirm-settings>Lưu cấu hình</button>
-                        <button class="btn btn-outline-danger" type="submit" name="restore_defaults" value="all" onclick="return confirm('Khôi phục mặc định toàn bộ tham số?')">Mặc định tất cả</button>
+                        <button class="btn btn-outline-danger" type="submit" name="restore_defaults" value="all" data-confirm="Khôi phục mặc định toàn bộ tham số?">Mặc định tất cả</button>
                     </div>
                 </div>
             </section>

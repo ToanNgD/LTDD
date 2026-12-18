@@ -99,7 +99,7 @@
                             <span class="portal-panel-icon"><i class="bi bi-list-check"></i></span>
                             <span>
                                 <strong>Danh sách suất ăn hôm nay</strong>
-                                <small>Tìm nhanh theo tên, mã NV hoặc lọc theo trạng thái / ca ăn</small>
+
                             </span>
                         </div>
                         <span class="badge rounded-pill text-bg-success" id="attendanceVisibleBadge">{{ $todayMeals->count() }} suất</span>
@@ -189,7 +189,7 @@
                                                             <input id="late-confirm-{{ $meal->id }}" type="checkbox" class="form-check-input" name="confirmed_received" value="1" required>
                                                             <label for="late-confirm-{{ $meal->id }}" class="form-check-label small">Đã đối chiếu đúng chủ suất, chưa có lần nhận hợp lệ; không cấp suất/QR mới và không phát thêm khay nếu đã nhận.</label>
                                                         </div>
-                                                        <button type="submit" class="btn btn-sm btn-outline-primary" onclick="return confirm('Xác nhận ghi đè No-show cho suất này? Mỗi suất chỉ ghi đè một lần.')">Xác nhận ghi đè</button>
+                                                        <button type="submit" class="btn btn-sm btn-outline-primary" data-confirm="Xác nhận ghi đè No-show cho suất này? Mỗi suất chỉ ghi đè một lần.">Xác nhận ghi đè</button>
                                                     </form>
                                                 </details>
                                             @else

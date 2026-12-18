@@ -49,12 +49,6 @@
                     </article>
                 @endforeach
             </div>
-            <p class="small text-muted mt-2 mb-0">
-                Hủy trước chốt: {{ $stats['cancelled_before'] }} · Giao dịch nhượng đã hoàn tất: {{ $stats['transfers'] }} · Lượt ghi đè No-show: {{ $stats['overrides'] }} (thống kê riêng, không cộng thêm suất).
-                @if ($stats['is_locked'])
-                    Số chốt = đang chờ nhận + đã nhận + No-show + hủy sau chốt{{ $stats['locked_saved_at'] ? '; lưu lúc '.$stats['locked_saved_at']->format('H:i:s d/m') : '' }}.
-                @endif
-            </p>
         </div>
     @endunless
 </section>

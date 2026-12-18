@@ -84,7 +84,7 @@
             <article class="admin-kpi-card admin-kpi-violet"><span class="admin-kpi-icon"><i class="bi bi-pencil-square"></i></span><span class="admin-kpi-copy"><span class="admin-kpi-label">Lượt ghi đè No-show</span><span class="admin-kpi-value">{{ number_format($totals['overrides']) }}</span></span></article>
             <article class="admin-kpi-card admin-kpi-violet"><span class="admin-kpi-icon"><i class="bi bi-people"></i></span><span class="admin-kpi-copy"><span class="admin-kpi-label">Nhân viên có dữ liệu</span><span class="admin-kpi-value">{{ number_format($employeeCount) }}</span></span></article>
         </div>
-        <p class="small text-muted">Số chốt chỉ tính các ngày đã qua giờ chốt: đang chờ nhận + đã nhận + No-show hiện tại + hủy sau chốt. Suất của ngày chưa chốt nằm ở Tạm tính, không cộng vào số chốt. Nhượng suất và ghi đè được thống kê riêng, không cộng thêm suất. No-show hiện tại không đồng nhất với số khay lãng phí thực tế.</p>
+
 
         <div class="row g-3 mb-4">
             <div class="col-xl-5">

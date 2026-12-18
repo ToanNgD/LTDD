@@ -37,7 +37,6 @@
                             <div class="d-flex justify-content-between"><strong>{{ $day['date']->format('d') }}</strong>@if ($day['custom'])<i class="bi bi-pencil-fill small text-primary" title="Có cấu hình riêng"></i>@endif</div>
                             <span class="badge {{ $day['open'] ? 'text-bg-success' : 'text-bg-secondary' }}">{{ $day['open'] ? 'Phục vụ' : 'Không phục vụ' }}</span>
                             <div class="small text-muted mt-1">{{ $day['registered'] }} suất{{ $day['planned'] !== null ? ' · chốt '.$day['planned'] : '' }}</div>
-                            @if ($day['note'])<div class="small text-truncate" title="{{ $day['note'] }}">{{ $day['note'] }}</div>@endif
                         </div>
                     @endforeach
                 </div>
@@ -48,7 +47,7 @@
             <div class="col-lg-6">
                 <section class="card admin-panel-card h-100">
                     <div class="card-header admin-panel-heading"><div><span class="admin-panel-icon"><i class="bi bi-calendar-range"></i></span><span><strong>Cấu hình theo ngày / khoảng ngày</strong></span></div></div>
-                    <form class="card-body row g-3" method="POST" action="{{ route('admin.service-calendar.update') }}" onsubmit="return confirm('Lưu cấu hình lịch phục vụ? Nếu chuyển sang Không phục vụ, các suất Đã đăng ký của những ngày này sẽ bị hủy và người dùng được thông báo.')">
+                    <form class="card-body row g-3" method="POST" action="{{ route('admin.service-calendar.update') }}" data-confirm="Lưu cấu hình lịch phục vụ? Nếu chuyển sang Không phục vụ, các suất Đã đăng ký của những ngày này sẽ bị hủy và người dùng được thông báo.">
                         @csrf
                         <input type="hidden" name="mode" value="range">
                         <input type="hidden" name="confirmed" value="1">
@@ -58,7 +57,7 @@
                             <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="is_open" id="range_open" value="1" checked><label class="form-check-label" for="range_open">Phục vụ (mở đăng ký, lập thực đơn)</label></div>
                             <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="is_open" id="range_closed" value="0"><label class="form-check-label" for="range_closed">Không phục vụ</label></div>
                         </div>
-                        <div class="col-12"><label class="form-label" for="range_note">Ghi chú / lý do <span class="text-muted fw-normal">(bắt buộc khi đóng ngày đã có suất)</span></label><input class="form-control" id="range_note" name="note" maxlength="255" value="{{ old('note') }}" placeholder="VD: Nghỉ lễ, Bảo trì bếp, Làm bù Chủ nhật"></div>
+                        <div class="col-12"><label class="form-label" for="range_note">Lý do đóng ngày <span class="text-muted fw-normal">(bắt buộc khi đã có suất đăng ký)</span></label><input class="form-control" id="range_note" name="note" maxlength="255" value="{{ old('note') }}"></div>
                         <div class="col-12"><button class="btn btn-primary" type="submit">Lưu cấu hình</button></div>
                     </form>
                 </section>
@@ -66,7 +65,7 @@
             <div class="col-lg-6">
                 <section class="card admin-panel-card h-100">
                     <div class="card-header admin-panel-heading"><div><span class="admin-panel-icon"><i class="bi bi-arrow-repeat"></i></span><span><strong>Thiết lập nhanh theo thứ trong tuần</strong></span></div></div>
-                    <form class="card-body row g-3" method="POST" action="{{ route('admin.service-calendar.update') }}" onsubmit="return confirm('Áp dụng lịch theo thứ cho khoảng ngày đã chọn?')">
+                    <form class="card-body row g-3" method="POST" action="{{ route('admin.service-calendar.update') }}" data-confirm="Áp dụng lịch theo thứ cho khoảng ngày đã chọn?">
                         @csrf
                         <input type="hidden" name="mode" value="weekly">
                         <input type="hidden" name="confirmed" value="1">

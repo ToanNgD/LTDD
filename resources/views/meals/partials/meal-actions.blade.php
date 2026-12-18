@@ -8,7 +8,7 @@
     <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="modal" data-bs-target="#{{ $prefix }}-qr-{{ $meal->id }}"><i class="bi bi-qr-code me-1"></i>Xem QR nhận suất</button>
 @endif
 @if ($canCancel)
-    <form method="POST" action="{{ route('employee.meals.cancel') }}" class="d-inline-flex" onsubmit="return confirm('Bạn có chắc muốn hủy suất ăn ngày {{ $meal->serve_date->format('d/m/Y') }}?')">
+    <form method="POST" action="{{ route('employee.meals.cancel') }}" class="d-inline-flex" data-confirm="Bạn có chắc muốn hủy suất ăn ngày {{ $meal->serve_date->format('d/m/Y') }}?">
         @csrf
         @method('DELETE')
         <input type="hidden" name="meal_date" value="{{ $meal->serve_date->toDateString() }}">
@@ -17,7 +17,7 @@
     </form>
     <details class="d-inline-block text-start mt-1">
         <summary class="btn btn-sm btn-outline-secondary">Đổi ngày</summary>
-        <form method="POST" action="{{ route('employee.meals.change-date', $meal) }}" class="mt-2" onsubmit="return confirm('Đổi ngày sẽ hủy suất hiện tại trước, sau đó đăng ký ngày mới. Nếu đăng ký mới thất bại, suất cũ không được tự khôi phục. Tiếp tục?')">
+        <form method="POST" action="{{ route('employee.meals.change-date', $meal) }}" class="mt-2" data-confirm="Đổi ngày sẽ hủy suất hiện tại trước, sau đó đăng ký ngày mới. Nếu đăng ký mới thất bại, suất cũ không được tự khôi phục. Tiếp tục?">
             @csrf
             <label class="form-label small" for="{{ $prefix }}-new-date-{{ $meal->id }}">Ngày ăn mới</label>
             <input class="form-control form-control-sm mb-2" id="{{ $prefix }}-new-date-{{ $meal->id }}" type="date" name="new_date" min="{{ today()->toDateString() }}" required>

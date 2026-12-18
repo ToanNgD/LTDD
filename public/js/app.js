@@ -223,3 +223,10 @@
         open(row);
     });
 })();
+
+document.addEventListener('show.bs.modal', (event) => {
+    if (!event.target.matches('[data-feedback-modal]')) return;
+
+    const mealId = event.relatedTarget?.dataset.feedbackMealId;
+    if (mealId) event.target.querySelector('[name="meal_registration_id"]').value = mealId;
+});

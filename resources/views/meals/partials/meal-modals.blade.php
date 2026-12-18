@@ -24,9 +24,9 @@
                     </div>
                     <div class="modal-body text-center" data-meal-qr data-token="{{ $modalMeal->qr_token }}">
                         <canvas class="meal-qr-canvas" role="img" aria-label="Mã QR nhận suất ngày {{ $modalMeal->serve_date->format('d/m/Y') }}"></canvas>
-                        <p class="small text-muted mb-1" data-qr-message role="status">Xuất trình mã tại quầy Bếp. Xem mã không cấp lại mã mới.</p>
+                        <p class="small text-muted mb-1" data-qr-message role="status"></p>
                         <code class="d-block text-break small">{{ $modalMeal->qr_token }}</code>
-                        <form method="POST" action="{{ route('employee.meals.reissue-qr', $modalMeal) }}" class="mt-3" onsubmit="return confirm('Cấp lại mã QR? Mã hiện tại sẽ bị vô hiệu ngay.')">
+                        <form method="POST" action="{{ route('employee.meals.reissue-qr', $modalMeal) }}" class="mt-3" data-confirm="Cấp lại mã QR? Mã hiện tại sẽ bị vô hiệu ngay.">
                             @csrf
                             <button class="btn btn-sm btn-outline-warning" type="submit"><i class="bi bi-arrow-repeat me-1"></i>Cấp lại mã QR (mất/lộ mã)</button>
                         </form>
@@ -81,6 +81,11 @@
                 <div class="modal-footer">
                     @if ($modalMeal->status === 'registered' && $modalMeal->qr_token)
                         <button class="btn btn-primary" type="button" data-bs-target="#{{ $qrId }}" data-bs-toggle="modal"><i class="bi bi-qr-code me-1"></i>Xem QR nhận suất</button>
+                    @endif
+                    @if (isset($feedbackEligibleMeals) && $feedbackEligibleMeals->contains('id', $modalMeal->id))
+                        <button class="btn btn-outline-primary" type="button" data-bs-toggle="modal" data-bs-target="#employee-complaint-modal" data-feedback-meal-id="{{ $modalMeal->id }}"><i class="bi bi-chat-left-text me-1"></i>Phản hồi</button>
+                    @else
+                        <button class="btn btn-outline-secondary" type="button" disabled title="Phản hồi khả dụng sau khi check-in và trong thời hạn cho phép"><i class="bi bi-chat-left-text me-1"></i>Phản hồi</button>
                     @endif
                     <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Đóng</button>
                 </div>

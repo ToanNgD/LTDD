@@ -140,7 +140,7 @@
                                     </div>
                                 </div>
                             </div>
-                            <form method="POST" action="{{ route('admin.notices.destroy', $notice) }}" class="border-top mt-3 pt-3" onsubmit="return confirm('Xóa thông báo này?')">
+                            <form method="POST" action="{{ route('admin.notices.destroy', $notice) }}" class="border-top mt-3 pt-3" data-confirm="Xóa thông báo này?">
                                 @csrf
                                 @method('DELETE')
                                 <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash3 me-1"></i>Xóa thông báo</button>

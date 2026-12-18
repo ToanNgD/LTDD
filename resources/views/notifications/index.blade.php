@@ -67,7 +67,7 @@
                     <form method="POST" action="{{ route('notifications.open') }}" class="list-group-item p-0 {{ $notification->is_read ? '' : 'bg-primary-subtle bg-opacity-25' }}" data-filter-item data-filter-read="{{ $notification->is_read ? 'read' : 'unread' }}">
                         @csrf
                         <input type="hidden" name="notification_id" value="{{ $notification->id }}">
-                        <button type="submit" class="notification-inbox-link w-100 border-0 bg-transparent p-3 text-start">
+                        <button type="submit" class="notification-inbox-link w-100 border-0 bg-transparent p-3 text-start" data-notification-detail data-read-url="{{ route('notifications.read') }}" data-title="{{ $notification->title }}" data-message="{{ $notification->message }}" data-created-at="{{ $notification->created_at?->format('d/m/Y H:i') }}">
                             <span class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
                                 <span>
                                     <span class="d-flex align-items-center gap-2 mb-1">

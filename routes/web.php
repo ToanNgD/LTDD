@@ -77,6 +77,8 @@ Route::middleware(['auth', EnsureActiveAccount::class, EnsurePasswordChanged::cl
         Route::get('/meal-history', [MealHistoryController::class, 'index'])->middleware('permission:meals,view,employee')->name('meals.history');
         Route::get('/transfers', [MealTransferController::class, 'index'])->middleware('permission:meals,view,employee')->name('transfers.index');
         Route::post('/transfers', [MealTransferController::class, 'store'])->middleware('permission:meals,edit,employee')->name('transfers.store');
+        Route::post('/transfers/preview', [MealTransferController::class, 'preview'])->middleware('permission:meals,edit,employee')->name('transfers.preview');
+        Route::get('/transfers/preview', fn () => redirect()->route('employee.transfers.index'))->middleware('permission:meals,view,employee');
         Route::post('/transfers/{transfer}/accept', [MealTransferController::class, 'accept'])->middleware('permission:meals,create,employee')->name('transfers.accept');
         Route::post('/transfers/{transfer}/reject', [MealTransferController::class, 'reject'])->middleware('permission:meals,view,employee')->name('transfers.reject');
         Route::post('/transfers/{transfer}/cancel', [MealTransferController::class, 'cancel'])->middleware('permission:meals,edit,employee')->name('transfers.cancel');

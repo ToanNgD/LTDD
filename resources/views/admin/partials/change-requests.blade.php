@@ -19,7 +19,6 @@
                         <div class="small text-muted pre-line">{{ $changeRequest->original_dishes }}</div>
                         <div class="fw-semibold pre-line">→ {{ $changeRequest->proposed_dishes }}</div>
                         <div class="small">Lý do: {{ $changeRequest->reason }}</div>
-                        @if ($changeRequest->proposed_note)<div class="small text-muted">Ghi chú: {{ $changeRequest->proposed_note }}</div>@endif
                     </td>
                     <td>{{ $changeRequest->requester?->full_name }}<small class="d-block text-muted">{{ $changeRequest->created_at?->format('H:i d/m/Y') }}</small></td>
                     <td class="text-nowrap {{ $changeRequest->expires_at?->isPast() && $changeRequest->status === 'pending' ? 'text-danger' : '' }}">{{ $changeRequest->expires_at?->format('H:i d/m/Y') }}</td>
@@ -29,14 +28,14 @@
                     </td>
                     <td>
                         @if ($changeRequest->status === 'pending' && auth()->user()->hasRole('admin'))
-                            <form method="POST" action="{{ route('admin.menu-change-requests.review', $changeRequest) }}" class="mb-2" onsubmit="return confirm('Phê duyệt đề xuất? Thực đơn ngày {{ $changeRequest->menu?->serve_date?->format('d/m/Y') }} sẽ đổi sang món đề xuất và nhân viên đã đăng ký được thông báo.')">
+                            <form method="POST" action="{{ route('admin.menu-change-requests.review', $changeRequest) }}" class="mb-2" data-confirm="Phê duyệt đề xuất? Thực đơn ngày {{ $changeRequest->menu?->serve_date?->format('d/m/Y') }} sẽ đổi sang món đề xuất và nhân viên đã đăng ký được thông báo.">
                                 @csrf
                                 <input type="hidden" name="decision" value="approve">
                                 <button class="btn btn-success btn-sm" type="submit">Duyệt</button>
                             </form>
                             <details>
                                 <summary class="btn btn-outline-danger btn-sm">Từ chối</summary>
-                                <form method="POST" action="{{ route('admin.menu-change-requests.review', $changeRequest) }}" class="mt-2">
+                                <form method="POST" action="{{ route('admin.menu-change-requests.review', $changeRequest) }}" class="mt-2" data-confirm="Xác nhận từ chối đề xuất điều chỉnh thực đơn?">
                                     @csrf
                                     <input type="hidden" name="decision" value="reject">
                                     <label class="form-label small" for="cr-review-{{ $changeRequest->id }}">Lý do từ chối</label>

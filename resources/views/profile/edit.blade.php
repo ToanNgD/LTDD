@@ -56,7 +56,7 @@
                             <span class="portal-panel-icon"><i class="bi bi-person-vcard"></i></span>
                             <span>
                                 <strong>Thông tin chung</strong>
-                                <small>Bạn được sửa họ tên, số điện thoại và ảnh. Các trường còn lại do Admin quản lý.</small>
+
                             </span>
                         </div>
                         <button class="btn btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#profile-edit-form" aria-expanded="false" aria-controls="profile-edit-form">

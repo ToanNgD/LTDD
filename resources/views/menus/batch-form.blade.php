@@ -39,10 +39,10 @@
             </button>
         @endforeach
     </div>
-    <p class="small text-muted mb-2">"Tạo cả tuần" tạo dòng cho mọi ngày phục vụ còn trống trong tuần (mặc định thứ Hai đến thứ Bảy, trừ ngày nghỉ và ngày đã có thực đơn). Bấm vào ngày còn trống ở trên để thêm riêng ngày đó.</p>
+
     <div class="table-responsive menu-batch-grid">
         <table class="table align-middle menu-batch-table mb-0">
-            <thead><tr><th scope="col" class="text-center">STT</th><th scope="col"><label class="form-label mb-0" for="menu-row-date-0" data-label-text="Ngày áp dụng">Ngày áp dụng</label></th><th scope="col">Danh sách món ăn</th><th scope="col">Ghi chú <span class="text-muted fw-normal">(không bắt buộc)</span></th><th scope="col"><span class="visually-hidden">Thao tác</span></th></tr></thead>
+            <thead><tr><th scope="col" class="text-center">STT</th><th scope="col"><label class="form-label mb-0" for="menu-row-date-0" data-label-text="Ngày áp dụng">Ngày áp dụng</label></th><th scope="col">Danh sách món ăn</th><th scope="col"><span class="visually-hidden">Thao tác</span></th></tr></thead>
             <tbody data-batch-rows>
                 @foreach ($initialRows as $index => $row)
                     @php($dateError = $errors->first('menus.'.$index.'.menu_date') ?: ($rowErrors[$index] ?? null))
@@ -53,7 +53,6 @@
                             @if ($dateError)<div class="invalid-feedback d-block" data-server-feedback>{{ $dateError }}</div>@endif
                         </td>
                         <td><textarea class="form-control" name="menus[{{ $index }}][dishes]" rows="3" maxlength="5000" aria-label="Danh sách món ăn" placeholder="Mỗi món một dòng, ví dụ:&#10;Cơm trắng&#10;Cá kho&#10;Canh cải">{{ $row['dishes'] ?? '' }}</textarea></td>
-                        <td><textarea class="form-control" name="menus[{{ $index }}][kitchen_notes]" rows="3" maxlength="5000" aria-label="Ghi chú" placeholder="Không bắt buộc">{{ $row['kitchen_notes'] ?? '' }}</textarea></td>
                         <td><button type="button" class="btn btn-outline-danger menu-row-remove" data-batch-remove aria-label="Xóa ngày" title="Xóa ngày"><i class="bi bi-trash3"></i></button></td>
                     </tr>
                 @endforeach
