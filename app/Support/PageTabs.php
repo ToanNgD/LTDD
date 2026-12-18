@@ -38,7 +38,6 @@ class PageTabs
                 $tab('Hồ sơ cá nhân', 'bi-person-circle', route('profile.edit'), $request->routeIs('profile.*')),
                 $tab('Đổi mật khẩu', 'bi-key', route('password.change.show'), $request->routeIs('password.change.*')),
                 $tab('Nhật ký hoạt động', 'bi-activity', route('account.activity'), $request->routeIs('account.activity')),
-                $tab('Hộp thông báo', 'bi-bell', route('notifications.index'), $request->routeIs('notifications.*')),
             ],
             'user-admin' => [
                 $tab('Tài khoản', 'bi-people', route('admin.users.index'), $request->routeIs('admin.users.*')),

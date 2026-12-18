@@ -13,8 +13,9 @@
         || request()->routeIs('employee.transfers.*', 'employee.meals.history');
     $myMeals = $link('Suất ăn của tôi', 'bi-journal-richtext', route('employee.screens.show', 'menu'), $myMealsActive);
     $myFeedback = $link('Phản hồi của tôi', 'bi-chat-left-dots', route('employee.screens.show', 'complaints'), request()->routeIs('employee.screens.show') && $screen === 'complaints');
-    // Tài khoản của tôi = Hồ sơ + Đổi mật khẩu + Nhật ký hoạt động + Hộp thông báo.
-    $myAccount = $link('Tài khoản của tôi', 'bi-person-circle', route('profile.edit'), request()->routeIs('profile.*', 'password.change.*', 'account.activity', 'notifications.*'));
+    // Tài khoản của tôi = Hồ sơ + Đổi mật khẩu + Nhật ký hoạt động.
+    $myAccount = $link('Tài khoản của tôi', 'bi-person-circle', route('profile.edit'), request()->routeIs('profile.*', 'password.change.*', 'account.activity'));
+    $myInbox = $link('Hộp thông báo', 'bi-bell', route('notifications.index'), request()->routeIs('notifications.*'));
     $myNotices = $link('Thông báo bảng tin', 'bi-megaphone', route('employee.screens.show', 'notices'), request()->routeIs('employee.screens.show') && $screen === 'notices');
     $modeSwitch = match (true) {
         ($managementRole ?? null) === null => null,
@@ -40,7 +41,7 @@
                 $link('Quản lý bảng tin', 'bi-megaphone', route('admin.notices.index'), request()->routeIs('admin.notices.*')),
                 $link('Nhật ký hệ thống', 'bi-journal-text', route('admin.audit-logs.index'), request()->routeIs('admin.audit-logs.*')),
             ]] : null,
-            ['key' => 'account', 'label' => null, 'items' => [$myAccount]],
+            ['key' => 'account', 'label' => null, 'items' => [$myAccount, $myInbox]],
         ])),
         'kitchen' => [
             ['key' => 'main', 'label' => null, 'items' => [
@@ -52,13 +53,14 @@
                 $link('Phản hồi nhân viên', 'bi-chat-left-text', route('kitchen.feedbacks.index'), request()->routeIs('kitchen.feedbacks.*')),
                 $link('Báo cáo & thống kê', 'bi-bar-chart', route('kitchen.reports.index'), request()->routeIs('kitchen.reports.*')),
             ]],
-            ['key' => 'account', 'label' => null, 'items' => [$myAccount]],
+            ['key' => 'account', 'label' => null, 'items' => [$myAccount, $myInbox]],
         ],
         default => [
             ['key' => 'main', 'label' => null, 'items' => [
                 $link(($managementRole ?? null) ? 'Tổng quan cá nhân' : 'Tổng quan', 'bi-grid-1x2', route('employee.dashboard'), request()->routeIs('employee.dashboard')),
                 $myMeals,
                 $myNotices,
+                $myInbox,
                 $myFeedback,
                 $myAccount,
             ]],

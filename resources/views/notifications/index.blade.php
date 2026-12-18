@@ -53,15 +53,6 @@
         </div>
 
         <section class="card portal-panel">
-            <div class="card-header portal-panel-heading">
-                <div class="portal-panel-heading-title">
-                    <span class="portal-panel-icon"><i class="bi bi-card-text"></i></span>
-                    <span>
-                        <strong>Danh sách thông báo</strong>
-                        <small>Tổng cộng {{ $notifications->count() }} thông báo</small>
-                    </span>
-                </div>
-            </div>
             <div class="list-group list-group-flush">
                 @forelse ($notifications as $notification)
                     <form method="POST" action="{{ route('notifications.open') }}" class="list-group-item p-0 {{ $notification->is_read ? '' : 'bg-primary-subtle bg-opacity-25' }}" data-filter-item data-filter-read="{{ $notification->is_read ? 'read' : 'unread' }}">
