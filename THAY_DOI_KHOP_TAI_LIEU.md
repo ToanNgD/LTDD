@@ -175,3 +175,9 @@ Ngày 28/12 tự chuyển No-show: nhật ký ghi "xử lý lúc 28/12/2026 16:1
 ### 8.4. Kiểm thử
 
 Thêm tests/Feature/FixListRoundTwoTest.php (12 ca) cho các mục trên. Toàn bộ 111 ca kiểm thử chạy đạt.
+
+## 9. Gộp nhánh codex/meal-transfer của Hiếu vào main (18/12)
+
+- Gộp nguyên nhánh (nhượng suất có bước xác nhận người nhận, vị trí trong hàng nhượng công khai, lịch sử nhượng và nhận; xem chi tiết thông báo; hộp xác nhận thao tác; nút Phản hồi chọn sẵn suất).
+- Khôi phục `.env.example` bị xóa nhầm trong commit "xóa chi phí dự kiến" (cần cho bước `cp .env.example .env`).
+- Trang Lịch sử suất ăn: nút Phản hồi trong Chi tiết suất ăn bấm được với suất còn hạn và mở form gửi phản hồi ngay trên trang. Danh sách suất đủ điều kiện dùng chung `FeedbackService::eligibleMeals()`; phần xem trước/xóa ảnh của form chuyển vào `public/js/app.js` để trang nào có form cũng dùng được.

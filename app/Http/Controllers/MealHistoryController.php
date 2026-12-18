@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\MealRegistration;
+use App\Services\FeedbackService;
 use App\Services\MealDetailService;
 use App\Services\TimeSyncService;
 use Illuminate\Http\Request;
@@ -18,7 +19,7 @@ class MealHistoryController extends Controller
 {
     public const PER_PAGE = 20;
 
-    public function index(Request $request, MealDetailService $details): View
+    public function index(Request $request, MealDetailService $details, FeedbackService $feedbacks): View
     {
         app(TimeSyncService::class)->syncTimeBasedStatuses();
         $filters = $request->validate([
@@ -59,6 +60,9 @@ class MealHistoryController extends Controller
             'mealDetails' => $details->forMeals($meals->getCollection()),
             'filters' => $filters,
             'monthOptions' => collect(range(-1, 11))->map(fn (int $offset) => now()->startOfMonth()->subMonths($offset)),
+            // Nút "Phản hồi" trong Chi tiết suất ăn mở form gửi phản hồi ngay trên trang lịch sử.
+            'feedbackEligibleMeals' => $feedbacks->eligibleMeals($request->user()),
+            'feedbackWindowHours' => $feedbacks->windowHours(),
         ]);
     }
 }

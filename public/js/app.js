@@ -230,3 +230,20 @@ document.addEventListener('show.bs.modal', (event) => {
     const mealId = event.relatedTarget?.dataset.feedbackMealId;
     if (mealId) event.target.querySelector('[name="meal_registration_id"]').value = mealId;
 });
+
+// Form Gửi phản hồi (meals/partials/feedback-modal): xem trước, kiểm tra 4 MB và xóa ảnh trước khi gửi.
+// Đặt ở đây để dùng được trên mọi trang có form này.
+(() => {
+    const imageInput = document.querySelector('[data-feedback-image]');
+    const preview = document.querySelector('[data-feedback-preview]');
+    if (!imageInput || !preview) return;
+    const clear = () => { imageInput.value = ''; preview.classList.add('d-none'); };
+    imageInput.addEventListener('change', () => {
+        const file = imageInput.files?.[0];
+        if (!file) { preview.classList.add('d-none'); return; }
+        if (file.size > 4 * 1024 * 1024) { alert('Ảnh tối đa 4 MB.'); clear(); return; }
+        preview.querySelector('img').src = URL.createObjectURL(file);
+        preview.classList.remove('d-none');
+    });
+    preview.querySelector('[data-feedback-remove]')?.addEventListener('click', clear);
+})();

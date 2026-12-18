@@ -7,6 +7,7 @@ use App\Models\MealRegistration;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -25,6 +26,29 @@ class FeedbackService
         protected WorkingDayService $workingDays,
         protected TimeSyncService $timeSync,
     ) {}
+
+    /** Số giờ được gửi phản hồi kể từ lúc nhận khay (mặc định 48). */
+    public function windowHours(): int
+    {
+        return $this->settings->int('feedback_window_hours');
+    }
+
+    /**
+     * Suất của nhân viên còn gửi được phản hồi: đã check-in, còn trong thời hạn, chưa có phản hồi.
+     * Dùng chung cho các màn có form Gửi phản hồi (Phản hồi của tôi, Suất ăn của tôi, Lịch sử suất ăn).
+     *
+     * @return Collection<int, MealRegistration>
+     */
+    public function eligibleMeals(User $user): Collection
+    {
+        return MealRegistration::with('checkin')
+            ->where('user_id', $user->id)
+            ->where('status', MealRegistration::STATUS_CHECKED_IN)
+            ->whereHas('checkin', fn ($query) => $query->where('checked_at', '>=', now()->subHours($this->windowHours())))
+            ->whereDoesntHave('feedback')
+            ->orderByDesc('serve_date')
+            ->get();
+    }
 
     public function feedbackDeadline(MealRegistration $meal): ?Carbon
     {

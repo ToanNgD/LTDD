@@ -106,6 +106,7 @@
 
         @include('meals.partials.meal-modals', ['modalMeals' => $meals->getCollection(), 'mealDetails' => $mealDetails, 'prefix' => 'history'])
     </div>
+    @include('meals.partials.feedback-modal')
 @endsection
 
 @push('scripts')

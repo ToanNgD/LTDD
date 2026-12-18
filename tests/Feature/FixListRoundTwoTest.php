@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Department;
+use App\Models\MealCheckin;
 use App\Models\MealRegistration;
 use App\Models\Menu;
 use App\Models\MenuChangeRequest;
@@ -258,5 +259,22 @@ class FixListRoundTwoTest extends TestCase
         $this->assertSame('expired', MenuChangeRequest::firstOrFail()->status);
         $this->assertSame("Cơm\nGà rang", $menu->fresh()->dishes);
         $this->assertSame(1, Notification::where('user_id', $kitchen->id)->where('type', 'menu_change_expired')->count());
+    }
+
+    public function test_history_page_offers_feedback_for_meals_still_in_the_window(): void
+    {
+        // Nút Phản hồi trong Chi tiết suất ăn ở trang Lịch sử: bấm được khi suất còn hạn, kèm form gửi phản hồi.
+        $this->travelTo(Carbon::parse('2026-12-18 13:00:00'));
+        $employee = User::factory()->create();
+        $eligible = MealRegistration::create(['user_id' => $employee->id, 'serve_date' => '2026-12-17', 'shift' => 'lunch', 'status' => 'checked_in', 'source' => 'self']);
+        MealCheckin::create(['meal_registration_id' => $eligible->id, 'method' => 'qr', 'checked_at' => '2026-12-17 11:45:00']);
+        $expired = MealRegistration::create(['user_id' => $employee->id, 'serve_date' => '2026-12-15', 'shift' => 'lunch', 'status' => 'checked_in', 'source' => 'self']);
+        MealCheckin::create(['meal_registration_id' => $expired->id, 'method' => 'qr', 'checked_at' => '2026-12-15 11:45:00']);
+
+        $this->actingAs($employee)->get(route('employee.meals.history'))->assertOk()
+            ->assertSee('data-feedback-meal-id="'.$eligible->id.'"', false)
+            ->assertDontSee('data-feedback-meal-id="'.$expired->id.'"', false)
+            ->assertSee('id="employee-complaint-modal"', false);
+        $this->assertFileExists(base_path('.env.example'));
     }
 }

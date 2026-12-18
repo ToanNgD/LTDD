@@ -529,18 +529,6 @@
 (() => {
     const tabs = document.querySelectorAll('[data-menu-tab]');
     const panels = document.querySelectorAll('[data-menu-panel]');
-    const imageInput = document.querySelector('[data-feedback-image]');
-    const preview = document.querySelector('[data-feedback-preview]');
-    if (imageInput && preview) {
-        imageInput.addEventListener('change', () => {
-            const file = imageInput.files?.[0];
-            if (!file) { preview.classList.add('d-none'); return; }
-            if (file.size > 4 * 1024 * 1024) { alert('Ảnh tối đa 4 MB.'); imageInput.value = ''; preview.classList.add('d-none'); return; }
-            preview.querySelector('img').src = URL.createObjectURL(file);
-            preview.classList.remove('d-none');
-        });
-        preview.querySelector('[data-feedback-remove]').addEventListener('click', () => { imageInput.value = ''; preview.classList.add('d-none'); });
-    }
     tabs.forEach((tab) => {
         tab.addEventListener('click', () => {
             const target = tab.dataset.menuTab;

@@ -164,13 +164,7 @@ class DashboardService
             })->latest()->limit(5)->get(),
             'complaints' => app(FeedbackService::class)->mine($user),
             'feedbackWindowHours' => $feedbackHours,
-            'feedbackEligibleMeals' => MealRegistration::with('checkin')
-                ->where('user_id', $user->id)
-                ->where('status', MealRegistration::STATUS_CHECKED_IN)
-                ->whereHas('checkin', fn ($query) => $query->where('checked_at', '>=', now()->subHours($feedbackHours)))
-                ->whereDoesntHave('feedback')
-                ->orderByDesc('serve_date')
-                ->get(),
+            'feedbackEligibleMeals' => app(FeedbackService::class)->eligibleMeals($user),
         ];
     }
 
