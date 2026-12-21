@@ -17,7 +17,7 @@ class MenuBatchTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_creation_screen_filters_menus_by_date_and_status_and_sorts_by_cost(): void
+    public function test_creation_screen_filters_menus_by_date_and_status_and_sorts_by_date(): void
     {
         $this->travelTo(Carbon::parse('2026-12-17 07:00:00'));
         Menu::create(['serve_date' => '2026-12-21', 'shift' => 'lunch', 'dishes' => 'Cơm gà', 'status' => 'draft', 'estimated_cost' => 35000]);
@@ -26,7 +26,7 @@ class MenuBatchTest extends TestCase
         Menu::create(['serve_date' => '2026-12-24', 'shift' => 'lunch', 'dishes' => 'Bún bò', 'status' => 'draft']);
 
         $response = $this->actingAs(User::factory()->create(['role' => 'kitchen_staff']))->get(route('kitchen.screens.show', [
-            'screen' => 'menu', 'status' => 'draft', 'date_from' => '2026-12-21', 'date_to' => '2026-12-23', 'sort' => 'cost_asc',
+            'screen' => 'menu', 'status' => 'draft', 'date_from' => '2026-12-21', 'date_to' => '2026-12-23', 'sort' => 'date_asc',
         ]));
 
         $response->assertOk()->assertViewHas('menus', fn ($menus): bool => $menus->pluck('dishes')->all() === ['Cá kho', 'Cơm gà']);
@@ -98,7 +98,7 @@ class MenuBatchTest extends TestCase
     public function test_csv_is_previewed_before_persistence(): void
     {
         $this->travelTo(Carbon::parse('2026-12-17 07:00:00'));
-        $file = UploadedFile::fake()->createWithContent('menu.csv', "ngay,mon_an,ghi_chu,chi_phi\n2026-12-21,Cơm gà,Ít muối,30000\n2026-12-22,Cá kho,,35000\n");
+        $file = UploadedFile::fake()->createWithContent('menu.csv', "ngay,mon_an,ghi_chu\n2026-12-21,Cơm gà,Ít muối\n2026-12-22,Cá kho,\n");
 
         $response = $this->actingAs(User::factory()->create(['role' => 'kitchen_staff']))->post(route('kitchen.menus.import.preview'), ['file' => $file]);
 

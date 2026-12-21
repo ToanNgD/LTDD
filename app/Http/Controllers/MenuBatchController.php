@@ -52,9 +52,9 @@ class MenuBatchController extends Controller
                 $writer = new Writer;
                 $writer->openToFile('php://output');
                 try {
-                    $writer->addRow(Row::fromValues(['ngay', 'mon_an', 'ghi_chu', 'chi_phi']));
+                    $writer->addRow(Row::fromValues(['ngay', 'mon_an', 'ghi_chu']));
                     foreach ($dates as $date) {
-                        $writer->addRow(Row::fromValues([$date, 'Cơm; món mặn; rau; canh', '', 30000]));
+                        $writer->addRow(Row::fromValues([$date, 'Cơm; món mặn; rau; canh', '']));
                     }
                 } finally {
                     $writer->close();
@@ -65,9 +65,9 @@ class MenuBatchController extends Controller
         return response()->streamDownload(function () use ($dates): void {
             $handle = fopen('php://output', 'w');
             fwrite($handle, "\xEF\xBB\xBF");
-            fputcsv($handle, ['ngay', 'mon_an', 'ghi_chu', 'chi_phi'], ',', '"', '');
+            fputcsv($handle, ['ngay', 'mon_an', 'ghi_chu'], ',', '"', '');
             foreach ($dates as $date) {
-                fputcsv($handle, [$date, 'Cơm; món mặn; rau; canh', '', '30000'], ',', '"', '');
+                fputcsv($handle, [$date, 'Cơm; món mặn; rau; canh', ''], ',', '"', '');
             }
             fclose($handle);
         }, 'mau-thuc-don.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);

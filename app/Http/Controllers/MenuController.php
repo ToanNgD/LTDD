@@ -25,7 +25,6 @@ class MenuController extends Controller
             'menu_date' => ['nullable', 'date_format:Y-m-d'],
             'dishes' => ['nullable', 'string', 'max:5000'],
             'kitchen_notes' => ['nullable', 'string', 'max:5000'],
-            'estimated_cost' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
         ]);
         $menu = $service->updateDraft($date, $request->user(), $data);
 

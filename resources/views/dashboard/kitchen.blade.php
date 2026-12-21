@@ -288,10 +288,6 @@
                                         <label for="kitchen_notes" class="form-label">Ghi chú</label>
                                         <textarea id="kitchen_notes" class="form-control" name="kitchen_notes" rows="2" placeholder="Ghi chú tùy chọn...">{{ old('kitchen_notes', $editMenu?->note) }}</textarea>
                                     </div>
-                                    <div class="col-12">
-                                        <label for="estimated_cost" class="form-label">Chi phí dự kiến <span class="text-muted fw-normal">(tham khảo nội bộ, tùy chọn)</span></label>
-                                        <input id="estimated_cost" class="form-control" type="number" name="estimated_cost" min="0" step="0.01" value="{{ old('estimated_cost', $editMenu?->estimated_cost) }}">
-                                    </div>
                                 </div>
                                 <div class="modal-footer">
                                     <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Hủy</button>
@@ -311,12 +307,12 @@
                         <div><label class="form-label" for="menu_date_from">Từ ngày</label><input class="form-control" id="menu_date_from" type="date" name="date_from" value="{{ request('date_from') }}" max="{{ request('date_to') }}"></div>
                         <div><label class="form-label" for="menu_date_to">Đến ngày</label><input class="form-control" id="menu_date_to" type="date" name="date_to" value="{{ request('date_to') }}" min="{{ request('date_from') }}"></div>
                         <div><label class="form-label" for="menu_status">Trạng thái</label><select class="form-select" id="menu_status" name="status"><option value="">Tất cả trạng thái</option>@foreach ($menuStatusLabels as $status => $label)<option value="{{ $status }}" @selected(request('status') === $status)>{{ $label }}</option>@endforeach</select></div>
-                        <div><label class="form-label" for="menu_sort">Sắp xếp</label><select class="form-select" id="menu_sort" name="sort">@foreach (['date_desc' => 'Ngày: mới đến cũ', 'date_asc' => 'Ngày: cũ đến mới', 'cost_asc' => 'Chi phí: thấp đến cao', 'cost_desc' => 'Chi phí: cao đến thấp'] as $value => $label)<option value="{{ $value }}" @selected(request('sort', 'date_desc') === $value)>{{ $label }}</option>@endforeach</select></div>
+                        <div><label class="form-label" for="menu_sort">Sắp xếp</label><select class="form-select" id="menu_sort" name="sort">@foreach (['date_desc' => 'Ngày: mới đến cũ', 'date_asc' => 'Ngày: cũ đến mới'] as $value => $label)<option value="{{ $value }}" @selected(request('sort', 'date_desc') === $value)>{{ $label }}</option>@endforeach</select></div>
                         <div class="d-flex gap-2"><button class="btn btn-primary" type="submit">Lọc</button><a class="btn btn-outline-secondary" href="{{ route('kitchen.screens.show', $screen) }}">Đặt lại</a></div>
                     </form>
                     <div class="table-responsive">
                         <table class="table align-middle mb-0 kitchen-menu-table">
-                            <thead><tr><th scope="col">Ngày áp dụng</th><th scope="col">Món ăn / Ghi chú</th><th scope="col">Chi phí dự kiến</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
+                            <thead><tr><th scope="col">Ngày áp dụng</th><th scope="col">Món ăn / Ghi chú</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
                             <tbody>
                             @forelse ($menus as $menu)
                                 <tr>
@@ -326,7 +322,6 @@
                                         @if ($menu->note)<div class="text-muted mt-1 pre-line">{{ $menu->note }}</div>@endif
                                         @if ($menu->reject_reason)<div class="text-danger mt-1 pre-line">Lý do không duyệt{{ $menu->status === 'draft' ? ' (lần trước)' : '' }}: {{ $menu->reject_reason }}</div>@endif
                                     </td>
-                                    <td class="text-nowrap">{{ $menu->estimated_cost !== null ? number_format((float) $menu->estimated_cost, 0, ',', '.').' đ' : '—' }}</td>
                                     <td>
                                         <span class="badge rounded-pill {{ $menuStatusClasses[$menu->status] ?? 'text-bg-light' }}">{{ $menuStatusLabels[$menu->status] ?? $menu->status }}</span>
                                         @if ($menu->is_late_submit)<div class="mt-1"><span class="badge text-bg-warning">Gửi trễ hạn</span></div>@endif

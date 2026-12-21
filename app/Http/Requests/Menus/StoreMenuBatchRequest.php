@@ -36,11 +36,10 @@ class StoreMenuBatchRequest extends FormRequest
     {
         return [
             'menus' => ['required', 'array', 'list', 'min:1', 'max:31'],
-            'menus.*' => ['required', 'array:menu_date,dishes,kitchen_notes,estimated_cost'],
+            'menus.*' => ['required', 'array:menu_date,dishes,kitchen_notes'],
             'menus.*.menu_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today', 'distinct', 'unique:menus,serve_date'],
             'menus.*.dishes' => ['required_if:submit_now,1', 'nullable', 'string', 'max:5000'],
             'menus.*.kitchen_notes' => ['nullable', 'string', 'max:5000'],
-            'menus.*.estimated_cost' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
             'submit_now' => ['sometimes', 'boolean'],
         ];
     }

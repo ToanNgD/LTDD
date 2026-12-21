@@ -26,8 +26,8 @@ class MenuFileImportService
             rewind($handle);
             $headers = fgetcsv($handle, null, $delimiter, '"', '');
             $headers = array_map(fn ($value) => trim(ltrim((string) $value, "\xEF\xBB\xBF")), $headers ?: []);
-            if (count($headers) !== 4 || count(array_unique($headers)) !== 4 || array_diff(['ngay', 'mon_an', 'ghi_chu', 'chi_phi'], $headers) !== []) {
-                throw ValidationException::withMessages(['file' => 'Tiêu đề phải gồm ngay, mon_an, ghi_chu, chi_phi. Hãy dùng tệp mẫu CSV UTF-8.']);
+            if (count($headers) !== 3 || count(array_unique($headers)) !== 3 || array_diff(['ngay', 'mon_an', 'ghi_chu'], $headers) !== []) {
+                throw ValidationException::withMessages(['file' => 'Tiêu đề phải gồm ngay, mon_an, ghi_chu. Hãy dùng tệp mẫu CSV UTF-8.']);
             }
             $menus = [];
             $line = 1;
@@ -36,8 +36,8 @@ class MenuFileImportService
                 if (count(array_filter($values, fn ($value) => filled($value))) === 0) {
                     continue;
                 }
-                if (count($menus) >= 31 || count($values) !== 4) {
-                    throw ValidationException::withMessages(['file' => "Dòng {$line} không đúng 4 cột hoặc tệp vượt quá 31 ngày."]);
+                if (count($menus) >= 31 || count($values) !== 3) {
+                    throw ValidationException::withMessages(['file' => "Dòng {$line} không đúng 3 cột hoặc tệp vượt quá 31 ngày."]);
                 }
                 foreach ($values as $value) {
                     if (! mb_check_encoding((string) $value, 'UTF-8')) {
@@ -45,7 +45,7 @@ class MenuFileImportService
                     }
                 }
                 $row = array_combine($headers, array_map(fn ($value) => trim((string) $value), $values));
-                $menus[] = ['menu_date' => $row['ngay'], 'dishes' => $row['mon_an'], 'kitchen_notes' => $row['ghi_chu'], 'estimated_cost' => $row['chi_phi'] === '' ? null : $row['chi_phi']];
+                $menus[] = ['menu_date' => $row['ngay'], 'dishes' => $row['mon_an'], 'kitchen_notes' => $row['ghi_chu']];
             }
 
             return $menus;
@@ -90,7 +90,7 @@ class MenuFileImportService
                         }
                     }
                     unset($value);
-                    $rows[] = array_pad($values, 4, '');
+                    $rows[] = array_pad($values, 3, '');
                 }
                 break;
             }

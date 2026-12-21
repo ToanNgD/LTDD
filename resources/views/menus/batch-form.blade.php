@@ -16,7 +16,7 @@
     </div>
     <div class="table-responsive menu-batch-grid">
         <table class="table align-middle menu-batch-table mb-0">
-            <thead><tr><th scope="col" class="text-center">STT</th><th scope="col">Ngày áp dụng</th><th scope="col">Danh sách món ăn</th><th scope="col">Ghi chú</th><th scope="col">Chi phí dự kiến (đ)</th><th scope="col"><span class="visually-hidden">Thao tác</span></th></tr></thead>
+            <thead><tr><th scope="col" class="text-center">STT</th><th scope="col">Ngày áp dụng</th><th scope="col">Danh sách món ăn</th><th scope="col">Ghi chú</th><th scope="col"><span class="visually-hidden">Thao tác</span></th></tr></thead>
             <tbody data-batch-rows>
                 @foreach ($initialRows as $index => $row)
                     <tr>
@@ -24,7 +24,6 @@
                         <td><input type="date" class="form-control" name="menus[{{ $index }}][menu_date]" min="{{ today()->toDateString() }}" value="{{ $row['menu_date'] ?? '' }}" aria-label="Ngày áp dụng" required></td>
                         <td><textarea class="form-control" name="menus[{{ $index }}][dishes]" rows="3" maxlength="5000" aria-label="Danh sách món ăn" placeholder="Nhập món ăn…">{{ $row['dishes'] ?? '' }}</textarea></td>
                         <td><textarea class="form-control" name="menus[{{ $index }}][kitchen_notes]" rows="3" maxlength="5000" aria-label="Ghi chú" placeholder="Ghi chú">{{ $row['kitchen_notes'] ?? '' }}</textarea></td>
-                        <td><input type="number" class="form-control" name="menus[{{ $index }}][estimated_cost]" value="{{ $row['estimated_cost'] ?? '' }}" min="0" max="9999999999.99" step="0.01" aria-label="Chi phí dự kiến" placeholder="0"></td>
                         <td><button type="button" class="btn btn-outline-danger menu-row-remove" data-batch-remove aria-label="Xóa ngày" title="Xóa ngày"><i class="bi bi-trash3"></i></button></td>
                     </tr>
                 @endforeach

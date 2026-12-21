@@ -78,13 +78,11 @@ class DashboardController extends Controller
                 'status' => ['nullable', 'in:draft,pending,approved,rejected,expired'],
                 'date_from' => ['nullable', 'date_format:Y-m-d'],
                 'date_to' => ['nullable', 'date_format:Y-m-d', $request->filled('date_from') ? 'after_or_equal:date_from' : 'nullable'],
-                'sort' => ['nullable', 'in:date_desc,date_asc,cost_asc,cost_desc'],
+                'sort' => ['nullable', 'in:date_desc,date_asc'],
                 'page' => ['nullable', 'integer', 'min:1'],
             ]);
             [$column, $direction] = match ($filters['sort'] ?? 'date_desc') {
                 'date_asc' => ['serve_date', 'asc'],
-                'cost_asc' => ['estimated_cost', 'asc'],
-                'cost_desc' => ['estimated_cost', 'desc'],
                 default => ['serve_date', 'desc'],
             };
             $query = Menu::query();
