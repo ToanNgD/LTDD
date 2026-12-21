@@ -98,13 +98,29 @@ class DashboardController extends Controller
             $data['menus'] = $query->with(['changeRequests' => fn ($q) => $q->latest()])->orderBy($column, $direction)->orderBy('id')->paginate(10)->withQueryString();
             $data['menuService'] = $menuService;
             $data['changeRequestStatusLabels'] = MenuChangeRequest::STATUS_LABELS;
+            $data['creationWindow'] = $menuService->creationWindow();
+            // Hộp thoại xác nhận gửi duyệt mở sẵn cho các ngày vừa lưu ("Lưu và gửi duyệt", "Gửi duyệt" khi sửa).
+            $confirmDates = array_values(array_filter((array) session('menu_confirm_dates', []), 'is_string'));
+            $data['confirmMenus'] = $confirmDates === [] ? collect() : Menu::query()
+                ->where(function ($query) use ($confirmDates): void {
+                    foreach ($confirmDates as $confirmDate) {
+                        $query->orWhereDate('serve_date', $confirmDate);
+                    }
+                })->orderBy('serve_date')->get();
         }
 
+        $data['editMenu'] = null;
         if ($screen === 'menu' && $request->filled('edit_date')) {
             $request->validate(['edit_date' => ['required', 'date_format:Y-m-d']]);
-            $data['editMenu'] = Menu::whereDate('serve_date', $request->query('edit_date'))->firstOrFail();
-        } else {
-            $data['editMenu'] = null;
+            $editMenu = Menu::whereDate('serve_date', $request->query('edit_date'))->first();
+            if (! $editMenu) {
+                return redirect()->route('kitchen.screens.show', 'menu')->with('warning', 'Không tìm thấy thực đơn cần chỉnh sửa.');
+            }
+            // UC-3.3 Luồng con 1: không mở biểu mẫu sửa khi thực đơn không còn được phép chỉnh sửa.
+            if ($blocked = $menuService->editBlockReason($editMenu)) {
+                return redirect()->route('kitchen.screens.show', 'menu')->with('warning', $blocked);
+            }
+            $data['editMenu'] = $editMenu;
         }
 
         return view('dashboard.kitchen', $data);
@@ -113,10 +129,5 @@ class DashboardController extends Controller
     public function admin(DashboardService $service): View
     {
         return view('dashboard.admin', $service->admin() + ['screen' => 'overview']);
-    }
-
-    public function adminScreen(DashboardService $service, string $screen): View
-    {
-        return view('dashboard.admin', $service->admin() + ['screen' => $screen]);
     }
 }

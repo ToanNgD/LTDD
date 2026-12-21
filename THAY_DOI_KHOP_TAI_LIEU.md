@@ -89,3 +89,52 @@ Nhóm có tiêu đề bấm để thu gọn/mở rộng, trình duyệt nhớ l�
 
 - Mục 2.3 (cơ sở dữ liệu): thêm bảng `meal_qr_tokens`, `system_setting_changes`; bảng `otp_challenges` thêm cột `sent_at`, `grant_expires_at`, `invalidation_reason`, `locked_until`; `users` thêm `personal_email`, `job_title`, `must_change_password`, `initial_password_expires_at`, `password_change_failed_attempts`, `password_change_locked_until`; `feedbacks` thêm `escalate_due_at`, `overdue_at`; `meal_checkins` thêm `override_type`; `menu_change_requests` thêm `original_dishes`, `submit_deadline_at`. Câu "chưa có giao diện Admin chuyên biệt" ở Bảng 112 (service_calendar) không còn đúng.
 - Chương 3: các đoạn mã trích dẫn (AuthenticationService, MenuService, CheckinService, TimeSyncService, FeedbackService) đã thay đổi nội dung và số dòng; cần trích lại.
+- Bảng `menus` bỏ cột `estimated_cost` (Chi phí dự kiến): sửa mục 2.3 (bảng menus), các đoạn hướng dẫn sử dụng "Tạo thực đơn" ở Chương 3 (nhập ngày, món, ghi chú, chi phí dự kiến) và mẫu tệp nhập (chỉ còn 3 cột ngay, mon_an, ghi_chu).
+- Test case TD03 cũ ghi "một ngày lỗi thì không lưu cả lô": sửa kỳ vọng thành "lưu các ngày hợp lệ, ngày lỗi báo lý do" cho khớp Bảng 9 và UC-3.2.
+- Tên trạng thái thực đơn trên giao diện nay đúng báo cáo: Nháp, Chờ duyệt, Đã duyệt, Không duyệt, Hết hạn duyệt (trước đây giao diện ghi "Bản nháp", "Cần chỉnh sửa"). Ảnh chụp màn hình cũ trong báo cáo cần chụp lại.
+
+## 7. Sửa theo danh sách lỗi nhóm kiểm thử ([PHP] FIX LỖI, 18/12)
+
+### 7.1. Tài khoản và biểu mẫu chung
+
+| Lỗi nhóm ghi nhận | Đã sửa |
+|---|---|
+| Email doanh nghiệp và email cá nhân phải khác nhau | Email cá nhân không được dùng đuôi email doanh nghiệp (lấy từ tham số "Đuôi email doanh nghiệp"); kiểm ở giao diện và ở máy chủ khi tạo và khi cập nhật tài khoản (`app/Rules/PersonalEmail.php`). |
+| Số điện thoại có bắt buộc không | Không bắt buộc khi tạo tài khoản; có thể bổ sung, sửa sau. Nếu nhập thì phải bắt đầu bằng 0 và có 10–11 chữ số. |
+| Không có dấu sao ở trường bắt buộc | Mọi trường bắt buộc (có thuộc tính required) tự hiện dấu * đỏ cạnh nhãn, trên tất cả các màn (`public/js/forms.js`). Trường tùy chọn ghi "(không bắt buộc)". |
+| Vị trí công việc: tự gõ hay chọn, dùng để làm gì | Giữ trường này theo UC-2.7 (Admin cập nhật vị trí công việc; bỏ trống khi cập nhật thì báo lỗi E2). Khi tạo tài khoản không bắt buộc; ô nhập vừa cho tự gõ vừa gợi ý danh sách các vị trí đã có. Vị trí hiển thị trong danh sách tài khoản. |
+| Không báo lỗi đồng thời các trường trống/sai | Bấm lưu: hệ thống kiểm tra toàn bộ biểu mẫu và hiện tất cả lỗi cùng lúc bằng tiếng Việt dưới từng trường, thay cho bong bóng của trình duyệt chỉ báo một lỗi. Lỗi từ máy chủ cũng gắn đúng trường và đúng hộp thoại; sửa trường thì lỗi cũ (cả trong thông báo góc màn hình) tự mất. |
+| Không có mắt nhìn mật khẩu | Mọi ô mật khẩu (đăng nhập, đổi mật khẩu, đặt lại mật khẩu) có nút con mắt để xem/ẩn. |
+| "Xác nhận mật khẩu mới" khó hiểu | Đổi thành "Nhập lại mật khẩu mới"; nhập không khớp báo ngay "Mật khẩu nhập lại không khớp với mật khẩu mới." |
+| Thông báo lỗi kiểu `validation.array` | Thêm bộ câu thông báo kiểm tra dữ liệu tiếng Việt `lang/vi/validation.php`; không còn hiện khóa kỹ thuật. |
+
+### 7.2. Chuyển giao diện quản trị/bếp sang giao diện nhân viên
+
+Đầu menu bên trái của Bếp và Admin có nút "Giao diện nhân viên". Bấm vào thì menu đổi sang giao diện nhân viên của chính tài khoản đó (Tổng quan cá nhân, Suất ăn của tôi, Thông báo bảng tin, Phản hồi của tôi, Tài khoản của tôi), đầu menu có nút "Về giao diện bếp" hoặc "Về giao diện quản trị" để quay lại. Hệ thống nhớ giao diện đang dùng cho các trang dùng chung (hồ sơ, thông báo).
+
+### 7.3. Thực đơn của Bếp
+
+| Mã | Đã sửa |
+|---|---|
+| Chi phí dự kiến | Bỏ hẳn: không còn ô nhập, cột danh sách, sắp xếp theo chi phí, cột trong tệp mẫu; cột `estimated_cost` bị xóa khỏi bảng `menus` (migration `2026_12_18_000001`). Tệp mẫu cũ có cột chi_phi vẫn nhập được, cột này bị bỏ qua. |
+| S01 | Lập nhiều ngày: lưu từng ngày hợp lệ ở Nháp; ngày nghỉ, ngoài tuần được phép, quá hạn, đã có thực đơn, bị lặp hoặc chưa chọn ngày thì không lưu và báo lý do theo từng ngày. Nếu không còn ngày nào hợp lệ thì không lưu gì, giữ nguyên biểu mẫu và báo lỗi dưới từng ngày. Không ghi đè thực đơn đã có. |
+| S02 | "Lưu và gửi duyệt" chỉ lưu Nháp rồi mở hộp thoại xác nhận (ngày, món của từng thực đơn, cảnh báo cam nếu gửi lần đầu sau 17:00 thứ Năm, Xác nhận, Hủy). Hủy giữ Nháp, không báo Admin. Danh sách có ô chọn để gửi duyệt một hoặc nhiều ngày cùng lúc, nút "Gửi duyệt" từng dòng cũng qua hộp thoại xác nhận. Kết quả báo theo từng ngày. |
+| S03 | Bỏ quy tắc kiểm tra kiểu mảng gây lỗi `validation.array`; danh sách món được chuẩn hóa mỗi món một dòng (chấp nhận cả dấu chấm phẩy, bỏ dòng trống, khoảng trắng thừa). Nháp được để trống món; gửi duyệt mới bắt buộc có món ("Vui lòng bổ sung món ăn trước khi gửi duyệt."). |
+| S04 | Chỉ lập cho tuần kế tiếp (thứ Hai đến Chủ nhật tuần sau); sau 17:00 thứ Bảy báo "Đã hết thời gian lập thực đơn cho tuần kế tiếp." và khóa nút Lập, Nhập từ tệp. Biểu mẫu hiện tình trạng 7 ngày (Còn trống, Không phục vụ, Đã có thực đơn); "Thêm ngày" thêm ngày còn trống kế tiếp (hết ngày thì báo), "Tạo cả tuần" tạo đúng các ngày phục vụ còn trống; ô ngày chỉ cho chọn trong tuần và báo lý do ngay dưới ngày không hợp lệ. |
+| S05 | Mở đường dẫn sửa của thực đơn Chờ duyệt, Đã duyệt, Hết hạn duyệt hoặc đã quá hạn thì không mở biểu mẫu, quay về danh sách với thông báo đúng UC-3.3 Luồng con 1. Máy chủ vẫn chặn khi lưu. |
+| S08 | Biểu mẫu sửa hiện khung chỉ đọc "Lý do từ chối của Admin"; có Lưu nháp, Gửi duyệt (lưu rồi mở hộp thoại xác nhận) và Hủy; ngày áp dụng khóa (chỉ đọc) nếu từng gửi duyệt. Nháp chưa từng gửi mà ngày đã chốt: ô ngày đỏ, báo "Ngày này đã chốt. Vui lòng chọn ngày khác để gửi duyệt.", nút Gửi duyệt khóa cho đến khi chọn ngày khác. Nút Sửa không còn thay mất nút Lập thực đơn, Nhập từ tệp. |
+| S09 | Thống nhất tên trạng thái Nháp, Chờ duyệt, Đã duyệt, Không duyệt, Hết hạn duyệt; "Gửi trễ hạn" là nhãn phụ. Cảnh báo cam khi quá hạn mềm, đỏ khi quá hạn chốt. Câu thông báo dùng đúng bảng ở mục 4 của tài liệu lỗi. |
+| V01 | Đã kiểm và áp dụng: chỉ tuần kế tiếp được lập và gửi duyệt. |
+
+### 7.4. Duyệt thực đơn của Admin
+
+- Gộp bảng thực đơn chờ duyệt và bảng đề xuất điều chỉnh thành một bảng; cột đầu là thời điểm gửi yêu cầu, sau đó Loại yêu cầu, Ngày áp dụng, Nội dung, Người gửi, Hạn xử lý, Trạng thái, Thao tác.
+- Nút "Xem chi tiết" mở đầy đủ nội dung, ghi chú, người lập, thời điểm gửi lần đầu và gần nhất, hạn, thời gian xử lý thực tế, người xử lý, lý do từ chối và lịch sử xử lý.
+- Bộ lọc trên một hàng: tìm kiếm, trạng thái (mặc định Chờ duyệt), loại yêu cầu, hạn xử lý (còn hạn, sắp hết hạn trong 24 giờ, đã quá hạn), khoảng ngày gửi.
+- Duyệt nhiều ngày có hộp thoại xác nhận liệt kê các ngày đã chọn. Hộp thoại từ chối (cả thực đơn và đề xuất) có ngày, món, "Lý do từ chối *", "Xác nhận từ chối", "Hủy"; bỏ trống báo "Vui lòng nhập lý do từ chối." dưới ô (S06, S07).
+- Nếu Bếp đã gửi lại sau khi Admin mở xem, quyết định cũ không được ghi nhận: "Thông tin thực đơn đã thay đổi. Vui lòng kiểm tra lại trước khi phê duyệt/từ chối."
+
+### 7.5. Bộ lọc danh sách
+
+Bộ lọc ở Hộp thông báo, Nhật ký, Phản hồi, Bảng tin, Lịch sử suất ăn, Thực đơn, Duyệt thực đơn nằm trên một hàng (chỉ xuống hàng khi màn hình hẹp).
+

@@ -7,6 +7,7 @@ use App\Models\Menu;
 use App\Models\MenuChangeRequest;
 use App\Models\MenuPublication;
 use App\Models\User;
+use App\Support\VnDate;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -28,21 +29,128 @@ class MenuService
         protected WorkingDayService $workingDays,
     ) {}
 
+    public const MSG_OUTSIDE_WEEK = 'Ngày áp dụng không thuộc tuần được phép lập thực đơn.';
+
+    public const MSG_CLOSED_DAY = 'Ngày được chọn không phục vụ suất ăn.';
+
+    public const MSG_EXISTS = 'Ngày được chọn đã có thực đơn.';
+
+    public const MSG_CREATE_CLOSED = 'Đã hết thời gian lập thực đơn cho tuần kế tiếp.';
+
+    public const MSG_NO_DISHES = 'Vui lòng bổ sung món ăn trước khi gửi duyệt.';
+
+    public const MSG_SUBMIT_CLOSED = 'Đã hết thời hạn gửi duyệt thực đơn cho tuần được chọn.';
+
+    public const MSG_DAY_LOCKED = 'Ngày này đã chốt. Vui lòng chọn ngày khác để gửi duyệt.';
+
+    public const MSG_STATUS_CHANGED = 'Trạng thái thực đơn đã thay đổi, vui lòng kiểm tra lại.';
+
+    public const MSG_SOFT_LATE = 'Đã quá hạn gửi lần đầu. Bạn vẫn có thể gửi duyệt đến 17:00 thứ Bảy.';
+
+    /** Tuần được phép lập thực đơn: tuần kế tiếp tính từ thời điểm hiện tại (UC-3.2 bước 2–3). */
+    public function allowedWeekStart(?Carbon $now = null): Carbon
+    {
+        return ($now ?? now())->copy()->startOfWeek(Carbon::MONDAY)->addWeek();
+    }
+
+    /**
+     * Thông tin tuần đang được phép lập, dùng cho giao diện lập thực đơn.
+     *
+     * @return array{start: Carbon, end: Carbon, soft_deadline: Carbon, hard_deadline: Carbon, open: bool, days: list<array{date: string, label: string, status: string, message: ?string}>}
+     */
+    public function creationWindow(?Carbon $now = null): array
+    {
+        $now = $now ?? now();
+        $start = $this->allowedWeekStart($now);
+        $open = ! $this->isPastHardDeadline($start, $now);
+        $existing = Menu::query()->whereDate('serve_date', '>=', $start->toDateString())->whereDate('serve_date', '<=', $start->copy()->addDays(6)->toDateString())
+            ->pluck('serve_date')->map(fn ($date) => Carbon::parse($date)->toDateString())->all();
+        $days = [];
+        foreach (CarbonPeriod::create($start, $start->copy()->addDays(6)) as $day) {
+            $status = match (true) {
+                ! $this->calendar->isOpen($day) => 'closed',
+                in_array($day->toDateString(), $existing, true) => 'exists',
+                default => 'available',
+            };
+            $days[] = [
+                'date' => $day->toDateString(),
+                'label' => VnDate::label($day, 'd/m'),
+                'status' => $status,
+                'message' => match ($status) {
+                    'closed' => self::MSG_CLOSED_DAY,
+                    'exists' => self::MSG_EXISTS,
+                    default => null,
+                },
+            ];
+        }
+
+        return [
+            'start' => $start,
+            'end' => $start->copy()->addDays(6),
+            'soft_deadline' => $this->submissionDeadline($start),
+            'hard_deadline' => $this->approvalDeadline($start),
+            'open' => $open,
+            'days' => $days,
+        ];
+    }
+
+    /** Chuẩn hóa danh sách món: mỗi món một dòng; chấp nhận cả dấu chấm phẩy; bỏ dòng trống và khoảng trắng thừa. */
+    public function normalizeDishList(?string $dishes): string
+    {
+        $items = preg_split('/[\r\n;]+/u', (string) $dishes) ?: [];
+
+        return collect($items)->map(fn (string $item): string => trim(preg_replace('/\s+/u', ' ', $item) ?? ''))
+            ->filter(fn (string $item): bool => $item !== '')->implode("\n");
+    }
+
+    /** Kiểm tra một ngày để lập mới thực đơn (UC-3.2 bước 7). Trả về lý do không hợp lệ hoặc null. */
+    public function newMenuDateError(?string $date, ?Carbon $now = null, ?int $ignoreMenuId = null): ?string
+    {
+        $now = $now ?? now();
+        if ($date === null || trim($date) === '') {
+            return 'Vui lòng chọn ngày áp dụng.';
+        }
+        try {
+            $day = Carbon::createFromFormat('!Y-m-d', $date);
+        } catch (\Throwable) {
+            $day = null;
+        }
+        if (! $day || $day->format('Y-m-d') !== $date) {
+            return 'Ngày áp dụng không hợp lệ.';
+        }
+        $weekStart = $this->allowedWeekStart($now);
+        if ($day->lt($weekStart) || $day->gt($weekStart->copy()->addDays(6))) {
+            return self::MSG_OUTSIDE_WEEK;
+        }
+        if ($this->isPastHardDeadline($day, $now)) {
+            return self::MSG_CREATE_CLOSED;
+        }
+        if (! $this->calendar->isOpen($day)) {
+            return self::MSG_CLOSED_DAY;
+        }
+        $exists = Menu::query()->whereDate('serve_date', $date)->where('shift', 'lunch')
+            ->when($ignoreMenuId, fn ($query) => $query->whereKeyNot($ignoreMenuId))->exists();
+
+        return $exists ? self::MSG_EXISTS : null;
+    }
+
     public function saveDraft(User $user, array $data): Menu
     {
         return DB::transaction(function () use ($user, $data): Menu {
-            $this->assertServiceDate($data['menu_date']);
-            $this->assertBeforeHardDeadline(Carbon::parse($data['menu_date']), 'menu_date', 'Đã qua hạn chốt 17:00 thứ Bảy, không thể lập mới thực đơn cho ngày này.');
-            $existing = Menu::query()->whereDate('serve_date', $data['menu_date'])->where('shift', 'lunch')->lockForUpdate()->first();
+            $date = isset($data['menu_date']) ? (string) $data['menu_date'] : null;
+            if ($message = $this->newMenuDateError($date)) {
+                throw ValidationException::withMessages(['menu_date' => $message]);
+            }
+            $existing = Menu::query()->whereDate('serve_date', $date)->where('shift', 'lunch')->lockForUpdate()->first();
             if ($existing) {
-                throw ValidationException::withMessages(['menu_date' => 'Ngày này đã có thực đơn. Hãy mở thực đơn hiện có để chỉnh sửa.']);
+                throw ValidationException::withMessages(['menu_date' => self::MSG_EXISTS]);
             }
 
             $menu = Menu::create([
-                'serve_date' => $data['menu_date'],
+                'serve_date' => $date,
                 'shift' => 'lunch',
-                'dishes' => $data['dishes'] ?? '',
-                'note' => $data['kitchen_notes'] ?? null,
+                'dishes' => $this->normalizeDishList($data['dishes'] ?? ''),
+                'note' => filled($data['kitchen_notes'] ?? null) ? trim((string) $data['kitchen_notes']) : null,
                 'status' => Menu::STATUS_DRAFT,
                 'reject_reason' => null,
                 'submitted_by' => $user->id,
@@ -60,65 +168,104 @@ class MenuService
         $this->calendar->assertOpen($date, 'menu_date');
     }
 
-    public function saveBatch(User $user, array $rows, bool $submitNow = false): Collection
+    /**
+     * UC-3.2 bước 7–9, Luồng con 4–5: lưu từng ngày hợp lệ ở Nháp, ngày không hợp lệ bị loại kèm lý do,
+     * không để một ngày sai làm hỏng cả lô và không ghi đè thực đơn đã có.
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     * @return array{saved: Collection<int, Menu>, failed: list<array{index: int, date: ?string, message: string}>}
+     */
+    public function saveBatch(User $user, array $rows): array
     {
-        try {
-            return DB::transaction(function () use ($user, $rows, $submitNow): Collection {
-                $menus = collect();
-                foreach ($rows as $index => $row) {
-                    try {
-                        $menu = $this->saveDraft($user, $row);
-                        $menus->push($submitNow ? $this->submit($row['menu_date'], $user) : $menu);
-                    } catch (ValidationException $exception) {
-                        throw ValidationException::withMessages(['menus.'.$index.'.menu_date' => 'Dòng '.($index + 1).': '.collect($exception->errors())->flatten()->first()]);
-                    }
-                }
+        $saved = collect();
+        $failed = [];
+        $seen = [];
+        foreach (array_values($rows) as $index => $row) {
+            $date = isset($row['menu_date']) && is_string($row['menu_date']) ? trim($row['menu_date']) : null;
+            if ($date !== null && $date !== '' && in_array($date, $seen, true)) {
+                $failed[] = ['index' => $index, 'date' => $date, 'message' => 'Ngày được chọn bị lặp trong danh sách.'];
 
-                return $menus;
-            });
-        } catch (UniqueConstraintViolationException $exception) {
-            throw ValidationException::withMessages(['menus' => 'Một ngày vừa được tạo thực đơn ở phiên khác. Hãy tải lại và kiểm tra danh sách.']);
+                continue;
+            }
+            if ($date !== null && $date !== '') {
+                $seen[] = $date;
+            }
+            try {
+                $saved->push($this->saveDraft($user, ['menu_date' => $date] + $row));
+            } catch (ValidationException $exception) {
+                $failed[] = ['index' => $index, 'date' => $date, 'message' => (string) collect($exception->errors())->flatten()->first()];
+            } catch (UniqueConstraintViolationException) {
+                $failed[] = ['index' => $index, 'date' => $date, 'message' => self::MSG_EXISTS];
+            }
         }
+
+        return ['saved' => $saved, 'failed' => $failed];
+    }
+
+    /** UC-3.3 Luồng con 1: lý do thực đơn không được mở/sửa, hoặc null nếu được sửa. */
+    public function editBlockReason(Menu $menu, ?Carbon $now = null): ?string
+    {
+        $now = $now ?? now();
+
+        return match (true) {
+            $menu->status === Menu::STATUS_PENDING => 'Thực đơn đang chờ phê duyệt, không thể chỉnh sửa.',
+            $menu->status === Menu::STATUS_APPROVED => 'Thực đơn đã được phê duyệt, không thể chỉnh sửa trực tiếp.',
+            $menu->status === Menu::STATUS_EXPIRED => 'Đã hết thời hạn chỉnh sửa thực đơn.',
+            ! in_array($menu->status, [Menu::STATUS_DRAFT, Menu::STATUS_REJECTED], true) => self::MSG_STATUS_CHANGED,
+            $menu->serve_date->lt($now->copy()->startOfDay()) => 'Đã hết thời hạn chỉnh sửa thực đơn.',
+            $menu->wasEverSubmitted() && $this->isPastHardDeadline($menu->serve_date, $now) => 'Đã hết thời hạn chỉnh sửa thực đơn.',
+            default => null,
+        };
+    }
+
+    /** UC-3.4: lý do thực đơn chưa gửi duyệt được, hoặc null nếu đủ điều kiện. */
+    public function submitBlockReason(Menu $menu, ?Carbon $now = null): ?string
+    {
+        $now = $now ?? now();
+
+        return match (true) {
+            ! in_array($menu->status, [Menu::STATUS_DRAFT, Menu::STATUS_REJECTED], true) => self::MSG_STATUS_CHANGED,
+            $menu->serve_date->lt($now->copy()->startOfDay()) => self::MSG_SUBMIT_CLOSED,
+            $this->isPastHardDeadline($menu->serve_date, $now) => $menu->wasEverSubmitted() ? self::MSG_SUBMIT_CLOSED : self::MSG_DAY_LOCKED,
+            ! $this->calendar->isOpen($menu->serve_date) => self::MSG_CLOSED_DAY,
+            blank($menu->dishes) => self::MSG_NO_DISHES,
+            default => null,
+        };
+    }
+
+    /** Gửi lần đầu sau hạn mềm 17:00 thứ Năm (cảnh báo cam, vẫn được gửi). */
+    public function isFirstSubmitLate(Menu $menu, ?Carbon $now = null): bool
+    {
+        return ! $menu->wasEverSubmitted() && ($now ?? now())->greaterThan($this->submissionDeadline($menu->serve_date));
     }
 
     /**
      * TD04: bản nháp chưa từng gửi được sửa nội dung và đổi ngày áp dụng (ngày mới phải còn đủ điều kiện lập và gửi);
      * bản đã từng bị từ chối chỉ được sửa nội dung trước hạn chốt, giữ ngày và lịch sử gửi duyệt.
-     * Sau hạn chốt bản nháp vẫn được lưu với ngày cũ nhưng không được gửi duyệt.
+     * Sau hạn chốt bản nháp chưa từng gửi vẫn được lưu nhưng không được gửi duyệt ngày cũ.
      */
     public function updateDraft(string $date, User $user, array $data): Menu
     {
         return DB::transaction(function () use ($date, $user, $data): Menu {
             $menu = Menu::query()->whereDate('serve_date', $date)->where('shift', 'lunch')->lockForUpdate()->firstOrFail();
-            if (! in_array($menu->status, [Menu::STATUS_DRAFT, Menu::STATUS_REJECTED], true)) {
-                throw ValidationException::withMessages(['status' => 'Chỉ có thể chỉnh sửa thực đơn Nháp hoặc Không duyệt.']);
+            if ($message = $this->editBlockReason($menu)) {
+                throw ValidationException::withMessages(['status' => $message]);
             }
-            $neverSubmitted = $menu->first_submitted_at === null && $menu->submitted_at === null;
             $newDate = isset($data['menu_date']) && $data['menu_date'] !== '' ? Carbon::parse($data['menu_date'])->startOfDay() : $menu->serve_date->copy();
             $dateChanged = ! $newDate->isSameDay($menu->serve_date);
 
-            if (! $neverSubmitted) {
-                if ($dateChanged) {
-                    throw ValidationException::withMessages(['menu_date' => 'Thực đơn đã từng gửi duyệt phải giữ nguyên ngày áp dụng.']);
-                }
-                $this->assertBeforeHardDeadline($menu->serve_date, 'status', 'Thực đơn đã từng bị từ chối chỉ được chỉnh sửa trước hạn chốt 17:00 thứ Bảy.');
+            if ($dateChanged && $menu->wasEverSubmitted()) {
+                throw ValidationException::withMessages(['menu_date' => 'Thực đơn đã từng gửi duyệt phải giữ nguyên ngày áp dụng.']);
             }
-            if ($dateChanged) {
-                $this->assertServiceDate($newDate->toDateString());
-                if ($newDate->lt(today())) {
-                    throw ValidationException::withMessages(['menu_date' => 'Không thể chuyển thực đơn sang ngày đã qua.']);
-                }
-                $this->assertBeforeHardDeadline($newDate, 'menu_date', 'Ngày áp dụng mới đã qua hạn chốt, không còn đủ điều kiện lập và gửi duyệt.');
-                if (Menu::query()->whereDate('serve_date', $newDate->toDateString())->where('shift', 'lunch')->whereKeyNot($menu->id)->exists()) {
-                    throw ValidationException::withMessages(['menu_date' => 'Ngày áp dụng mới đã có thực đơn.']);
-                }
+            if ($dateChanged && ($message = $this->newMenuDateError($newDate->toDateString(), null, $menu->id))) {
+                throw ValidationException::withMessages(['menu_date' => $message === self::MSG_CREATE_CLOSED ? 'Ngày được chọn đã quá hạn lập thực đơn.' : $message]);
             }
 
             $before = ['serve_date' => $menu->serve_date->toDateString(), 'dishes' => $menu->dishes, 'note' => $menu->note, 'status' => $menu->status];
             $menu->update([
                 'serve_date' => $newDate->toDateString(),
-                'dishes' => $data['dishes'] ?? '',
-                'note' => $data['kitchen_notes'] ?? null,
+                'dishes' => $this->normalizeDishList($data['dishes'] ?? ''),
+                'note' => filled($data['kitchen_notes'] ?? null) ? trim((string) $data['kitchen_notes']) : null,
                 'status' => Menu::STATUS_DRAFT,
                 'approval_deadline' => null,
                 'approved_by' => null,
@@ -136,17 +283,9 @@ class MenuService
     {
         return DB::transaction(function () use ($date, $user): Menu {
             $menu = Menu::query()->whereDate('serve_date', $date)->where('shift', 'lunch')->lockForUpdate()->firstOrFail();
-            if (! in_array($menu->status, [Menu::STATUS_DRAFT, Menu::STATUS_REJECTED], true)) {
-                throw ValidationException::withMessages(['status' => 'Chỉ có thể gửi duyệt thực đơn Nháp hoặc Không duyệt.']);
+            if ($message = $this->submitBlockReason($menu)) {
+                throw ValidationException::withMessages([$message === self::MSG_NO_DISHES ? 'dishes' : 'status' => $message]);
             }
-            if (blank($menu->dishes)) {
-                throw ValidationException::withMessages(['dishes' => 'Phải bổ sung danh sách món ăn trước khi gửi duyệt.']);
-            }
-            if ($menu->serve_date->isBefore(today())) {
-                throw ValidationException::withMessages(['status' => 'Không thể gửi duyệt thực đơn của ngày đã qua.']);
-            }
-            $this->assertServiceDate($menu->serve_date->toDateString());
-            $this->assertBeforeHardDeadline($menu->serve_date, 'status', 'Đã qua hạn chốt 17:00 thứ Bảy ('.$this->approvalDeadline($menu->serve_date)->format('d/m/Y').'), không thể gửi duyệt.');
 
             $firstSubmittedAt = $menu->first_submitted_at ?? $menu->submitted_at ?? now();
             $menu->update([
@@ -173,13 +312,39 @@ class MenuService
         });
     }
 
-    public function approve(string $date, User $user): Menu
+    /**
+     * UC-3.4 bước 5–9: gửi duyệt một hoặc nhiều ngày sau khi Bếp xác nhận; xử lý độc lập từng ngày.
+     *
+     * @param  array<int, string>  $dates
+     * @return array<string, array{ok: bool, message: string}>
+     */
+    public function submitMany(array $dates, User $user): array
+    {
+        $results = [];
+        foreach (collect($dates)->filter(fn ($date) => is_string($date))->unique()->sort() as $date) {
+            try {
+                $menu = $this->submit($date, $user);
+                $results[$date] = ['ok' => true, 'message' => $menu->is_late_submit ? 'Đã gửi duyệt (gửi trễ hạn)' : 'Đã gửi duyệt'];
+            } catch (ValidationException $exception) {
+                $results[$date] = ['ok' => false, 'message' => (string) collect($exception->errors())->flatten()->first()];
+            } catch (ModelNotFoundException) {
+                $results[$date] = ['ok' => false, 'message' => 'Không tìm thấy thực đơn.'];
+            }
+        }
+
+        return $results;
+    }
+
+    /**
+     * @param  string|null  $seenVersion  thời điểm gửi duyệt Admin đã xem (UC-3.5 bước 8); khác lần gửi hiện tại thì không ghi nhận.
+     */
+    public function approve(string $date, User $user, ?string $seenVersion = null): Menu
     {
         $this->syncDeadlines();
 
-        return DB::transaction(function () use ($date, $user): Menu {
+        return DB::transaction(function () use ($date, $user, $seenVersion): Menu {
             $menu = Menu::query()->whereDate('serve_date', $date)->where('shift', 'lunch')->lockForUpdate()->firstOrFail();
-            $this->assertPendingAndInTime($menu);
+            $this->assertPendingAndInTime($menu, $seenVersion, 'phê duyệt');
 
             $menu->update([
                 'status' => Menu::STATUS_APPROVED,
@@ -203,14 +368,15 @@ class MenuService
      * TD03: duyệt một hoặc nhiều ngày; xử lý từng bản hợp lệ và trả kết quả từng ngày.
      *
      * @param  array<int, string>  $dates
+     * @param  array<string, string>  $versions  lần gửi Admin đã xem theo từng ngày
      * @return array<string, array{ok: bool, message: string}>
      */
-    public function approveMany(array $dates, User $user): array
+    public function approveMany(array $dates, User $user, array $versions = []): array
     {
         $results = [];
         foreach (collect($dates)->unique()->sort() as $date) {
             try {
-                $this->approve($date, $user);
+                $this->approve($date, $user, $versions[$date] ?? null);
                 $results[$date] = ['ok' => true, 'message' => 'Đã duyệt'];
             } catch (ValidationException $exception) {
                 $results[$date] = ['ok' => false, 'message' => collect($exception->errors())->flatten()->first()];
@@ -226,14 +392,15 @@ class MenuService
     {
         $reason = trim((string) ($data['rejection_reason'] ?? ''));
         if ($reason === '') {
-            throw ValidationException::withMessages(['rejection_reason' => 'Vui lòng nhập lý do không duyệt.']);
+            throw ValidationException::withMessages(['rejection_reason' => 'Vui lòng nhập lý do từ chối.']);
         }
 
         $this->syncDeadlines();
+        $seenVersion = isset($data['version']) && is_string($data['version']) ? $data['version'] : null;
 
-        return DB::transaction(function () use ($date, $user, $reason): Menu {
+        return DB::transaction(function () use ($date, $user, $reason, $seenVersion): Menu {
             $menu = Menu::query()->whereDate('serve_date', $date)->where('shift', 'lunch')->lockForUpdate()->firstOrFail();
-            $this->assertPendingAndInTime($menu);
+            $this->assertPendingAndInTime($menu, $seenVersion, 'từ chối');
 
             $menu->update([
                 'status' => Menu::STATUS_REJECTED,
@@ -581,13 +748,22 @@ class MenuService
         }
     }
 
-    private function assertPendingAndInTime(Menu $menu): void
+    /** Phiên bản lần gửi duyệt dùng để phát hiện thực đơn đã đổi kể từ lúc Admin mở xem. */
+    public function submissionVersion(Menu $menu): string
     {
-        if ($menu->status !== Menu::STATUS_PENDING) {
-            throw ValidationException::withMessages(['status' => 'Thực đơn ngày '.$menu->serve_date->format('d/m/Y').' không ở trạng thái Chờ duyệt.']);
+        return (string) ($menu->submitted_at?->format('Y-m-d H:i:s') ?? '');
+    }
+
+    private function assertPendingAndInTime(Menu $menu, ?string $seenVersion = null, string $action = 'phê duyệt'): void
+    {
+        $pastDeadline = $menu->status === Menu::STATUS_EXPIRED || $this->isPastHardDeadline($menu->serve_date);
+        if (! $pastDeadline && ($menu->status !== Menu::STATUS_PENDING || ($seenVersion !== null && $seenVersion !== $this->submissionVersion($menu)))) {
+            throw ValidationException::withMessages(['status' => 'Thông tin thực đơn đã thay đổi. Vui lòng kiểm tra lại trước khi '.$action.'.']);
         }
-        if ($this->isPastHardDeadline($menu->serve_date)) {
-            throw ValidationException::withMessages(['status' => 'Đã qua hạn chốt 17:00 thứ Bảy, không thể duyệt hoặc từ chối thực đơn ngày '.$menu->serve_date->format('d/m/Y').'.']);
+        if ($pastDeadline) {
+            throw ValidationException::withMessages(['status' => $action === 'từ chối'
+                ? 'Đã hết thời hạn phê duyệt thực đơn, không thể thực hiện từ chối.'
+                : 'Đã hết thời hạn phê duyệt thực đơn cho tuần được chọn.']);
         }
     }
 }

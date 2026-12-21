@@ -58,28 +58,42 @@
     const errorData = document.querySelector('[data-validation-errors]');
     if (!errorData) return;
     const errors = JSON.parse(errorData.dataset.validationErrors);
+    // Nhiều biểu mẫu cùng tên trường (ví dụ hộp thoại từ chối của từng ngày): chỉ gắn lỗi vào biểu mẫu vừa gửi.
+    const formKey = errorData.dataset.errorForm;
+    const scope = (formKey && document.querySelector(`input[name="_form"][value="${CSS.escape(formKey)}"]`)?.form) || document;
+    const errorToast = container.querySelector('[data-app-toast][data-type="error"]');
     let firstInput = null;
     let index = 0;
     Object.entries(errors).forEach(([key, messages]) => {
         const name = key.replace(/\.([^\.]+)/g, '[$1]');
-        document.getElementsByName(name).forEach((input) => {
-            if (input.type === 'hidden') return;
+        const inputs = [...scope.querySelectorAll(`[name="${CSS.escape(name)}"]`)].filter((input) => input.type !== 'hidden');
+        inputs.slice(0, inputs[0]?.type === 'radio' ? inputs.length : 1).forEach((input) => {
             firstInput ??= input;
             input.classList.add('is-invalid');
             input.setAttribute('aria-invalid', 'true');
-            const feedback = document.createElement('div');
-            feedback.id = `validation-feedback-${index++}`;
-            feedback.className = 'invalid-feedback d-block';
-            feedback.textContent = messages.join(' ');
-            const previousDescription = input.getAttribute('aria-describedby') || '';
-            input.setAttribute('aria-describedby', `${previousDescription} ${feedback.id}`.trim());
-            (input.closest('.input-group') || input).after(feedback);
+            input.dataset.serverError = '';
+            const anchor = input.closest('.input-group, .password-field') || input;
+            const existing = anchor.nextElementSibling;
+            let feedback = null;
+            if (!(existing?.classList.contains('invalid-feedback') && existing.textContent.trim() === messages.join(' '))) {
+                feedback = document.createElement('div');
+                feedback.id = `validation-feedback-${index++}`;
+                feedback.className = 'invalid-feedback d-block';
+                feedback.dataset.serverFeedback = '';
+                feedback.textContent = messages.join(' ');
+                input.setAttribute('aria-describedby', `${input.getAttribute('aria-describedby') || ''} ${feedback.id}`.trim());
+                anchor.after(feedback);
+            }
+            // Khi người dùng sửa trường, bỏ lỗi cũ ở trường và ở thông báo để không gây hiểu nhầm.
             input.addEventListener('input', () => {
                 input.classList.remove('is-invalid');
                 input.removeAttribute('aria-invalid');
-                if (previousDescription) input.setAttribute('aria-describedby', previousDescription);
-                else input.removeAttribute('aria-describedby');
-                feedback.remove();
+                feedback?.remove();
+                errorToast?.querySelectorAll(`[data-error-key="${CSS.escape(key)}"]`).forEach((item) => item.remove());
+                if (errorToast && !errorToast.querySelector('[data-error-key]')) {
+                    window.bootstrap?.Toast?.getInstance(errorToast)?.hide();
+                    errorToast.remove();
+                }
             }, { once: true });
         });
     });

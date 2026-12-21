@@ -36,9 +36,9 @@ class StoreMenuBatchRequest extends FormRequest
     {
         return [
             'menus' => ['required', 'array', 'list', 'min:1', 'max:31'],
-            'menus.*' => ['required', 'array:menu_date,dishes,kitchen_notes'],
-            'menus.*.menu_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today', 'distinct', 'unique:menus,serve_date'],
-            'menus.*.dishes' => ['required_if:submit_now,1', 'nullable', 'string', 'max:5000'],
+            'menus.*' => ['required', 'array'],
+            'menus.*.menu_date' => ['nullable', 'string', 'max:20'],
+            'menus.*.dishes' => ['nullable', 'string', 'max:5000'],
             'menus.*.kitchen_notes' => ['nullable', 'string', 'max:5000'],
             'submit_now' => ['sometimes', 'boolean'],
         ];
@@ -47,10 +47,10 @@ class StoreMenuBatchRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'menus.*.menu_date.distinct' => 'Ngày tại dòng :position bị lặp trong danh sách.',
-            'menus.*.menu_date.unique' => 'Ngày tại dòng :position đã có thực đơn; hãy mở bản hiện có để sửa.',
-            'menus.*.menu_date.after_or_equal' => 'Ngày tại dòng :position phải từ hôm nay trở đi.',
-            'menus.*.dishes.required_if' => 'Phải bổ sung món ăn tại dòng :position trước khi gửi duyệt.',
+            'menus.required' => 'Vui lòng thêm ít nhất một ngày thực đơn.',
+            'menus.max' => 'Tối đa 31 ngày mỗi lần lưu.',
+            'menus.*.dishes.max' => 'Danh sách món ăn tại dòng :position không được vượt quá 5000 ký tự.',
+            'menus.*.kitchen_notes.max' => 'Ghi chú tại dòng :position không được vượt quá 5000 ký tự.',
         ];
     }
 }

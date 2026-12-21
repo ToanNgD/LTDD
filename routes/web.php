@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountActivityController;
+use App\Http\Controllers\AdminMenuApprovalController;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\AuthController;
@@ -27,6 +28,7 @@ use App\Http\Controllers\ServiceCalendarController;
 use App\Http\Controllers\SystemSettingController;
 use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Middleware\EnsurePasswordChanged;
+use App\Http\Middleware\RememberInterfaceMode;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'home')->name('home');
@@ -42,7 +44,7 @@ Route::post('/password/reset', [PasswordResetController::class, 'reset'])->middl
 Route::post('/password/cancel', [PasswordResetController::class, 'cancel'])->name('password.cancel');
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
-Route::middleware(['auth', EnsureActiveAccount::class, EnsurePasswordChanged::class])->group(function () {
+Route::middleware(['auth', EnsureActiveAccount::class, EnsurePasswordChanged::class, RememberInterfaceMode::class])->group(function () {
     // UC-1.3: đổi mật khẩu (cũng dùng cho mật khẩu ban đầu).
     Route::get('/account/password', [PasswordChangeController::class, 'show'])->name('password.change.show');
     Route::post('/account/password/current', [PasswordChangeController::class, 'verifyCurrent'])->name('password.change.current');
@@ -94,6 +96,7 @@ Route::middleware(['auth', EnsureActiveAccount::class, EnsurePasswordChanged::cl
         Route::post('/menus/import/preview', [MenuBatchController::class, 'preview'])->middleware('permission:menu,create')->name('menus.import.preview');
         Route::get('/menus/import/template', [MenuBatchController::class, 'template'])->middleware('permission:menu,view')->name('menus.import.template');
         Route::put('/menus/{date}', [MenuController::class, 'update'])->where('date', '\\d{4}-\\d{2}-\\d{2}')->middleware('permission:menu,edit')->name('menus.update');
+        Route::post('/menus/submit-batch', [MenuController::class, 'submitBatch'])->middleware('permission:menu,edit')->name('menus.submit-batch');
         Route::post('/menus/{date}/submit', [MenuController::class, 'submit'])->middleware('permission:menu,edit')->name('menus.submit');
         Route::post('/menus/{menu}/change-requests', [MenuChangeRequestController::class, 'store'])->middleware('permission:menu,edit')->name('menus.change-requests.store');
         Route::post('/checkins/preview', [CheckinController::class, 'preview'])->middleware('permission:meals,edit')->name('checkins.preview');
@@ -107,9 +110,8 @@ Route::middleware(['auth', EnsureActiveAccount::class, EnsurePasswordChanged::cl
 
     Route::middleware('role:admin,admin_limited')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'admin'])->name('dashboard');
-        Route::get('/menu-approvals', [DashboardController::class, 'adminScreen'])
+        Route::get('/menu-approvals', [AdminMenuApprovalController::class, 'index'])
             ->middleware('permission:menu,view')
-            ->defaults('screen', 'menu-approvals')
             ->name('menu-approvals');
         Route::get('/users', [AdminUserController::class, 'index'])->middleware('permission:users,view')->name('users.index');
         Route::post('/users', [AdminUserController::class, 'store'])->middleware('permission:users,create')->name('users.store');

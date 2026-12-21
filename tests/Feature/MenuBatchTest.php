@@ -17,19 +17,20 @@ class MenuBatchTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_creation_screen_filters_menus_by_date_and_status_and_sorts_by_date(): void
+    public function test_creation_screen_filters_menus_by_date_and_status(): void
     {
         $this->travelTo(Carbon::parse('2026-12-17 07:00:00'));
-        Menu::create(['serve_date' => '2026-12-21', 'shift' => 'lunch', 'dishes' => 'Cơm gà', 'status' => 'draft', 'estimated_cost' => 35000]);
-        Menu::create(['serve_date' => '2026-12-22', 'shift' => 'lunch', 'dishes' => 'Cá kho', 'status' => 'draft', 'estimated_cost' => 25000]);
+        Menu::create(['serve_date' => '2026-12-21', 'shift' => 'lunch', 'dishes' => 'Cơm gà', 'status' => 'draft']);
+        Menu::create(['serve_date' => '2026-12-22', 'shift' => 'lunch', 'dishes' => 'Cá kho', 'status' => 'draft']);
         Menu::create(['serve_date' => '2026-12-23', 'shift' => 'lunch', 'dishes' => 'Thịt kho', 'status' => 'approved']);
         Menu::create(['serve_date' => '2026-12-24', 'shift' => 'lunch', 'dishes' => 'Bún bò', 'status' => 'draft']);
 
         $response = $this->actingAs(User::factory()->create(['role' => 'kitchen_staff']))->get(route('kitchen.screens.show', [
-            'screen' => 'menu', 'status' => 'draft', 'date_from' => '2026-12-21', 'date_to' => '2026-12-23', 'sort' => 'date_asc',
+            'screen' => 'menu', 'status' => 'draft', 'date_from' => '2026-12-21', 'date_to' => '2026-12-23', 'sort' => 'date_desc',
         ]));
 
-        $response->assertOk()->assertViewHas('menus', fn ($menus): bool => $menus->pluck('dishes')->all() === ['Cá kho', 'Cơm gà']);
+        $response->assertOk()->assertViewHas('menus', fn ($menus): bool => $menus->pluck('dishes')->all() === ['Cá kho', 'Cơm gà'])
+            ->assertDontSee('Chi phí dự kiến');
     }
 
     public function test_menu_list_paginates_beyond_the_previous_fourteen_menu_limit(): void
@@ -58,17 +59,25 @@ class MenuBatchTest extends TestCase
         $this->travelTo(Carbon::parse('2026-12-17 16:59:00'));
         $kitchen = User::factory()->create(['role' => 'kitchen_staff']);
 
+        // "Lưu và gửi duyệt": lưu Nháp trước rồi mở hộp thoại xác nhận, chưa gửi Admin.
         $this->actingAs($kitchen)->post(route('kitchen.menus.batch.store'), ['menus' => [
             ['menu_date' => '2026-12-21', 'dishes' => 'Cơm gà'],
             ['menu_date' => '2026-12-22', 'dishes' => 'Cá kho'],
-        ], 'submit_now' => 1])->assertSessionHasNoErrors()->assertRedirect(route('kitchen.screens.show', 'menu'));
+        ], 'submit_now' => 1])->assertSessionHasNoErrors()->assertRedirect(route('kitchen.screens.show', 'menu'))
+            ->assertSessionHas('menu_confirm_dates', ['2026-12-21', '2026-12-22']);
+        $this->assertSame(2, Menu::where('status', 'draft')->count());
+        $this->assertDatabaseMissing('notifications', ['type' => 'menu_submitted']);
+        $this->get(route('kitchen.screens.show', 'menu'))->assertOk()->assertSee('Xác nhận gửi duyệt thực đơn')
+            ->assertViewHas('confirmMenus', fn ($menus) => $menus->count() === 2);
 
+        // Xác nhận: gửi từng ngày độc lập.
+        $this->post(route('kitchen.menus.submit-batch'), ['dates' => ['2026-12-21', '2026-12-22']])->assertRedirect(route('kitchen.screens.show', 'menu'));
         $this->assertDatabaseCount('menus', 2);
         $this->assertSame(2, Menu::where('status', 'pending')->count());
         $this->assertSame('2026-12-19 17:00:00', Menu::firstOrFail()->approval_deadline->format('Y-m-d H:i:s'));
     }
 
-    public function test_duplicate_days_are_rejected_without_saving_any_rows(): void
+    public function test_duplicate_day_in_a_batch_is_skipped_and_the_first_row_is_saved(): void
     {
         $this->travelTo(Carbon::parse('2026-12-17 07:00:00'));
         $this->actingAs(User::factory()->create(['role' => 'kitchen_staff']));
@@ -76,23 +85,70 @@ class MenuBatchTest extends TestCase
         $this->post(route('kitchen.menus.batch.store'), ['menus' => [
             ['menu_date' => '2026-12-21', 'dishes' => 'Cơm gà'],
             ['menu_date' => '2026-12-21', 'dishes' => 'Cá kho'],
-        ]])->assertSessionHasErrors('menus.0.menu_date');
+        ]])->assertSessionHasNoErrors()->assertSessionHas('menu_results', fn (array $rows) => collect($rows)->contains(fn ($row) => ! $row['ok'] && str_contains($row['message'], 'bị lặp')));
 
-        $this->assertDatabaseCount('menus', 0);
+        $this->assertDatabaseCount('menus', 1);
+        $this->assertSame('Cơm gà', Menu::firstOrFail()->dishes);
     }
 
-    public function test_closed_service_day_rolls_back_the_entire_batch(): void
+    public function test_invalid_days_are_skipped_and_valid_days_are_still_saved(): void
     {
+        // S01: 1 ngày hợp lệ + 1 ngày nghỉ + 1 ngày đã có thực đơn + 1 ngày ngoài tuần được phép lập.
         $this->travelTo(Carbon::parse('2026-12-17 07:00:00'));
         ServiceCalendar::create(['date' => '2026-12-22', 'is_open' => false]);
+        Menu::create(['serve_date' => '2026-12-24', 'shift' => 'lunch', 'dishes' => 'Món cũ', 'status' => 'draft']);
 
         $this->actingAs(User::factory()->create(['role' => 'kitchen_staff']))->post(route('kitchen.menus.batch.store'), ['menus' => [
             ['menu_date' => '2026-12-21', 'dishes' => 'Cơm gà'],
             ['menu_date' => '2026-12-22', 'dishes' => 'Cá kho'],
-        ]])->assertSessionHasErrors('menus.1.menu_date');
+            ['menu_date' => '2026-12-24', 'dishes' => 'Món mới'],
+            ['menu_date' => '2026-12-29', 'dishes' => 'Tuần sau nữa'],
+        ]])->assertSessionHasNoErrors()->assertSessionHas('menu_results', function (array $rows): bool {
+            $messages = collect($rows)->pluck('message', 'date');
+
+            return $messages['2026-12-21'] === 'Đã lưu ở trạng thái Nháp'
+                && $messages['2026-12-22'] === MenuService::MSG_CLOSED_DAY
+                && $messages['2026-12-24'] === MenuService::MSG_EXISTS
+                && $messages['2026-12-29'] === MenuService::MSG_OUTSIDE_WEEK;
+        });
+
+        $this->assertDatabaseCount('menus', 2);
+        $this->assertDatabaseHas('menus', ['serve_date' => '2026-12-21 00:00:00', 'status' => 'draft']);
+        $this->assertSame('Món cũ', Menu::whereDate('serve_date', '2026-12-24')->value('dishes'));
+    }
+
+    public function test_batch_with_no_valid_day_saves_nothing_and_reports_each_row(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-17 07:00:00'));
+        $this->actingAs(User::factory()->create(['role' => 'kitchen_staff']))->post(route('kitchen.menus.batch.store'), ['menus' => [
+            ['menu_date' => '2026-12-27', 'dishes' => 'Chủ nhật'],
+            ['menu_date' => '', 'dishes' => 'Chưa chọn ngày'],
+        ], 'submit_now' => 1])->assertSessionHasErrors(['menus.0.menu_date' => MenuService::MSG_CLOSED_DAY, 'menus.1.menu_date' => 'Vui lòng chọn ngày áp dụng.'])
+            ->assertSessionMissing('menu_confirm_dates');
 
         $this->assertDatabaseCount('menus', 0);
         $this->assertDatabaseCount('audit_logs', 0);
+    }
+
+    public function test_menus_cannot_be_created_after_the_saturday_deadline_for_next_week(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-19 17:00:01'));
+        $this->actingAs(User::factory()->create(['role' => 'kitchen_staff']))->post(route('kitchen.menus.batch.store'), ['menus' => [
+            ['menu_date' => '2026-12-21', 'dishes' => 'Cơm gà'],
+        ]])->assertSessionHasErrors(['menus.0.menu_date' => MenuService::MSG_CREATE_CLOSED]);
+        $this->get(route('kitchen.screens.show', 'menu'))->assertOk()->assertSee(MenuService::MSG_CREATE_CLOSED);
+
+        $this->assertDatabaseCount('menus', 0);
+    }
+
+    public function test_dishes_are_normalized_one_per_line(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-17 07:00:00'));
+        $this->actingAs(User::factory()->create(['role' => 'kitchen_staff']))->post(route('kitchen.menus.batch.store'), ['menus' => [
+            ['menu_date' => '2026-12-21', 'dishes' => "Cơm trắng;  Cá kho \n\n  Canh cải  "],
+        ]])->assertSessionHasNoErrors();
+
+        $this->assertSame("Cơm trắng\nCá kho\nCanh cải", Menu::firstOrFail()->dishes);
     }
 
     public function test_csv_is_previewed_before_persistence(): void
@@ -161,9 +217,11 @@ class MenuBatchTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'kitchen_staff']));
         $this->post(route('kitchen.menus.batch.store'), ['menus' => [['menu_date' => '2026-12-21', 'dishes' => '']], 'submit_now' => 0])->assertSessionHasNoErrors();
 
-        $this->post(route('kitchen.menus.submit', '2026-12-21'))->assertSessionHasErrors('dishes');
+        $this->post(route('kitchen.menus.submit-batch'), ['dates' => ['2026-12-21']])
+            ->assertSessionHas('menu_results', fn (array $rows) => $rows[0]['ok'] === false && $rows[0]['message'] === MenuService::MSG_NO_DISHES);
 
         $this->assertSame('draft', Menu::firstOrFail()->status);
+        $this->assertDatabaseMissing('notifications', ['type' => 'menu_submitted']);
     }
 
     public function test_upload_rejects_bad_headers_without_persisting_data(): void
@@ -194,5 +252,41 @@ class MenuBatchTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'kitchen_staff']))->post(route('kitchen.menus.batch.store'), ['menus' => [['menu_date' => '2026-12-21', 'dishes' => 'Cơm gà']], 'submit_now' => 1])->assertForbidden();
 
         $this->assertDatabaseCount('menus', 0);
+    }
+
+    public function test_old_csv_template_with_cost_column_is_still_accepted(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-17 07:00:00'));
+        $file = UploadedFile::fake()->createWithContent('menu.csv', "ngay,mon_an,ghi_chu,chi_phi\n2026-12-21,Cơm gà,Ít muối,30000\n");
+
+        $this->actingAs(User::factory()->create(['role' => 'kitchen_staff']))->post(route('kitchen.menus.import.preview'), ['file' => $file])
+            ->assertOk()->assertViewHas('batchRows', fn ($rows) => count($rows) === 1 && ! array_key_exists('estimated_cost', $rows[0]));
+    }
+
+    public function test_approved_or_pending_menu_edit_link_does_not_open_the_form(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-17 07:00:00'));
+        Menu::create(['serve_date' => '2026-12-21', 'shift' => 'lunch', 'dishes' => 'Cơm gà', 'status' => 'approved']);
+        Menu::create(['serve_date' => '2026-12-22', 'shift' => 'lunch', 'dishes' => 'Cá kho', 'status' => 'pending', 'submitted_at' => now()]);
+        $this->actingAs(User::factory()->create(['role' => 'kitchen_staff']));
+
+        $this->get(route('kitchen.screens.show', ['screen' => 'menu', 'edit_date' => '2026-12-21']))
+            ->assertRedirect(route('kitchen.screens.show', 'menu'))->assertSessionHas('warning', 'Thực đơn đã được phê duyệt, không thể chỉnh sửa trực tiếp.');
+        $this->get(route('kitchen.screens.show', ['screen' => 'menu', 'edit_date' => '2026-12-22']))
+            ->assertRedirect(route('kitchen.screens.show', 'menu'))->assertSessionHas('warning', 'Thực đơn đang chờ phê duyệt, không thể chỉnh sửa.');
+        $this->put(route('kitchen.menus.update', '2026-12-21'), ['dishes' => 'Đổi món'])->assertSessionHasErrors('status');
+    }
+
+    public function test_rejected_menu_edit_form_shows_admin_reason_and_submit_opens_confirmation(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-17 07:00:00'));
+        Menu::create(['serve_date' => '2026-12-21', 'shift' => 'lunch', 'dishes' => 'Cơm gà', 'status' => 'rejected', 'reject_reason' => 'Thiếu rau', 'first_submitted_at' => now()->subHour(), 'submitted_at' => now()->subHour()]);
+        $this->actingAs(User::factory()->create(['role' => 'kitchen_staff']));
+
+        $this->get(route('kitchen.screens.show', ['screen' => 'menu', 'edit_date' => '2026-12-21']))->assertOk()
+            ->assertSee('Lý do từ chối của Admin')->assertSee('Thiếu rau')->assertSee('Lưu nháp')->assertSee('Gửi duyệt');
+        $this->put(route('kitchen.menus.update', '2026-12-21'), ['dishes' => "Cơm gà\nRau luộc", 'intent' => 'submit'])
+            ->assertRedirect(route('kitchen.screens.show', 'menu'))->assertSessionHas('menu_confirm_dates', ['2026-12-21']);
+        $this->assertSame('draft', Menu::firstOrFail()->status);
     }
 }

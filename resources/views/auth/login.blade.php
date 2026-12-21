@@ -20,11 +20,8 @@
                         <label class="form-label fw-semibold mb-0" for="password">Mật khẩu</label>
                         <a class="small text-decoration-none fw-semibold" href="{{ route('password.request') }}">Quên mật khẩu?</a>
                     </div>
-                    <div class="input-group mt-2">
+                    <div class="mt-2">
                         <input class="form-control" id="password" type="password" name="password" autocomplete="current-password" required>
-                        <button class="btn btn-outline-secondary" type="button" id="togglePassword" aria-label="Hiện mật khẩu">
-                            <i class="bi bi-eye" id="togglePasswordIcon"></i>
-                        </button>
                     </div>
                 </div>
                 <button class="btn btn-primary w-100 fw-bold py-2 mt-2">Đăng nhập</button>
@@ -35,15 +32,4 @@
         </div>
     </div>
 </div>
-<script>
-    document.getElementById('togglePassword').addEventListener('click', function () {
-        const password = document.getElementById('password');
-        const icon = document.getElementById('togglePasswordIcon');
-        const visible = password.type === 'password';
-        password.type = visible ? 'text' : 'password';
-        icon.classList.toggle('bi-eye', !visible);
-        icon.classList.toggle('bi-eye-slash', visible);
-        this.setAttribute('aria-label', visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
-    });
-</script>
 @endsection

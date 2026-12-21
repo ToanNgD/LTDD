@@ -6,6 +6,7 @@ use App\Http\Requests\Admin\StoreUserRequest;
 use App\Http\Requests\Admin\UpdateUserRequest;
 use App\Models\Department;
 use App\Models\User;
+use App\Services\SettingsService;
 use App\Services\UserAccountService;
 use App\Services\UserManagementService;
 use Illuminate\Http\RedirectResponse;
@@ -29,6 +30,8 @@ class AdminUserController extends Controller
             'users' => $service->users($filters),
             'filters' => $filters,
             'departments' => Department::query()->orderBy('name')->get(),
+            'jobTitles' => User::query()->whereNotNull('job_title')->where('job_title', '!=', '')->distinct()->orderBy('job_title')->pluck('job_title'),
+            'corporateDomain' => app(SettingsService::class)->get('corporate_email_domain'),
             'assignUser' => ! empty($filters['assign']) ? User::query()->where('status', User::STATUS_PENDING)->find($filters['assign']) : null,
         ]);
     }

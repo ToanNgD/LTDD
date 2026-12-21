@@ -26,7 +26,10 @@ class MenuFileImportService
             rewind($handle);
             $headers = fgetcsv($handle, null, $delimiter, '"', '');
             $headers = array_map(fn ($value) => trim(ltrim((string) $value, "\xEF\xBB\xBF")), $headers ?: []);
-            if (count($headers) !== 3 || count(array_unique($headers)) !== 3 || array_diff(['ngay', 'mon_an', 'ghi_chu'], $headers) !== []) {
+            // Tệp mẫu cũ còn cột chi_phi: vẫn đọc được nhưng bỏ qua cột này (thực đơn không còn chi phí dự kiến).
+            $headerCount = count($headers);
+            if (count(array_unique($headers)) !== $headerCount || array_diff(['ngay', 'mon_an', 'ghi_chu'], $headers) !== []
+                || array_diff($headers, ['ngay', 'mon_an', 'ghi_chu', 'chi_phi']) !== []) {
                 throw ValidationException::withMessages(['file' => 'Tiêu đề phải gồm ngay, mon_an, ghi_chu. Hãy dùng tệp mẫu CSV UTF-8.']);
             }
             $menus = [];
@@ -36,8 +39,8 @@ class MenuFileImportService
                 if (count(array_filter($values, fn ($value) => filled($value))) === 0) {
                     continue;
                 }
-                if (count($menus) >= 31 || count($values) !== 3) {
-                    throw ValidationException::withMessages(['file' => "Dòng {$line} không đúng 3 cột hoặc tệp vượt quá 31 ngày."]);
+                if (count($menus) >= 31 || count($values) !== $headerCount) {
+                    throw ValidationException::withMessages(['file' => "Dòng {$line} không đúng {$headerCount} cột hoặc tệp vượt quá 31 ngày."]);
                 }
                 foreach ($values as $value) {
                     if (! mb_check_encoding((string) $value, 'UTF-8')) {
@@ -90,7 +93,7 @@ class MenuFileImportService
                         }
                     }
                     unset($value);
-                    $rows[] = array_pad($values, 3, '');
+                    $rows[] = $values;
                 }
                 break;
             }
@@ -99,8 +102,9 @@ class MenuFileImportService
                 throw ValidationException::withMessages(['file' => 'Không tạo được bộ nhớ tạm để đọc tệp.']);
             }
             try {
+                $width = count($rows[0] ?? []);
                 foreach ($rows as $row) {
-                    fputcsv($temporary, $row, ',', '"', '');
+                    fputcsv($temporary, array_pad($row, $width, ''), ',', '"', '');
                 }
                 $path = stream_get_meta_data($temporary)['uri'];
 

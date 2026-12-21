@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\User;
+use App\Rules\PersonalEmail;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -18,7 +19,7 @@ class UpdateUserRequest extends FormRequest
             'job_title' => ['required', 'string', 'max:120'],
             'department_id' => ['required', 'integer', Rule::exists('departments', 'id')],
             'phone' => ['nullable', 'string', 'regex:/^0\d{9,10}$/'],
-            'personal_email' => ['nullable', 'email', 'max:150', Rule::unique('users', 'personal_email')->ignore($user?->id)],
+            'personal_email' => ['nullable', 'email', 'max:150', new PersonalEmail, Rule::unique('users', 'personal_email')->ignore($user?->id)],
             // admin_limited chỉ được giữ nguyên cho tài khoản cũ đang có vai trò này.
             'role' => ['required', Rule::in(array_merge(array_keys(User::ASSIGNABLE_ROLES), $user?->role === User::ROLE_ADMIN_LIMITED ? [User::ROLE_ADMIN_LIMITED] : []))],
         ];

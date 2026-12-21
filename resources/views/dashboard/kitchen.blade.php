@@ -16,20 +16,6 @@
             'no_show' => 'text-bg-danger',
             'cancelled' => 'text-bg-secondary',
         ];
-        $menuStatusLabels = [
-            'draft' => 'Bản nháp',
-            'pending' => 'Chờ duyệt',
-            'approved' => 'Đã duyệt',
-            'rejected' => 'Cần chỉnh sửa',
-            'expired' => 'Hết hạn duyệt',
-        ];
-        $menuStatusClasses = [
-            'draft' => 'text-bg-secondary',
-            'pending' => 'text-bg-warning',
-            'approved' => 'text-bg-success',
-            'rejected' => 'text-bg-danger',
-            'expired' => 'text-bg-dark',
-        ];
         $mealTypeLabels = ['lunch' => 'Bữa trưa'];
         $kitchenPageTitles = [
             'overview' => 'Tổng quan',
@@ -222,181 +208,8 @@
 
             <aside class="col-12 d-flex flex-column gap-4">
                 @if ($screen === 'menu')
-                <div class="menu-create-actions">
-                    @if ($editMenu)
-                        <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#kitchen-menu-modal"><i class="bi bi-pencil-square me-2"></i>Sửa thực đơn</button>
-                    @else
-                        <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#menu-batch-modal"><i class="bi bi-calendar2-plus me-2"></i>Lập thực đơn</button>
-                        <button class="btn btn-outline-primary" type="button" data-bs-toggle="modal" data-bs-target="#menu-import-modal"><i class="bi bi-upload me-2"></i>Nhập từ tệp</button>
-                    @endif
-                </div>
-                @if (! $editMenu)
-                    <div class="modal fade menu-batch-modal" id="menu-batch-modal" tabindex="-1" aria-labelledby="menu-batch-title" aria-hidden="true">
-                        <div class="modal-dialog modal-xl modal-dialog-scrollable modal-fullscreen-lg-down">
-                            <div class="modal-content">
-                                <div class="modal-header"><h2 class="modal-title fs-5" id="menu-batch-title">Lập thực đơn</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng biểu mẫu"></button></div>
-                                <div class="modal-body">@include('menus.batch-form', ['inModal' => true])</div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="modal fade" id="menu-import-modal" tabindex="-1" aria-labelledby="menu-import-title" aria-hidden="true">
-                        <div class="modal-dialog modal-dialog-centered">
-                            <div class="modal-content">
-                                <form method="POST" action="{{ route('kitchen.menus.import.preview') }}" enctype="multipart/form-data" data-menu-import>
-                                    @csrf
-                                    <div class="modal-header"><h2 class="modal-title fs-5" id="menu-import-title">Nhập thực đơn từ tệp</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng biểu mẫu"></button></div>
-                                    <div class="modal-body p-4">
-                                        <label for="menu-import-file" class="form-label">Tệp CSV hoặc Excel XLSX (tối đa 2 MB)</label>
-                                        <div class="menu-import-picker">
-                                            <input id="menu-import-file" type="file" name="file" accept=".csv,.xlsx" aria-label="Chọn tệp thực đơn CSV hoặc Excel XLSX" required>
-                                            <div aria-hidden="true"><i class="bi bi-cloud-arrow-up"></i><strong data-import-filename>Chọn hoặc kéo thả tệp vào đây</strong></div>
-                                        </div>
-                                        <div class="menu-import-templates mt-4">
-                                            <a href="{{ route('kitchen.menus.import.template') }}" class="btn btn-outline-secondary"><i class="bi bi-filetype-csv me-2"></i>Tải mẫu CSV</a>
-                                            <a href="{{ route('kitchen.menus.import.template', ['format' => 'xlsx']) }}" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-excel me-2"></i>Tải mẫu Excel</a>
-                                        </div>
-                                    </div>
-                                    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button><button type="submit" class="btn btn-primary">Xem trước<i class="bi bi-arrow-right ms-2"></i></button></div>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
+                    @include('kitchen.partials.menu-screen')
                 @endif
-                @if ($editMenu)
-                <div class="modal fade" id="kitchen-menu-modal" tabindex="-1" aria-labelledby="kitchen-menu-title" aria-hidden="true">
-                    <div class="modal-dialog modal-lg">
-                        <div class="modal-content">
-                            <form method="POST" action="{{ $editMenu ? route('kitchen.menus.update', $editMenu->serve_date->toDateString()) : route('kitchen.menus.store') }}" id="kitchenMenuForm">
-                            @csrf
-                                @if ($editMenu) @method('PUT') @endif
-                                <div class="modal-header">
-                                    <h2 class="modal-title fs-5" id="kitchen-menu-title">{{ $editMenu ? 'Cập nhật thực đơn' : 'Tạo thực đơn' }}</h2>
-                                    <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Đóng"></button>
-                                </div>
-                                <div class="modal-body row g-3">
-                                    <div class="col-12">
-                                        <label for="menu_date" class="form-label">Ngày áp dụng</label>
-                                        @php($canChangeDate = $editMenu && $editMenu->first_submitted_at === null && $editMenu->submitted_at === null)
-                                        <input id="menu_date" class="form-control" type="date" name="menu_date" min="{{ today()->toDateString() }}" value="{{ old('menu_date', $editMenu?->serve_date->toDateString() ?? today()->addDay()->toDateString()) }}" {{ $editMenu && ! $canChangeDate ? 'readonly' : '' }} required>
-                                        <div class="form-text">{{ $canChangeDate ? 'Bản nháp chưa từng gửi duyệt được đổi sang ngày khác nếu ngày đó còn trước hạn chốt 17:00 thứ Bảy.' : 'Thực đơn đã từng gửi duyệt giữ nguyên ngày áp dụng và lịch sử gửi duyệt.' }}</div>
-                                    </div>
-                                    <div class="col-12">
-                                        <label for="dishes" class="form-label">Thực đơn ca trưa</label>
-                                        <textarea id="dishes" class="form-control" name="dishes" rows="4" placeholder="Nhập danh sách món ăn...">{{ old('dishes', $editMenu?->dishes) }}</textarea>
-                                    </div>
-                                    <div class="col-12">
-                                        <label for="kitchen_notes" class="form-label">Ghi chú</label>
-                                        <textarea id="kitchen_notes" class="form-control" name="kitchen_notes" rows="2" placeholder="Ghi chú tùy chọn...">{{ old('kitchen_notes', $editMenu?->note) }}</textarea>
-                                    </div>
-                                </div>
-                                <div class="modal-footer">
-                                    <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Hủy</button>
-                                            <button class="btn btn-primary" style="background-color:#0f766e;border-color:#0f766e" type="submit"><i class="bi bi-save me-1"></i>{{ $editMenu ? 'Lưu chỉnh sửa' : 'Lưu bản nháp' }}</button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-                </div>
-                @endif
-
-                @endif
-
-                @if ($screen === 'menu')
-                <section class="card portal-panel kitchen-menu-list" aria-label="Danh sách thực đơn">
-                    <form method="GET" action="{{ route('kitchen.screens.show', $screen) }}" class="kitchen-menu-filters p-3 border-bottom">
-                        <div><label class="form-label" for="menu_date_from">Từ ngày</label><input class="form-control" id="menu_date_from" type="date" name="date_from" value="{{ request('date_from') }}" max="{{ request('date_to') }}"></div>
-                        <div><label class="form-label" for="menu_date_to">Đến ngày</label><input class="form-control" id="menu_date_to" type="date" name="date_to" value="{{ request('date_to') }}" min="{{ request('date_from') }}"></div>
-                        <div><label class="form-label" for="menu_status">Trạng thái</label><select class="form-select" id="menu_status" name="status"><option value="">Tất cả trạng thái</option>@foreach ($menuStatusLabels as $status => $label)<option value="{{ $status }}" @selected(request('status') === $status)>{{ $label }}</option>@endforeach</select></div>
-                        <div><label class="form-label" for="menu_sort">Sắp xếp</label><select class="form-select" id="menu_sort" name="sort">@foreach (['date_desc' => 'Ngày: mới đến cũ', 'date_asc' => 'Ngày: cũ đến mới'] as $value => $label)<option value="{{ $value }}" @selected(request('sort', 'date_desc') === $value)>{{ $label }}</option>@endforeach</select></div>
-                        <div class="d-flex gap-2"><button class="btn btn-primary" type="submit">Lọc</button><a class="btn btn-outline-secondary" href="{{ route('kitchen.screens.show', $screen) }}">Đặt lại</a></div>
-                    </form>
-                    <div class="table-responsive">
-                        <table class="table align-middle mb-0 kitchen-menu-table">
-                            <thead><tr><th scope="col">Ngày áp dụng</th><th scope="col">Món ăn / Ghi chú</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
-                            <tbody>
-                            @forelse ($menus as $menu)
-                                <tr>
-                                    <td class="text-nowrap fw-semibold">{{ $menu->serve_date->format('d/m/Y') }}</td>
-                                    <td>
-                                        <div class="pre-line">{{ $menu->dishes ?: 'Chưa cập nhật món ăn' }}</div>
-                                        @if ($menu->note)<div class="text-muted mt-1 pre-line">{{ $menu->note }}</div>@endif
-                                        @if ($menu->reject_reason)<div class="text-danger mt-1 pre-line">Lý do không duyệt{{ $menu->status === 'draft' ? ' (lần trước)' : '' }}: {{ $menu->reject_reason }}</div>@endif
-                                    </td>
-                                    <td>
-                                        <span class="badge rounded-pill {{ $menuStatusClasses[$menu->status] ?? 'text-bg-light' }}">{{ $menuStatusLabels[$menu->status] ?? $menu->status }}</span>
-                                        @if ($menu->is_late_submit)<div class="mt-1"><span class="badge text-bg-warning">Gửi trễ hạn</span></div>@endif
-                                        @if ($menu->is_late_approve)<div class="mt-1"><span class="badge text-bg-warning">Duyệt trễ hạn</span></div>@endif
-                                        @if (in_array($menu->status, ['draft', 'pending', 'rejected'], true))
-                                            <div class="small mt-1 text-muted">Hạn gửi: 17:00 {{ $menuService->submissionDeadline($menu->serve_date)->format('d/m') }} · Hạn chốt: 17:00 {{ $menuService->approvalDeadline($menu->serve_date)->format('d/m') }}</div>
-                                        @endif
-                                    </td>
-                                    <td>
-                                        <div class="d-flex gap-2 flex-wrap">
-                                        @php($pastDeadline = $menuService->isPastHardDeadline($menu->serve_date))
-                                        @if ($menu->status === 'draft' && ! $menu->serve_date->isBefore(today()))
-                                            <a class="btn btn-sm btn-outline-secondary" href="{{ route('kitchen.screens.show', ['screen' => 'menu', 'edit_date' => $menu->serve_date->toDateString()]) }}">Sửa</a>
-                                            @unless ($pastDeadline)
-                                                <form method="POST" action="{{ route('kitchen.menus.submit', $menu->serve_date->toDateString()) }}">@csrf<button class="btn btn-sm btn-outline-primary" type="submit">Gửi duyệt</button></form>
-                                            @else
-                                                <span class="small text-danger">Đã qua hạn chốt, không thể gửi duyệt</span>
-                                            @endunless
-                                        @elseif ($menu->status === 'rejected' && ! $pastDeadline)
-                                            <a class="btn btn-sm btn-outline-secondary" href="{{ route('kitchen.screens.show', ['screen' => 'menu', 'edit_date' => $menu->serve_date->toDateString()]) }}">Sửa nội dung</a>
-                                            <form method="POST" action="{{ route('kitchen.menus.submit', $menu->serve_date->toDateString()) }}">@csrf<button class="btn btn-sm btn-outline-primary" type="submit">Gửi duyệt lại</button></form>
-                                        @elseif ($menu->status === 'rejected')
-                                            <span class="text-muted small">Đã qua hạn chốt, không sửa bản bị từ chối</span>
-                                        @elseif ($menu->status === 'approved')
-                                            @php($changeBlock = $menuService->canRequestChange($menu))
-                                            @php($pendingChange = $menu->changeRequests->firstWhere('status', 'pending'))
-                                            @if ($pendingChange)
-                                                <span class="small text-warning">Đề xuất điều chỉnh đang chờ duyệt (hạn xử lý {{ $pendingChange->expires_at?->format('H:i d/m') }})</span>
-                                            @elseif ($changeBlock === null)
-                                                <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="modal" data-bs-target="#change-request-{{ $menu->id }}">Đề xuất điều chỉnh</button>
-                                                <div class="modal fade" id="change-request-{{ $menu->id }}" tabindex="-1" aria-hidden="true">
-                                                    <div class="modal-dialog modal-lg"><div class="modal-content">
-                                                        <form method="POST" action="{{ route('kitchen.menus.change-requests.store', $menu) }}">
-                                                            @csrf
-                                                            <input type="hidden" name="original_dishes" value="{{ $menu->dishes }}">
-                                                            <div class="modal-header"><h2 class="modal-title fs-5">Đề xuất điều chỉnh thực đơn {{ $menu->serve_date->format('d/m/Y') }}</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
-                                                            <div class="modal-body row g-3">
-                                                                <div class="col-md-6"><label class="form-label">Ngày áp dụng</label><input class="form-control" value="{{ $menu->serve_date->format('d/m/Y') }}" readonly></div>
-                                                                <div class="col-md-6"><label class="form-label">Hạn gửi đề xuất</label><input class="form-control" value="{{ $menuService->changeRequestSubmitDeadline($menu->serve_date)->format('H:i d/m/Y') }}" readonly></div>
-                                                                <div class="col-12"><label class="form-label">Danh sách món ăn hiện tại</label><textarea class="form-control" rows="3" readonly>{{ $menu->dishes }}</textarea></div>
-                                                                <div class="col-12"><label class="form-label" for="proposed-{{ $menu->id }}">Danh sách món ăn đề xuất</label><textarea id="proposed-{{ $menu->id }}" class="form-control" name="proposed_dishes" rows="3" required>{{ $menu->dishes }}</textarea></div>
-                                                                <div class="col-12"><label class="form-label" for="reason-{{ $menu->id }}">Lý do điều chỉnh</label><textarea id="reason-{{ $menu->id }}" class="form-control" name="reason" rows="2" required></textarea></div>
-                                                                <div class="col-12"><label class="form-label" for="cr-note-{{ $menu->id }}">Ghi chú</label><textarea id="cr-note-{{ $menu->id }}" class="form-control" name="proposed_note" rows="2"></textarea></div>
-                                                            </div>
-                                                            <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Hủy</button><button class="btn btn-primary" type="submit">Gửi duyệt</button></div>
-                                                        </form>
-                                                    </div></div>
-                                                </div>
-                                            @else
-                                                <span class="small text-muted">{{ $changeBlock }}</span>
-                                            @endif
-                                            @foreach ($menu->changeRequests->where('status', '!=', 'pending')->take(1) as $lastChange)
-                                                <div class="small text-muted w-100">Đề xuất gần nhất: {{ $changeRequestStatusLabels[$lastChange->status] ?? $lastChange->status }}{{ $lastChange->review_note ? ' – '.$lastChange->review_note : '' }}</div>
-                                            @endforeach
-                                        @elseif (in_array($menu->status, ['draft'], true))
-                                            <span class="text-muted small">Đã qua ngày áp dụng</span>
-                                        @else
-                                            <span class="text-muted">—</span>
-                                        @endif
-                                        </div>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr><td colspan="5" class="text-center text-muted py-5">Không có thực đơn phù hợp.</td></tr>
-                            @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                    <div class="kitchen-menu-pagination border-top p-3">
-                        <span class="text-muted">{{ $menus->total() }} thực đơn</span>
-                        {{ $menus->onEachSide(1)->links('pagination::bootstrap-5') }}
-                    </div>
-                </section>
-                @endif
-
             </aside>
         </div>
     </div>
@@ -452,11 +265,6 @@
     searchInput?.addEventListener('input', applyAttendanceFilter);
     filterButtons.forEach((button) => button.classList.toggle('active', button.dataset.attendanceFilter === activeFilter));
     applyAttendanceFilter();
-
-    const menuModal = document.getElementById('kitchen-menu-modal');
-    if (menuModal && @json(isset($editMenu) && $editMenu !== null)) {
-        bootstrap.Modal.getOrCreateInstance(menuModal).show();
-    }
 
 })();
 </script>

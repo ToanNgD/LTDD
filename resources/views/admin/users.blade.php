@@ -36,6 +36,7 @@
                 <div class="modal-content">
                     <form method="POST" action="{{ route('admin.users.store') }}">
                         @csrf
+                        <input type="hidden" name="_form" value="create-user">
                         <div class="modal-header">
                             <h2 class="modal-title fs-5" id="create-user-title">Tạo tài khoản mới</h2>
                             <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Đóng"></button>
@@ -55,16 +56,20 @@
                                 </select>
                             </div>
                             <div class="col-md-6">
-                                <label for="personal_email" class="form-label">Email cá nhân (nhận thông tin tài khoản và OTP)</label>
-                                <input id="personal_email" class="form-control" type="email" name="personal_email" value="{{ old('personal_email') }}" maxlength="150" autocomplete="off" required>
+                                <label for="personal_email" class="form-label">Email cá nhân</label>
+                                <input id="personal_email" class="form-control" type="email" name="personal_email" value="{{ old('personal_email') }}" maxlength="150" autocomplete="off" placeholder="VD: ten.nhanvien@gmail.com" data-not-domain="{{ $corporateDomain }}" required>
+                                <div class="form-text">Nhận thông tin tài khoản và mã OTP; phải khác email doanh nghiệp {{ '@'.$corporateDomain }}.</div>
                             </div>
                             <div class="col-md-6">
-                                <label for="phone" class="form-label">Số điện thoại</label>
-                                <input id="phone" class="form-control" name="phone" value="{{ old('phone') }}" inputmode="numeric" pattern="0[0-9]{9,10}" placeholder="10–11 chữ số, bắt đầu bằng 0" required>
+                                <label for="phone" class="form-label">Số điện thoại <span class="text-muted fw-normal">(không bắt buộc)</span></label>
+                                <input id="phone" class="form-control" name="phone" value="{{ old('phone') }}" inputmode="numeric" pattern="0[0-9]{9,10}" placeholder="10–11 chữ số, bắt đầu bằng 0" data-pattern-message="Số điện thoại phải bắt đầu bằng 0 và có 10–11 chữ số.">
+                                <div class="form-text">Có thể bổ sung hoặc sửa sau khi tạo tài khoản.</div>
                             </div>
                             <div class="col-md-6">
-                                <label for="job_title" class="form-label">Vị trí công việc <span class="text-muted fw-normal">(tùy chọn)</span></label>
-                                <input id="job_title" class="form-control" name="job_title" value="{{ old('job_title') }}" maxlength="120" placeholder="VD: Hành chính kế toán, IT">
+                                <label for="job_title" class="form-label">Vị trí công việc <span class="text-muted fw-normal">(không bắt buộc)</span></label>
+                                <input id="job_title" class="form-control" name="job_title" value="{{ old('job_title') }}" maxlength="120" placeholder="Chọn gợi ý hoặc tự nhập, VD: Kế toán" list="job-title-options" autocomplete="off">
+                                <datalist id="job-title-options">@foreach ($jobTitles as $jobTitle)<option value="{{ $jobTitle }}">@endforeach</datalist>
+                                <div class="form-text">Chức danh hiển thị trong danh sách tài khoản (UC-2.7); bắt buộc khi cập nhật tài khoản.</div>
                             </div>
                             <div class="col-12 small text-muted">Không nhập mã nhân viên. Sau khi lưu, tài khoản ở trạng thái Chờ phân quyền và chưa thể đăng nhập.</div>
                         </div>
@@ -198,17 +203,19 @@
                                                 <form method="POST" action="{{ route('admin.users.update', $user) }}" onsubmit="return confirm('Lưu thay đổi thông tin nhân sự/phân quyền của {{ $user->employee_code }}?')">
                                                     @csrf
                                                     @method('PUT')
+                                                    <input type="hidden" name="_form" value="edit-user-{{ $user->id }}">
+                                                    @php($editOld = fn (string $field, $current) => old('_form') === 'edit-user-'.$user->id ? old($field, $current) : $current)
                                                     <div class="modal-header"><h2 class="modal-title fs-5">Tài khoản {{ $user->employee_code }}</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
                                                     <div class="modal-body row g-3">
-                                                        <div class="col-md-6"><label class="form-label">Mã nhân viên</label><input class="form-control" value="{{ $user->employee_code }}" readonly></div>
-                                                        <div class="col-md-6"><label class="form-label">Email doanh nghiệp</label><input class="form-control" value="{{ $user->email }}" readonly></div>
-                                                        <div class="col-md-6"><label class="form-label" for="edit-name-{{ $user->id }}">Họ tên</label><input class="form-control" id="edit-name-{{ $user->id }}" name="full_name" value="{{ $user->full_name }}" maxlength="150" required></div>
-                                                        <div class="col-md-6"><label class="form-label" for="edit-job-{{ $user->id }}">Vị trí công việc</label><input class="form-control" id="edit-job-{{ $user->id }}" name="job_title" value="{{ $user->job_title }}" maxlength="120" required></div>
+                                                        <div class="col-md-6"><span class="form-label d-block">Mã nhân viên</span><div class="form-control-plaintext readonly-value">{{ $user->employee_code }}</div></div>
+                                                        <div class="col-md-6"><span class="form-label d-block">Email doanh nghiệp</span><div class="form-control-plaintext readonly-value">{{ $user->email }}</div></div>
+                                                        <div class="col-md-6"><label class="form-label" for="edit-name-{{ $user->id }}">Họ tên</label><input class="form-control" id="edit-name-{{ $user->id }}" name="full_name" value="{{ $editOld('full_name', $user->full_name) }}" maxlength="150" required></div>
+                                                        <div class="col-md-6"><label class="form-label" for="edit-job-{{ $user->id }}">Vị trí công việc</label><input class="form-control" id="edit-job-{{ $user->id }}" name="job_title" value="{{ $editOld('job_title', $user->job_title) }}" maxlength="120" list="job-title-options" autocomplete="off" required></div>
                                                         <div class="col-md-6">
                                                             <label class="form-label" for="edit-dept-{{ $user->id }}">Phòng ban</label>
                                                             <select class="form-select" id="edit-dept-{{ $user->id }}" name="department_id" required>
                                                                 @foreach ($departments as $department)
-                                                                    <option value="{{ $department->id }}" @selected($user->department_id === $department->id)>{{ $department->name }}</option>
+                                                                    <option value="{{ $department->id }}" @selected((string) $editOld('department_id', $user->department_id) === (string) $department->id)>{{ $department->name }}</option>
                                                                 @endforeach
                                                             </select>
                                                         </div>
@@ -220,13 +227,13 @@
                                                                 @endif
                                                                 @foreach ($assignableRoles as $value => $label)
                                                                     @continue($value === 'admin' && ! $isFullAdmin)
-                                                                    <option value="{{ $value }}" @selected($user->role === $value)>{{ $label }}</option>
+                                                                    <option value="{{ $value }}" @selected($editOld('role', $user->role) === $value)>{{ $label }}</option>
                                                                 @endforeach
                                                             </select>
                                                             @if ($user->status === 'pending')<input type="hidden" name="role" value="employee"><div class="form-text">Chọn vai trò khi kích hoạt.</div>@endif
                                                         </div>
-                                                        <div class="col-md-6"><label class="form-label" for="edit-phone-{{ $user->id }}">Số điện thoại</label><input class="form-control" id="edit-phone-{{ $user->id }}" name="phone" value="{{ $user->phone }}" pattern="0[0-9]{9,10}"></div>
-                                                        <div class="col-md-6"><label class="form-label" for="edit-personal-{{ $user->id }}">Email cá nhân (nhận OTP)</label><input class="form-control" type="email" id="edit-personal-{{ $user->id }}" name="personal_email" value="{{ $user->personal_email }}" maxlength="150"><div class="form-text">Chỉ đổi sau khi đã xác minh với nhân viên.</div></div>
+                                                        <div class="col-md-6"><label class="form-label" for="edit-phone-{{ $user->id }}">Số điện thoại <span class="text-muted fw-normal">(không bắt buộc)</span></label><input class="form-control" id="edit-phone-{{ $user->id }}" name="phone" value="{{ $editOld('phone', $user->phone) }}" inputmode="numeric" pattern="0[0-9]{9,10}" data-pattern-message="Số điện thoại phải bắt đầu bằng 0 và có 10–11 chữ số."></div>
+                                                        <div class="col-md-6"><label class="form-label" for="edit-personal-{{ $user->id }}">Email cá nhân (nhận OTP)</label><input class="form-control" type="email" id="edit-personal-{{ $user->id }}" name="personal_email" value="{{ $editOld('personal_email', $user->personal_email) }}" maxlength="150" data-not-domain="{{ $corporateDomain }}"><div class="form-text">Phải khác email doanh nghiệp. Chỉ đổi sau khi đã xác minh với nhân viên.</div></div>
                                                         <div class="col-12 small text-muted">Hệ thống luôn giữ ít nhất một Admin đang hoạt động; mọi thay đổi được ghi nhật ký (giá trị cũ và mới).</div>
                                                     </div>
                                                     <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Hủy</button><button class="btn btn-primary" type="submit">Lưu thay đổi</button></div>

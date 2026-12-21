@@ -45,8 +45,7 @@
                 <div><label class="form-label" for="log_actor">Người thực hiện</label><input class="form-control" id="log_actor" name="actor" value="{{ $filters['actor'] ?? '' }}" maxlength="100" placeholder="Mã NV, tên, email"></div>
                 <div><label class="form-label" for="log_entity">Đối tượng</label><input class="form-control" id="log_entity" name="entity_type" value="{{ $filters['entity_type'] ?? '' }}" maxlength="60" placeholder="VD: meal_registration"></div>
             @endif
-            <button class="btn btn-primary" type="submit"><i class="bi bi-search me-1"></i>Tìm kiếm</button>
-            <a class="btn btn-outline-secondary" href="{{ $route }}">Đặt lại</a>
+            <div class="list-filter-actions"><button class="btn btn-primary" type="submit"><i class="bi bi-search me-1"></i>Tìm kiếm</button><a class="btn btn-outline-secondary" href="{{ $route }}">Đặt lại</a></div>
         </form>
 
         <section class="card admin-panel-card">
