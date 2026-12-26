@@ -76,7 +76,6 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
-            'login_lock_until' => 'datetime',
             'must_change_password' => 'boolean',
             'initial_password_expires_at' => 'datetime',
             'password_change_failed_attempts' => 'integer',

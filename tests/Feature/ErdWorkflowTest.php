@@ -11,7 +11,6 @@ use App\Services\MealRegistrationService;
 use App\Services\TimeSyncService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -194,20 +193,5 @@ class ErdWorkflowTest extends TestCase
 
         $this->assertSame('checked_in', $meal->fresh()->status);
         $this->assertDatabaseHas('meal_checkins', ['meal_registration_id' => $meal->id, 'checked_by' => $kitchen->id, 'reason' => 'Thiết bị hết pin']);
-    }
-
-    public function test_legacy_lunch_import_preserves_checkin_history_without_duplicate_imports(): void
-    {
-        $user = User::factory()->create();
-        DB::table('meal_attendance')->insert(['user_id' => $user->id, 'meal_date' => '2026-12-10', 'meal_type' => 'lunch', 'status' => 'checked_in', 'is_active' => true, 'registration_time' => '2026-12-09 09:00:00', 'check_in_time' => '2026-12-10 11:45:00']);
-        $migration = require database_path('migrations/2026_12_17_052050_import_legacy_lunch_records_into_erd_tables.php');
-
-        $migration->up();
-        $migration->up();
-
-        $this->assertDatabaseCount('meal_registrations', 1);
-        $this->assertDatabaseHas('meal_checkins', ['checked_at' => '2026-12-10 11:45:00']);
-        $this->assertDatabaseHas('meal_registrations', ['user_id' => $user->id, 'status' => 'checked_in', 'is_subsidized' => true]);
-        $this->assertDatabaseCount('meal_attendance', 1);
     }
 }

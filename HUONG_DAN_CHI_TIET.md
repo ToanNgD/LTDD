@@ -86,7 +86,7 @@ php artisan migrate
 php artisan storage:link
 ```
 
-Migration tạo/cập nhật bảng trong database đã cấu hình, gồm cả thông báo, phiên đăng nhập và hàng đợi. Không cần import SQL riêng khi cài mới. Với database có dữ liệu, sao lưu trước khi chạy migration; xem thêm [MIGRATION.md](MIGRATION.md).
+Khi cài mới, Laravel nạp `database/schema/mysql-schema.sql` vào database trống nếu lệnh `mysql` có trong PATH. File SQL tạo bảng và cấu hình quyền mặc định. Với database cũ chưa nâng cấp, xem [MIGRATION.md](MIGRATION.md).
 
 ### Bước 4 — Tạo tài khoản quản trị đầu tiên
 
@@ -186,7 +186,7 @@ BTL_PHP_CPC1/
 ├── config/                    # Cấu hình ứng dụng, database, mail, qlba...
 ├── database/
 │   ├── factories/             # Dữ liệu mẫu cho kiểm thử
-│   ├── migrations/            # Lịch sử tạo/cập nhật cấu trúc database
+│   ├── schema/                # Schema cài mới MySQL và schema kiểm thử SQLite
 │   └── seeders/               # Khởi tạo dữ liệu thử nghiệm
 ├── public/                    # Document root khi chạy web
 │   ├── build/                 # Bundle Vite sinh ra sau npm run build
